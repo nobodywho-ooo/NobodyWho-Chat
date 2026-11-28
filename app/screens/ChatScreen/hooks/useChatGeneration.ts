@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Chat, Prompt } from 'react-native-nobodywho';
+import { Prompt } from 'react-native-nobodywho';
 import { KeyboardController } from 'react-native-keyboard-controller';
 
 import {
@@ -19,6 +19,7 @@ import {
 } from 'repositories';
 import {
   ANSWER_RECHECK_TIME_BUDGET_MS,
+  ChatEngine,
   EmbeddingSlotAccess,
   NEW_CHAT_KEY,
   WebSearchTurn,
@@ -32,6 +33,7 @@ import {
   stripCitations,
   updateConversationDigestInBackground,
   subscribeToolInvocations,
+  chatEngineErrorKind,
   useWebSearchStore,
 } from 'services';
 import {
@@ -71,10 +73,10 @@ const STREAM_RENDER_INTERVAL_MS = 50;
 // exchange as the history, so that turn is replayed over the snapshot with
 // `complete` instead.
 const streamTurn = async (
-  chat: Chat,
+  chat: ChatEngine,
   input: string | Prompt,
   webTurn: WebSearchTurn | undefined,
-): Promise<ReturnType<Chat['ask']>> => {
+): Promise<ReturnType<ChatEngine['ask']>> => {
   if (!webTurn) {
     return chat.ask(input);
   }
@@ -105,7 +107,7 @@ export interface ChatWebSearchOptions {
 }
 
 interface UseChatGenerationOptions {
-  chat: React.RefObject<Chat | undefined>;
+  chat: React.RefObject<ChatEngine | undefined>;
   thinking: ChatThinkingOptions;
   ingestsImage: boolean;
   ingestsAudio: boolean;
@@ -639,7 +641,7 @@ export function useChatGeneration({
       await persistAssistant(
         webSearchMs !== undefined ? { webSearchMs } : undefined,
       );
-      await persistSystemMessage(t('screens.chat.generationFailed'));
+      await persistSystemMessage(failureMessage(error));
     } finally {
       cancelScheduledRender();
       unsubscribe();
@@ -685,6 +687,21 @@ export function useChatGeneration({
             ),
         });
       }
+    }
+  };
+
+  const failureMessage = (error: unknown): string => {
+    switch (chatEngineErrorKind(error)) {
+      case 'refused':
+        return t('screens.chat.generationRefused');
+      case 'contextExceeded':
+        return t('screens.chat.generationContextExceeded');
+      case 'rateLimited':
+        return t('screens.chat.generationRateLimited');
+      case 'unavailable':
+        return t('screens.chat.generationUnavailable');
+      default:
+        return t('screens.chat.generationFailed');
     }
   };
 

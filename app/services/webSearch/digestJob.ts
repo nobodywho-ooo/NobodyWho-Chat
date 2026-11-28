@@ -1,4 +1,5 @@
-import type { Chat, Message } from 'react-native-nobodywho';
+import type { Message } from 'react-native-nobodywho';
+import type { ChatEngine } from '../ai/chatEngine';
 import { log } from 'helpers';
 
 import {
@@ -23,7 +24,7 @@ export const settleConversationDigest = async (): Promise<void> => {
 };
 
 export interface DigestUpdateInput {
-  chat: Chat;
+  chat: ChatEngine;
   previousDigest: string | null;
   question: string;
   answer: string;

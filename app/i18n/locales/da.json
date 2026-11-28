@@ -231,7 +231,8 @@
       "languageCount_one": "{{count}} sprog",
       "languageCount_other": "{{count}} sprog",
       "thinking": "Ræsonnement",
-      "heavyProcessing": "Krævende"
+      "heavyProcessing": "Krævende",
+      "builtIn": "Indbygget"
     },
     "webScrapeHost": {
       "title": "Søger på nettet for dig",
@@ -451,6 +452,10 @@
     },
     "chat": {
       "generationFailed": "Noget gik galt under genereringen af et svar.",
+      "generationRefused": "Den indbyggede model afviste at svare. Prøv at omformulere din besked.",
+      "generationContextExceeded": "Samtalen er for lang til modellen. Start en ny chat for at fortsætte.",
+      "generationRateLimited": "Modellen er optaget lige nu. Prøv igen om lidt.",
+      "generationUnavailable": "Modellen er ikke tilgængelig lige nu. Tjek at Apple Intelligence er slået til i Indstillinger.",
       "generationStopped": "Generering stoppet.",
       "attachmentFailedMessage": "Vedhæftningen kunne ikke tilføjes. {{error}}",
       "embeddingDownload": {

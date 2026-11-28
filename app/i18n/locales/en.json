@@ -231,7 +231,8 @@
       "languageCount_one": "{{count}} language",
       "languageCount_other": "{{count}} languages",
       "thinking": "Thinking",
-      "heavyProcessing": "Heavy processing"
+      "heavyProcessing": "Heavy processing",
+      "builtIn": "Built-in"
     },
     "webScrapeHost": {
       "title": "Searching the web for you",
@@ -451,6 +452,10 @@
     },
     "chat": {
       "generationFailed": "Something went wrong while generating a response.",
+      "generationRefused": "The built-in model declined to answer this. Try rephrasing your message.",
+      "generationContextExceeded": "This conversation is too long for the model. Start a new chat to continue.",
+      "generationRateLimited": "The model is busy right now. Try again in a moment.",
+      "generationUnavailable": "The model isn't available right now. Check that Apple Intelligence is turned on in Settings.",
       "generationStopped": "Generation stopped.",
       "attachmentFailedMessage": "The attachment couldn’t be added. {{error}}",
       "embeddingDownload": {

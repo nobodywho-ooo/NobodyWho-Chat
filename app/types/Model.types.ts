@@ -178,3 +178,23 @@ export const pipelineIngestsImage = (pipeline: ChatPipeline): boolean =>
 export const pipelineIngestsAudio = (pipeline: ChatPipeline): boolean =>
   pipeline === ModelPipeline.audioTextToText ||
   pipeline === ModelPipeline.imageAudioTextToText;
+
+// What runs a model. Downloaded GGUF/ONNX models go through nobodywho; system
+// models ship with the OS and are only ever chat models. A system model still
+// gets a row in `models` (conversations reference it by id), under a reserved
+// negative id no catalogue entry can take.
+export enum ModelRuntime {
+  nobodywho = 'nobodywho',
+  appleFoundation = 'appleFoundation',
+}
+
+export const APPLE_FOUNDATION_MODEL_ID = -1;
+
+export const modelRuntime = (model: Pick<Model, 'id'>): ModelRuntime =>
+  model.id === APPLE_FOUNDATION_MODEL_ID
+    ? ModelRuntime.appleFoundation
+    : ModelRuntime.nobodywho;
+
+/** Ships with the OS: nothing to download, nothing to delete. */
+export const isSystemModel = (model: Pick<Model, 'id'>): boolean =>
+  modelRuntime(model) !== ModelRuntime.nobodywho;

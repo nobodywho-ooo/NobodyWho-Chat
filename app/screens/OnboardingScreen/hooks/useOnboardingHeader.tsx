@@ -24,7 +24,7 @@ export const useOnboardingHeader = (isLocked: boolean) => {
         ? undefined
         : () => (
             <Pressable
-              onPress={onFinish}
+              onPress={() => onFinish()}
               hitSlop={8}
               accessibilityRole="button"
               testID="onboarding-skip-button"
@@ -41,7 +41,7 @@ export const useOnboardingHeader = (isLocked: boolean) => {
               type: 'button',
               label,
               tintColor: colors.onSurface,
-              onPress: onFinish,
+              onPress: () => onFinish(),
             },
           ],
     });

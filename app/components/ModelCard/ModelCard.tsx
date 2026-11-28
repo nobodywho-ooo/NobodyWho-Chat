@@ -9,7 +9,7 @@ import {
   modelSizeLabel,
   parameterCountLabel,
 } from 'helpers';
-import { Model, pipelineLabel } from 'types';
+import { Model, isSystemModel, pipelineLabel } from 'types';
 
 import { Text, fontSizes } from '../Text/Text';
 import { PlatformIcon } from '../PlatformIcon/PlatformIcon';
@@ -166,11 +166,15 @@ const ModelCardView: React.FC<ModelCardProps> = ({
           <ProgressBar progress={downloadProgress} />
         ) : (
           <View style={styles.tagsContainer}>
-            <Tag
-              iosIconName="internaldrive"
-              androidIconName="hard_drive"
-              label={modelSizeLabel(sizeGB)}
-            />
+            {isSystemModel(model) ? (
+              <Tag label={t('components.modelCard.builtIn')} />
+            ) : (
+              <Tag
+                iosIconName="internaldrive"
+                androidIconName="hard_drive"
+                label={modelSizeLabel(sizeGB)}
+              />
+            )}
             <ModelFeatureTags model={model} />
             {sizeGB > HEAVY_PROCESSING_SIZE_GB && (
               <Tag

@@ -3,6 +3,8 @@ export * from './tools';
 export * from './conversationSync';
 export * from './chatModelArrival';
 export * from './modelSelection';
+export * from './systemModels';
+export * from './onboarding';
 export * from './webSearch';
 export * from './modelCatalogue';
 export * from './downloadActivity';

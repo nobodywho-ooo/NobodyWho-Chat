@@ -231,7 +231,8 @@
       "languageCount_one": "{{count}} langue",
       "languageCount_other": "{{count}} langues",
       "thinking": "Réflexion",
-      "heavyProcessing": "Traitement intensif"
+      "heavyProcessing": "Traitement intensif",
+      "builtIn": "Intégré"
     },
     "webScrapeHost": {
       "title": "Recherche sur le web pour vous",
@@ -451,6 +452,10 @@
     },
     "chat": {
       "generationFailed": "Une erreur est survenue lors de la génération de la réponse.",
+      "generationRefused": "Le modèle intégré a refusé de répondre. Essayez de reformuler votre message.",
+      "generationContextExceeded": "Cette conversation est trop longue pour le modèle. Commencez une nouvelle discussion pour continuer.",
+      "generationRateLimited": "Le modèle est occupé pour le moment. Réessayez dans un instant.",
+      "generationUnavailable": "Le modèle n'est pas disponible pour le moment. Vérifiez qu'Apple Intelligence est activé dans Réglages.",
       "generationStopped": "Génération arrêtée.",
       "attachmentFailedMessage": "La pièce jointe n’a pas pu être ajoutée. {{error}}",
       "embeddingDownload": {

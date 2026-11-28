@@ -33,6 +33,7 @@ export type AppState = {
   embeddingModelIdInUse?: number;
   conversationIdInUse?: number;
   assistantConfig?: AssistantConfig;
+  onboardingSeen?: boolean;
 };
 
 function sameAssistantConfig(
@@ -109,6 +110,7 @@ export async function setAppState(patch: Partial<AppState>): Promise<void> {
       ({ appStateKey }) => next[appStateKey] === prev[appStateKey],
     ) &&
     next.conversationIdInUse === prev.conversationIdInUse &&
+    next.onboardingSeen === prev.onboardingSeen &&
     sameAssistantConfig(next.assistantConfig, prev.assistantConfig)
   ) {
     return;

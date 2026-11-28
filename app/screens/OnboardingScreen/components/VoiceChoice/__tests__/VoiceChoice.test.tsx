@@ -66,7 +66,9 @@ test('offers the two choices without the picked model, Skip in the header', asyn
   );
 
   expect(headerOptions().headerBackVisible).toBe(true);
-  expect(headerOptions().headerRight().props.onPress).toBe(onFinish);
+  headerOptions().headerRight().props.onPress({ nativeEvent: {} });
+  // Wrapped: the press event must not reach onFinish as its options.
+  expect(onFinish).toHaveBeenCalledWith();
   expect(isRemovePrevented()).toBe(false);
 });
 
@@ -88,6 +90,12 @@ test('shows the size each choice would download', async () => {
 });
 
 test('hands the picked choice over to the download step', async () => {
+  mockDownloads.availabilityOf.mockReturnValue({
+    kind: 'automatic',
+    models: [recommended],
+    sizeGB: 1,
+    pending: [],
+  });
   await renderChoice(recommended.id);
 
   await fireEvent.press(screen.getByTestId('onboarding-text-only-button'));
@@ -101,6 +109,17 @@ test('hands the picked choice over to the download step', async () => {
     pathname: '/onboarding/download',
     params: { modelId: String(recommended.id), setup: 'textAndVoice' },
   });
+});
+
+test('finishes instead of downloading when the choice is already there', async () => {
+  // A built-in chat model, text only: nothing to download.
+  const onFinish = jest.fn();
+  await renderChoice(recommended.id, onFinish);
+
+  await fireEvent.press(screen.getByTestId('onboarding-text-only-button'));
+
+  expect(onFinish).toHaveBeenCalledWith();
+  expect(mockRouter.push).not.toHaveBeenCalled();
 });
 
 describe('the search options', () => {

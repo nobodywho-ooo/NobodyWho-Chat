@@ -25,19 +25,25 @@ import {
   getAppState,
   setAppState,
 } from 'database';
-import {
-  getAllModels,
-  getConversationById,
-  getModelById,
-  getModelDownloads,
-} from 'repositories';
+import { getConversationById, getModelById } from 'repositories';
 import { log } from 'helpers';
-import { isChatPipeline, MODEL_SLOTS } from 'types';
+import { MODEL_SLOTS } from 'types';
 import { useResumeModelDownloads, useStyled } from 'hooks';
 import { ErrorScreen, LogoLoadingScreen } from 'screens';
 import { WebScrapeHost } from 'components';
-import { AiServiceProvider, prefetchModelCatalogue } from 'services';
-import { OnboardingFinishContext, navigationIntegration } from 'navigation';
+import {
+  AiServiceProvider,
+  needsOnboarding,
+  prefetchModelCatalogue,
+  selectSystemModelIfSlotFree,
+  syncSystemModels,
+} from 'services';
+import {
+  OnboardingFinish,
+  OnboardingFinishContext,
+  OnboardingFinishOptions,
+  navigationIntegration,
+} from 'navigation';
 
 // The app's root: the drawers (chat / models / settings on the left, voice
 // assistant on the right). Each menu screen pushes its own sub-screens in its
@@ -56,7 +62,7 @@ const RootStack = ({ showOnboarding }: { showOnboarding: boolean }) => (
 
 interface AppContentProps {
   showOnboarding: boolean;
-  onOnboardingFinish: () => void;
+  onOnboardingFinish: OnboardingFinish;
 }
 
 function AppContent({ showOnboarding, onOnboardingFinish }: AppContentProps) {
@@ -125,28 +131,6 @@ async function dropStaleIdsInUse(): Promise<void> {
   }
 }
 
-// Onboarding shows when no chat model is downloaded or in download.
-async function needsOnboarding(): Promise<boolean> {
-  if (getAppState().modelIdInUse !== undefined) {
-    return false;
-  }
-
-  try {
-    const [models, downloads] = await Promise.all([
-      getAllModels(),
-      getModelDownloads(),
-    ]);
-
-    return (
-      !models.some(model => isChatPipeline(model.pipeline)) &&
-      !downloads.some(download => isChatPipeline(download.model.pipeline))
-    );
-  } catch (error) {
-    log('needsOnboarding failed', error, { capture: true });
-    return false;
-  }
-}
-
 function AppLoader() {
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState(false);
@@ -157,7 +141,15 @@ function AppLoader() {
 
   const finishIntro = useCallback(() => setIntroDone(true), []);
 
-  const finishOnboarding = useCallback(() => setShowOnboarding(false), []);
+  const finishOnboarding = useCallback((options?: OnboardingFinishOptions) => {
+    setShowOnboarding(false);
+
+    const leftByUser = options?.unseen !== true;
+
+    (leftByUser ? setAppState({ onboardingSeen: true }) : Promise.resolve())
+      .then(selectSystemModelIfSlotFree)
+      .catch(error => log('finishOnboarding failed', error));
+  }, []);
 
   const init = useCallback(async () => {
     if (running.current) {
@@ -178,7 +170,14 @@ function AppLoader() {
       await initDatabase();
       await hydrateAppState();
       await dropStaleIdsInUse();
-      setShowOnboarding(await needsOnboarding());
+      const systemModelAvailable = await syncSystemModels();
+      const showsOnboarding = await needsOnboarding(systemModelAvailable);
+
+      if (!showsOnboarding) {
+        await selectSystemModelIfSlotFree();
+      }
+
+      setShowOnboarding(showsOnboarding);
 
       Sentry.appLoaded();
       setDbReady(true);

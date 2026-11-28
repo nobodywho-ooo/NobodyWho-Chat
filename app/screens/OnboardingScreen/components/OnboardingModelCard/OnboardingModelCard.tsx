@@ -1,8 +1,9 @@
 import React, { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { hasModelFeatureTags, ModelFeatureTags } from 'components';
 import { getFamilyIcon, parameterCountLabel } from 'helpers';
 import { useStyled } from 'hooks';
-import { Model } from 'types';
+import { Model, isSystemModel } from 'types';
 
 import { OnboardingCard } from '../OnboardingCard/OnboardingCard';
 
@@ -18,6 +19,7 @@ export const OnboardingModelCard: React.FC<OnboardingModelCardProps> = ({
   onPress,
 }) => {
   const { colors } = useStyled();
+  const { t } = useTranslation();
   const { name, parameterCountBillions, sizeGB, family } = model;
 
   const FamilyIcon = getFamilyIcon(family);
@@ -39,6 +41,9 @@ export const OnboardingModelCard: React.FC<OnboardingModelCardProps> = ({
       title={name}
       titleDetail={parameterLabel && `(${parameterLabel})`}
       sizeGB={sizeGB}
+      sizeNote={
+        isSystemModel(model) ? t('components.modelCard.builtIn') : undefined
+      }
       tags={hasModelFeatureTags(model) && <ModelFeatureTags model={model} />}
       onPress={handlePress}
     />

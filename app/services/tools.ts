@@ -69,34 +69,50 @@ const instrument =
     }
   };
 
-// Build a nobodywho Tool from a parameter spec, deriving the positional arg
-// names from `parameters` (so they can't drift from the schema) and wrapping
-// `call` so each invocation is reported via notifyToolInvocation.
+// One tool, independent of the runtime that will call it. `parameters` is
+// nobodywho's flat list (each entry a JSON-schema property plus its `name`);
+// every parameter is required. `call` takes the arguments positionally in
+// `parameters` order and is already instrumented: each invocation is reported
+// via notifyToolInvocation whichever runtime makes it.
+export interface ChatToolSpec {
+  name: string;
+  description: string;
+  parameters: { name: string; [schemaKey: string]: unknown }[];
+  call: (...args: any[]) => Promise<string>;
+}
+
+// Derives the positional arg names from `parameters` (so they can't drift from
+// the schema) and wraps `call` so each invocation is reported.
 const defineTool = (opts: {
   name: string;
   description: string;
   parameters: { name: string; [schemaKey: string]: unknown }[];
   call: (...args: any[]) => string | Promise<string>;
-}): Tool =>
-  new Tool({
-    name: opts.name,
-    description: opts.description,
-    parameters: opts.parameters,
-    call: instrument(
-      opts.name,
-      opts.parameters.map(parameter => parameter.name),
-      opts.call,
-    ),
-  });
+}): ChatToolSpec => ({
+  ...opts,
+  call: instrument(
+    opts.name,
+    opts.parameters.map(parameter => parameter.name),
+    opts.call,
+  ),
+});
+
+// The parameters as one JSON-schema object, for runtimes that take that shape.
+export const toolParametersSchema = (
+  spec: ChatToolSpec,
+): Record<string, unknown> => ({
+  type: 'object',
+  properties: Object.fromEntries(
+    spec.parameters.map(({ name, ...schema }) => [name, schema]),
+  ),
+  required: spec.parameters.map(parameter => parameter.name),
+});
 
 // --- Tool definitions ------------------------------------------------------
 
-// Built lazily per chat (not at module load): constructing a Tool starts a
-// native polling loop, so we only want live tools for a chat that supports
-// tool calling. AiService calls this when `model.toolCalling` is true.
-// defineTool wraps each `call` so its invocation is reported live via
-// subscribeToolInvocations as the model runs it during ask().
-export const buildChatTools = (): Tool[] => [
+// A function rather than a constant: the fetchers it closes over are declared
+// further down the module.
+export const chatToolSpecs = (): ChatToolSpec[] => [
   defineTool({
     name: 'get_inference_engine',
     description:
@@ -205,6 +221,20 @@ export const buildChatTools = (): Tool[] => [
       }),
   }),
 ];
+
+// Built lazily per chat (not at module load): constructing a Tool starts a
+// native polling loop, so we only want live tools for a chat that supports
+// tool calling. AiService calls this when `model.toolCalling` is true.
+export const buildChatTools = (): Tool[] =>
+  chatToolSpecs().map(
+    spec =>
+      new Tool({
+        name: spec.name,
+        description: spec.description,
+        parameters: spec.parameters,
+        call: spec.call,
+      }),
+  );
 
 // --- Tools ----------------------------------------------------------------
 

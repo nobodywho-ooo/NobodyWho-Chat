@@ -1,10 +1,11 @@
 import { createContext, useContext } from 'react';
 import type { CuratedModels } from 'hooks';
+import type { OnboardingFinish } from 'navigation';
 import { Model } from 'types';
 
 interface OnboardingContextValue {
   chatModels: readonly Model[];
-  onFinish: () => void;
+  onFinish: OnboardingFinish;
   curatedModels: CuratedModels;
 }
 

@@ -16,6 +16,7 @@ import {
   ModelPipeline,
   ModelSlot,
   isChatPipeline,
+  isSystemModel,
   pipelineLabel,
 } from 'types';
 
@@ -130,7 +131,10 @@ export const DownloadedModels: React.FC<DownloadedModelsProps> = ({
   const handleModelPress = useCallback(
     (model: Model) => {
       if (deleteMode) {
-        confirmDeleteModel(model);
+        if (!isSystemModel(model)) {
+          confirmDeleteModel(model);
+        }
+
         return;
       }
 
@@ -168,7 +172,7 @@ export const DownloadedModels: React.FC<DownloadedModelsProps> = ({
             <ModelCard
               key={model.id}
               isDownloaded
-              deleteMode={deleteMode}
+              deleteMode={deleteMode && !isSystemModel(model)}
               isSelected={inUseIdFor(model.pipeline) === model.id}
               model={model}
               onPress={handleModelPress}

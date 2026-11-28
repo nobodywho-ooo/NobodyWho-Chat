@@ -1,7 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
 import { lightColors } from 'style';
-import { Model, ModelPipeline } from 'types';
+import { APPLE_FOUNDATION_MODEL_ID, Model, ModelPipeline } from 'types';
 
 import { ModelCard } from '../ModelCard';
 
@@ -121,4 +121,21 @@ test('marks the heavy processing tag as a warning rather than relying on its tex
   expect(getByText(HEAVY_PROCESSING_LABEL)).toHaveStyle({
     color: lightColors.warningContent,
   });
+});
+
+test('shows a built-in tag instead of a size for a system model', async () => {
+  const { getByText, queryByText } = await render(
+    <ModelCard
+      isDownloaded
+      model={{
+        ...mockModel,
+        id: APPLE_FOUNDATION_MODEL_ID,
+        sizeGB: 0,
+        parts: [],
+      }}
+    />,
+  );
+
+  expect(getByText('components.modelCard.builtIn')).toBeTruthy();
+  expect(queryByText('0 MB')).toBeNull();
 });

@@ -1,0 +1,414 @@
+import type { ChatToolSpec } from '../../tools';
+import {
+  APPLE_DEFAULT_CONTEXT_SIZE,
+  AppleChatEngine,
+  toAppleMessages,
+  trimToFit,
+} from '../apple/AppleChatEngine';
+import type { NativeAppleLLM } from '../apple/nativeAppleLLM';
+import { ChatEngineError } from '../chatEngine';
+
+type Listener<T> = (event: T) => void;
+
+interface UpdateEvent {
+  streamId: string;
+  content: string;
+  entries?: object[];
+}
+
+// A stand-in for the TurboModule: records each generateStream call and lets a
+// test play the native events back for it.
+const createNative = () => {
+  const updates: Listener<UpdateEvent>[] = [];
+  const completes: Listener<{ streamId: string }>[] = [];
+  const errors: Listener<{ streamId: string; code?: string; error: string }>[] =
+    [];
+
+  const subscribe =
+    <T>(listeners: Listener<T>[]) =>
+    (listener: Listener<T>) => {
+      listeners.push(listener);
+      return {
+        remove: () => listeners.splice(listeners.indexOf(listener), 1),
+      };
+    };
+
+  const native = {
+    generateStream: jest.fn(),
+    cancelStream: jest.fn(),
+    onStreamUpdate: subscribe(updates),
+    onStreamComplete: subscribe(completes),
+    onStreamError: subscribe(errors),
+  };
+
+  const lastCall = () => {
+    const calls = native.generateStream.mock.calls;
+    const [streamId, messages, options] = calls[calls.length - 1];
+    return { streamId, messages, options };
+  };
+
+  return {
+    native,
+    asNative: native as unknown as NativeAppleLLM,
+    lastCall,
+    listenerCount: () => updates.length + completes.length + errors.length,
+    update: (content: string, entries?: object[]) =>
+      [...updates].forEach(l =>
+        l({ streamId: lastCall().streamId, content, entries }),
+      ),
+    complete: () =>
+      [...completes].forEach(l => l({ streamId: lastCall().streamId })),
+    fail: (code: string, error = 'native failure') =>
+      [...errors].forEach(l =>
+        l({ streamId: lastCall().streamId, code, error }),
+      ),
+  };
+};
+
+const createEngine = (
+  native: NativeAppleLLM,
+  overrides: Partial<ConstructorParameters<typeof AppleChatEngine>[0]> = {},
+) =>
+  new AppleChatEngine({
+    native,
+    systemPrompt: 'Be brief.',
+    canThink: false,
+    thinking: false,
+    tools: [],
+    ...overrides,
+  });
+
+const collect = async (stream: AsyncIterable<string>) => {
+  const tokens: string[] = [];
+  for await (const token of stream) {
+    tokens.push(token);
+  }
+  return tokens;
+};
+
+test('streams deltas of the cumulative snapshots and records the turn', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+
+  const stream = engine.ask('Hi');
+  fake.update('Hel');
+  fake.update('Hello');
+  fake.update('Hello there');
+  fake.complete();
+
+  expect(await collect(stream)).toEqual(['Hel', 'lo', ' there']);
+  expect(await stream.completed()).toBe('Hello there');
+  expect(fake.lastCall().messages).toEqual([
+    { role: 'system', content: 'Be brief.' },
+    { role: 'user', content: 'Hi' },
+  ]);
+  expect(await engine.getChatHistory()).toEqual([
+    { role: 'user', content: 'Hi' },
+    { role: 'assistant', content: 'Hello there' },
+  ]);
+  expect(fake.listenerCount()).toBe(0);
+});
+
+test('sends the earlier turns as the transcript, without tool exchanges', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+  await engine.setChatHistory([
+    { role: 'user', content: 'Weather in Paris?' },
+    {
+      role: 'assistant',
+      content: '',
+      toolCalls: [{ name: 'get_weather', arguments: { city: 'Paris' } }],
+    } as never,
+    { role: 'tool', name: 'get_weather', content: '12°C' },
+    { role: 'assistant', content: 'It is 12°C.' },
+  ]);
+
+  engine.ask('And tomorrow?');
+
+  expect(fake.lastCall().messages).toEqual([
+    { role: 'system', content: 'Be brief.' },
+    { role: 'user', content: 'Weather in Paris?' },
+    { role: 'assistant', content: 'It is 12°C.' },
+    { role: 'user', content: 'And tomorrow?' },
+  ]);
+});
+
+test('complete takes a leading system message and template variables, which stay set', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+
+  const stream = engine.complete(
+    [
+      { role: 'system', content: 'Plan the search.' },
+      { role: 'user', content: 'Find X' },
+    ],
+    { templateVariables: { enable_thinking: false, other: true } },
+  );
+  fake.update('query');
+  fake.complete();
+  await stream.completed();
+
+  expect(fake.lastCall().messages[0]).toEqual({
+    role: 'system',
+    content: 'Plan the search.',
+  });
+  expect(await engine.getSystemPrompt()).toBe('Plan the search.');
+  expect(await engine.getTemplateVariables()).toEqual({
+    enable_thinking: false,
+    other: true,
+  });
+  expect(await engine.getChatHistory()).toEqual([
+    { role: 'user', content: 'Find X' },
+    { role: 'assistant', content: 'query' },
+  ]);
+});
+
+test('stopGeneration cancels natively, ends the stream and keeps the partial answer', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+
+  const stream = engine.ask('Tell me a story');
+  fake.update('Once upon');
+  engine.stopGeneration();
+  // A late snapshot after the cancel is ignored.
+  fake.update('Once upon a time');
+
+  expect(await collect(stream)).toEqual(['Once upon']);
+  expect(fake.native.cancelStream).toHaveBeenCalledWith(
+    fake.lastCall().streamId,
+  );
+  expect(await engine.getChatHistory()).toEqual([
+    { role: 'user', content: 'Tell me a story' },
+    { role: 'assistant', content: 'Once upon' },
+  ]);
+});
+
+test('a guardrail violation fails the stream as refused and leaves history alone', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+
+  const stream = engine.ask('Something unsafe');
+  fake.fail('GUARDRAIL_VIOLATION');
+
+  const failure = await collect(stream).catch(error => error);
+  expect(failure).toBeInstanceOf(ChatEngineError);
+  expect(failure.kind).toBe('refused');
+  expect(await engine.getChatHistory()).toEqual([]);
+});
+
+test('an unknown native error keeps its code', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+
+  const stream = engine.ask('Hi');
+  fake.fail('DECODING_FAILURE', 'bad output');
+
+  const failure = await stream.completed().catch(error => error);
+  expect(failure).not.toBeInstanceOf(ChatEngineError);
+  expect(failure).toMatchObject({
+    message: 'bad output',
+    code: 'DECODING_FAILURE',
+  });
+});
+
+test('an exceeded context window is retried once with only what must stay', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+  await engine.setChatHistory([
+    { role: 'user', content: 'Earlier question' },
+    { role: 'assistant', content: 'Earlier answer' },
+  ]);
+
+  const stream = engine.ask('Now');
+  fake.fail('CONTEXT_WINDOW_EXCEEDED');
+
+  expect(fake.native.generateStream).toHaveBeenCalledTimes(2);
+  expect(fake.lastCall().messages).toEqual([
+    { role: 'system', content: 'Be brief.' },
+    { role: 'user', content: 'Now' },
+  ]);
+
+  fake.update('Ok');
+  fake.complete();
+  expect(await stream.completed()).toBe('Ok');
+
+  // The full history is kept: only what was sent got trimmed.
+  expect(await engine.getChatHistory()).toHaveLength(4);
+});
+
+test('an exceeded context window after the retry fails as contextExceeded', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+
+  const stream = engine.ask('Now');
+  fake.fail('CONTEXT_WINDOW_EXCEEDED');
+  fake.fail('CONTEXT_WINDOW_EXCEEDED');
+
+  const failure = await stream.completed().catch(error => error);
+  expect(failure.kind).toBe('contextExceeded');
+});
+
+test('tools are bridged to their spec with positional arguments, for the length of one generation', async () => {
+  const fake = createNative();
+  const call = jest.fn(
+    async (value: number, unit: string) => `${value} ${unit}`,
+  );
+  const tool: ChatToolSpec = {
+    name: 'convert',
+    description: 'Convert a value',
+    parameters: [
+      { name: 'value', type: 'number' },
+      { name: 'unit', type: 'string', enum: ['m', 'ft'] },
+    ],
+    call,
+  };
+  const engine = createEngine(fake.asNative, { tools: [tool] });
+
+  const stream = engine.ask('Convert 3 m');
+  const { options } = fake.lastCall();
+
+  expect(options.tools).toEqual([
+    {
+      id: expect.any(String),
+      name: 'convert',
+      description: 'Convert a value',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          value: { type: 'number' },
+          unit: { type: 'string', enum: ['m', 'ft'] },
+        },
+        required: ['value', 'unit'],
+      },
+    },
+  ]);
+
+  const registry = (
+    globalThis as unknown as {
+      __APPLE_LLM_TOOLS__: Record<string, (args: string) => Promise<string>>;
+    }
+  ).__APPLE_LLM_TOOLS__;
+  const id = options.tools[0].id;
+
+  await expect(registry[id]!('{"unit":"ft","value":3}')).resolves.toBe('3 ft');
+  expect(call).toHaveBeenCalledWith(3, 'ft');
+
+  fake.complete();
+  await stream.completed();
+  expect(registry[id]).toBeUndefined();
+});
+
+test('no tools are sent when the engine has none', () => {
+  const fake = createNative();
+  createEngine(fake.asNative).ask('Hi');
+
+  expect(fake.lastCall().options.tools).toBeUndefined();
+});
+
+test('reasoning is requested and wrapped in think tags when enabled', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative, {
+    canThink: true,
+    thinking: true,
+  });
+
+  const stream = engine.ask('Why?');
+  expect(fake.lastCall().options.providerOptions).toEqual({
+    reasoningLevel: 'moderate',
+  });
+
+  fake.update('', [{ type: 'reasoning', id: 'r1', text: 'Let me' }]);
+  fake.update('', [{ type: 'reasoning', id: 'r1', text: 'Let me think' }]);
+  fake.update('Because.', [
+    { type: 'reasoning', id: 'r1', text: 'Let me think' },
+  ]);
+  fake.complete();
+
+  expect((await collect(stream)).join('')).toBe(
+    '<think>Let me think</think>Because.',
+  );
+  // History keeps the answer, not the reasoning.
+  expect((await engine.getChatHistory())[1]).toEqual({
+    role: 'assistant',
+    content: 'Because.',
+  });
+});
+
+test('reasoning is not requested once enable_thinking is switched off, or where unsupported', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative, {
+    canThink: true,
+    thinking: true,
+  });
+  await engine.setTemplateVariable('enable_thinking', false);
+  engine.ask('Why?');
+  expect(fake.lastCall().options.providerOptions).toBeUndefined();
+
+  const unsupported = createNative();
+  createEngine(unsupported.asNative, { canThink: false, thinking: true }).ask(
+    'Why?',
+  );
+  expect(unsupported.lastCall().options.providerOptions).toBeUndefined();
+});
+
+test('a new turn cancels the one still streaming', () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+
+  engine.ask('First');
+  const firstId = fake.lastCall().streamId;
+  engine.ask('Second');
+
+  expect(fake.native.cancelStream).toHaveBeenCalledWith(firstId);
+  expect(fake.lastCall().streamId).not.toBe(firstId);
+});
+
+test('getStats reports the window and an estimate of what the conversation fills', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+  await engine.setChatHistory([{ role: 'user', content: 'hello world' }]);
+
+  const stats = await engine.getStats();
+  expect(stats.contextSize).toBe(APPLE_DEFAULT_CONTEXT_SIZE);
+  expect(stats.contextUsed).toBeGreaterThan(0);
+
+  const sized = createEngine(fake.asNative, { contextSize: 8192 });
+  expect((await sized.getStats()).contextSize).toBe(8192);
+});
+
+test('a destroyed engine refuses to generate', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+  engine.destroy();
+
+  await expect(engine.ask('Hi').completed()).rejects.toThrow('destroy');
+  expect(fake.native.generateStream).not.toHaveBeenCalled();
+});
+
+describe('trimToFit', () => {
+  const long = 'word '.repeat(200);
+  const messages = toAppleMessages('System', [
+    { role: 'user', content: long },
+    { role: 'assistant', content: long },
+    { role: 'user', content: long },
+    { role: 'assistant', content: long },
+    { role: 'user', content: 'last' },
+  ]);
+
+  test('keeps everything that fits', () => {
+    expect(trimToFit(messages, 100_000)).toEqual(messages);
+  });
+
+  test('drops the oldest turns first, never the system prompt or the last message', () => {
+    const trimmed = trimToFit(messages, 0);
+    expect(trimmed).toEqual([
+      { role: 'system', content: 'System' },
+      { role: 'user', content: 'last' },
+    ]);
+  });
+
+  test('does not start the transcript on an answer', () => {
+    const trimmed = trimToFit(messages, 380);
+    expect(trimmed[1]?.role).toBe('user');
+  });
+});
