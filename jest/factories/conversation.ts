@@ -8,5 +8,6 @@ export const buildConversation = (
   title: `Conversation ${id}`,
   lastUsed: '2026-01-01T00:00:00.000Z',
   modelId: 1,
+  isPinned: false,
   ...overrides,
 });

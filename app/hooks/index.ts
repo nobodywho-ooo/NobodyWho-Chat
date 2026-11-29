@@ -4,6 +4,7 @@ export * from './useDrawerFrame';
 export * from './useDrawerScrollGesture';
 export * from './useMessages';
 export * from './useCuratedModels';
+export * from './useDeleteConversation';
 export * from './useKeepAwakeWhile';
 export * from './useModelDownloader';
 export * from './useModelDownloads';

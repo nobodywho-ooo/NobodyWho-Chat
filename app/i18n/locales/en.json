@@ -225,7 +225,17 @@
     },
     "conversationsList": {
       "recent": "Recent",
-      "noConversations": "No conversation yet."
+      "noConversations": "No conversation yet.",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "rename": "Rename",
+      "delete": "Delete",
+      "pinned": "Pinned",
+      "deleteTitle": "Delete conversation?",
+      "deleteMessage": "This conversation and its messages will be deleted. This can’t be undone.",
+      "renameTitle": "Rename conversation",
+      "renamePlaceholder": "Conversation name",
+      "longPressHint": "Long press for more options"
     },
     "modelCard": {
       "languageCount_one": "{{count}} language",

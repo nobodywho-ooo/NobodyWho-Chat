@@ -1,10 +1,10 @@
 import { Conversation } from 'types';
-import { rowToConversation } from 'repositories';
+import { CONVERSATIONS_ORDER_BY, rowToConversation } from 'repositories';
 import { useReactiveQuery } from './useReactiveQuery';
 
 export function useConversations() {
   const { rows: conversations } = useReactiveQuery<Conversation>({
-    query: 'SELECT * FROM conversations ORDER BY last_used DESC, id DESC',
+    query: `SELECT * FROM conversations ${CONVERSATIONS_ORDER_BY}`,
     tables: ['conversations'],
     map: rowToConversation,
   });

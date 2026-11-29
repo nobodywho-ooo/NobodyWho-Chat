@@ -1,24 +1,39 @@
-import React, { useCallback, FC } from 'react';
-import { FlatList, ListRenderItem, Pressable } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState, FC } from 'react';
+import { Alert, FlatList, ListRenderItem } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from 'components';
 import { setAppState } from 'database';
-import { useAppState, useConversations, useStyled } from 'hooks';
-import { capitalize } from 'helpers';
+import {
+  useAppState,
+  useConversations,
+  useDeleteConversation,
+  useStyled,
+} from 'hooks';
+import { capitalize, haptics, isIOS, log } from 'helpers';
+import {
+  pinConversation,
+  renameConversation,
+  unpinConversation,
+} from 'repositories';
 import { Conversation } from 'types';
 
+import {
+  ConversationListItem,
+  type ConversationMenuAction,
+} from '../ConversationListItem/ConversationListItem';
+import { RenameConversationDialog } from '../RenameConversationDialog/RenameConversationDialog';
 import styles from './ConversationsList.styles';
+
+const RELEASE_DELAY_AFTER_MENU_CLOSE_MS = 300;
+
+interface PendingAction {
+  conversation: Conversation;
+  action: ConversationMenuAction;
+}
 
 interface ConversationsListProps {
   onSelect: () => void;
-  /**
-   * Room to leave below the last conversation, so it can be scrolled clear of
-   * whatever floats over the bottom of the drawer. Without it the last items
-   * come to rest underneath the New chat button, which sits on top of this list
-   * and takes their taps.
-   */
   bottomInset?: number;
-  /** Mark the conversation in use as selected (off when the chat isn't shown). */
   showSelection?: boolean;
 }
 
@@ -31,7 +46,24 @@ export const ConversationsList: FC<ConversationsListProps> = ({
   const { colors } = useStyled();
   const { conversations } = useConversations();
   const { conversationIdInUse } = useAppState();
+  const deleteConversation = useDeleteConversation();
   const selectedId = showSelection ? conversationIdInUse : undefined;
+
+  const [highlightedId, setHighlightedId] = useState<number>();
+  const [renaming, setRenaming] = useState<Conversation>();
+
+  const pendingActionRef = useRef<PendingAction | undefined>(undefined);
+  const isMenuClosedRef = useRef(true);
+  const releaseTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+
+  useEffect(() => () => clearTimeout(releaseTimerRef.current), []);
+
+  const release = useCallback(() => {
+    clearTimeout(releaseTimerRef.current);
+    setHighlightedId(undefined);
+  }, []);
 
   const handleConversationPress = useCallback(
     (conversation: Conversation) => {
@@ -44,31 +76,175 @@ export const ConversationsList: FC<ConversationsListProps> = ({
     [onSelect],
   );
 
+  const confirmDelete = useCallback(
+    (conversation: Conversation) => {
+      Alert.alert(
+        t('components.conversationsList.deleteTitle'),
+        t('components.conversationsList.deleteMessage'),
+        [
+          { text: t('common.cancel'), style: 'cancel', onPress: release },
+          {
+            text: t('components.conversationsList.delete'),
+            style: 'destructive',
+            onPress: async () => {
+              await deleteConversation(conversation.id);
+              release();
+            },
+          },
+        ],
+        { cancelable: true, onDismiss: release },
+      );
+    },
+    [t, release, deleteConversation],
+  );
+
+  const submitRename = useCallback(
+    async (conversation: Conversation, title: string) => {
+      const trimmed = title.trim();
+      if (trimmed && trimmed !== conversation.title) {
+        try {
+          await renameConversation(conversation.id, trimmed);
+        } catch (error) {
+          log('Failed to rename conversation', error, { capture: true });
+        }
+      }
+      release();
+    },
+    [release],
+  );
+
+  const promptRename = useCallback(
+    (conversation: Conversation) => {
+      if (!isIOS) {
+        setRenaming(conversation);
+        return;
+      }
+
+      Alert.prompt(
+        t('components.conversationsList.renameTitle'),
+        undefined,
+        [
+          { text: t('common.cancel'), style: 'cancel', onPress: release },
+          {
+            text: t('components.conversationsList.rename'),
+            isPreferred: true,
+            onPress: (title?: string) =>
+              submitRename(conversation, title ?? ''),
+          },
+        ],
+        'plain-text',
+        capitalize(conversation.title),
+      );
+    },
+    [t, release, submitRename],
+  );
+
+  const updatePin = useCallback(
+    async (
+      conversation: Conversation,
+      update: (id: number) => Promise<void>,
+    ) => {
+      try {
+        await update(conversation.id);
+      } catch (error) {
+        log('Failed to update the conversation pin', error, { capture: true });
+      }
+      release();
+    },
+    [release],
+  );
+
+  const runAction = useCallback(
+    ({ conversation, action }: PendingAction) => {
+      switch (action) {
+        case 'delete':
+          confirmDelete(conversation);
+          break;
+        case 'rename':
+          promptRename(conversation);
+          break;
+        case 'pin':
+          updatePin(conversation, pinConversation);
+          break;
+        case 'unpin':
+          updatePin(conversation, unpinConversation);
+          break;
+      }
+    },
+    [confirmDelete, promptRename, updatePin],
+  );
+
+  const handleMenuOpen = useCallback((conversation: Conversation) => {
+    clearTimeout(releaseTimerRef.current);
+    pendingActionRef.current = undefined;
+    isMenuClosedRef.current = false;
+    haptics.medium();
+    setHighlightedId(conversation.id);
+  }, []);
+
+  const handleMenuAction = useCallback(
+    (conversation: Conversation, action: ConversationMenuAction) => {
+      clearTimeout(releaseTimerRef.current);
+      setHighlightedId(conversation.id);
+
+      if (isMenuClosedRef.current) {
+        runAction({ conversation, action });
+      } else {
+        pendingActionRef.current = { conversation, action };
+      }
+    },
+    [runAction],
+  );
+
+  const handleMenuClose = useCallback(() => {
+    isMenuClosedRef.current = true;
+    const pending = pendingActionRef.current;
+    pendingActionRef.current = undefined;
+
+    if (pending) {
+      runAction(pending);
+    } else {
+      releaseTimerRef.current = setTimeout(
+        release,
+        RELEASE_DELAY_AFTER_MENU_CLOSE_MS,
+      );
+    }
+  }, [runAction, release]);
+
+  const handleRenameSubmit = useCallback(
+    (title: string) => {
+      if (renaming) {
+        submitRename(renaming, title);
+      }
+      setRenaming(undefined);
+    },
+    [renaming, submitRename],
+  );
+
+  const handleRenameCancel = useCallback(() => {
+    setRenaming(undefined);
+    release();
+  }, [release]);
+
   const renderItem = useCallback<ListRenderItem<Conversation>>(
     ({ item }) => (
-      <Pressable
-        onPress={() => handleConversationPress(item)}
-        style={({ pressed }) => [
-          styles.item,
-          {
-            backgroundColor: pressed ? colors.surfaceContainer : 'transparent',
-          },
-        ]}
-      >
-        <Text
-          style={[styles.itemText, { color: colors.onSurface }]}
-          numberOfLines={1}
-          bold={item.id === selectedId}
-        >
-          {capitalize(item.title)}
-        </Text>
-      </Pressable>
+      <ConversationListItem
+        conversation={item}
+        isSelected={item.id === selectedId}
+        isHighlighted={item.id === highlightedId}
+        onPress={handleConversationPress}
+        onMenuOpen={handleMenuOpen}
+        onMenuClose={handleMenuClose}
+        onMenuAction={handleMenuAction}
+      />
     ),
     [
-      colors.surfaceContainer,
-      colors.onSurface,
       selectedId,
+      highlightedId,
       handleConversationPress,
+      handleMenuOpen,
+      handleMenuClose,
+      handleMenuAction,
     ],
   );
 
@@ -86,6 +262,7 @@ export const ConversationsList: FC<ConversationsListProps> = ({
         // Keeps the scroll bar itself out from under the button too (iOS).
         scrollIndicatorInsets={{ bottom: bottomInset }}
         data={conversations}
+        extraData={highlightedId}
         keyExtractor={conversation => conversation.id.toString()}
         renderItem={renderItem}
         ListEmptyComponent={
@@ -94,6 +271,13 @@ export const ConversationsList: FC<ConversationsListProps> = ({
           </Text>
         }
       />
+      {!isIOS && (
+        <RenameConversationDialog
+          title={renaming ? capitalize(renaming.title) : undefined}
+          onSubmit={handleRenameSubmit}
+          onCancel={handleRenameCancel}
+        />
+      )}
     </>
   );
 };

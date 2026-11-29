@@ -17,7 +17,8 @@ test('queries the conversations table and wraps the result', async () => {
   const { result } = await renderHook(() => useConversations());
 
   expect(mockUseReactiveQuery).toHaveBeenCalledWith({
-    query: 'SELECT * FROM conversations ORDER BY last_used DESC, id DESC',
+    query:
+      'SELECT * FROM conversations ORDER BY pin_order IS NULL, pin_order ASC, last_used DESC, id DESC',
     tables: ['conversations'],
     map: rowToConversation,
   });

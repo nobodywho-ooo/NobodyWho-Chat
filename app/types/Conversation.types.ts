@@ -3,4 +3,5 @@ export interface Conversation {
   title: string;
   lastUsed: string;
   modelId: number;
+  isPinned: boolean;
 }

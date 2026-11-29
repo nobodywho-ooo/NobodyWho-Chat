@@ -8,19 +8,14 @@ import {
 } from '@react-native-menu/menu';
 import { useTranslation } from 'react-i18next';
 import { setAppState } from 'database';
-import {
-  deleteConversation,
-  getDocumentPathsByConversationId,
-} from 'repositories';
 import { PlatformIcon, Text, fontSizes } from 'components';
+import { isIOS, getFamilyIcon, parameterCountLabel } from 'helpers';
 import {
-  log,
-  isIOS,
-  deleteMessageDocuments,
-  getFamilyIcon,
-  parameterCountLabel,
-} from 'helpers';
-import { useAppState, useModels, useStyled } from 'hooks';
+  useAppState,
+  useDeleteConversation,
+  useModels,
+  useStyled,
+} from 'hooks';
 import { useAiService } from 'services';
 import { Spacings } from 'style';
 import { isChatPipeline } from 'types';
@@ -42,6 +37,8 @@ const useChatMenu = () => {
     setAppState({ conversationIdInUse: undefined });
   }, [slots]);
 
+  const deleteConversation = useDeleteConversation();
+
   const deleteChat = useCallback(async () => {
     slots.chat.ref.current?.stopGeneration();
 
@@ -50,18 +47,8 @@ const useChatMenu = () => {
     }
 
     setAppState({ conversationIdInUse: undefined });
-
-    try {
-      const documentPaths =
-        await getDocumentPathsByConversationId(conversationIdInUse);
-
-      await deleteConversation(conversationIdInUse);
-
-      await deleteMessageDocuments(documentPaths);
-    } catch (error) {
-      log('Failed to delete conversation', error, { capture: true });
-    }
-  }, [conversationIdInUse, slots]);
+    await deleteConversation(conversationIdInUse);
+  }, [conversationIdInUse, slots, deleteConversation]);
 
   return {
     hasConversation: conversationIdInUse !== undefined,

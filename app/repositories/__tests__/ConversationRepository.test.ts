@@ -7,6 +7,9 @@ import {
   getConversationById,
   insertConversation,
   updateConversation,
+  renameConversation,
+  pinConversation,
+  unpinConversation,
   deleteConversation,
   deleteAllConversations,
 } from '../ConversationRepository';
@@ -21,12 +24,30 @@ describe('rowToConversation', () => {
   test('maps a snake_case row to a Conversation', () => {
     expect(
       rowToConversation({ id: 1, title: 'Hi', last_used: '2024', model_id: 7 }),
-    ).toEqual({ id: 1, title: 'Hi', lastUsed: '2024', modelId: 7 });
+    ).toEqual({
+      id: 1,
+      title: 'Hi',
+      lastUsed: '2024',
+      modelId: 7,
+      isPinned: false,
+    });
+  });
+
+  test('maps a pin order to a pinned conversation', () => {
+    expect(
+      rowToConversation({
+        id: 1,
+        title: 'Hi',
+        last_used: '2024',
+        model_id: 7,
+        pin_order: 2,
+      }).isPinned,
+    ).toBe(true);
   });
 });
 
 describe('getAllConversations', () => {
-  test('queries ordered by last_used and maps the rows', async () => {
+  test('queries pinned first, then by last_used, and maps the rows', async () => {
     db.execute.mockResolvedValue({
       rows: [{ id: 1, title: 'a', last_used: 'x', model_id: 2 }],
     });
@@ -34,10 +55,10 @@ describe('getAllConversations', () => {
     const conversations = await getAllConversations();
 
     expect(db.execute).toHaveBeenCalledWith(
-      'SELECT * FROM conversations ORDER BY last_used DESC, id DESC',
+      'SELECT * FROM conversations ORDER BY pin_order IS NULL, pin_order ASC, last_used DESC, id DESC',
     );
     expect(conversations).toEqual([
-      { id: 1, title: 'a', lastUsed: 'x', modelId: 2 },
+      { id: 1, title: 'a', lastUsed: 'x', modelId: 2, isPinned: false },
     ]);
   });
 });
@@ -69,6 +90,7 @@ describe('getConversationById', () => {
       title: 't',
       lastUsed: 'u',
       modelId: 1,
+      isPinned: false,
     });
     expect(db.execute).toHaveBeenCalledWith(
       'SELECT * FROM conversations WHERE id = ?',
@@ -123,11 +145,61 @@ describe('insertConversation', () => {
 
 describe('updateConversation', () => {
   test('updates every field by id', async () => {
-    await updateConversation({ id: 1, title: 'T', lastUsed: 'L', modelId: 2 });
+    await updateConversation({
+      id: 1,
+      title: 'T',
+      lastUsed: 'L',
+      modelId: 2,
+      isPinned: false,
+    });
 
     expect(db.execute).toHaveBeenCalledWith(
       'UPDATE conversations SET title = ?, last_used = ?, model_id = ? WHERE id = ?',
       ['T', 'L', 2, 1],
+    );
+  });
+});
+
+describe('renameConversation', () => {
+  test('updates only the title', async () => {
+    await renameConversation(4, 'Trip plans');
+
+    expect(db.execute).toHaveBeenCalledWith(
+      'UPDATE conversations SET title = ? WHERE id = ?',
+      ['Trip plans', 4],
+    );
+  });
+});
+
+describe('pinConversation', () => {
+  test('ranks it after the conversations already pinned', async () => {
+    await pinConversation(4);
+
+    expect(db.execute).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'SET pin_order = (SELECT COALESCE(MAX(pin_order), 0) + 1 FROM conversations)',
+      ),
+      [4],
+    );
+  });
+
+  test('leaves a conversation already pinned in its place', async () => {
+    await pinConversation(4);
+
+    expect(db.execute).toHaveBeenCalledWith(
+      expect.stringContaining('WHERE id = ? AND pin_order IS NULL'),
+      [4],
+    );
+  });
+});
+
+describe('unpinConversation', () => {
+  test('clears the pin order', async () => {
+    await unpinConversation(4);
+
+    expect(db.execute).toHaveBeenCalledWith(
+      'UPDATE conversations SET pin_order = NULL WHERE id = ?',
+      [4],
     );
   });
 });

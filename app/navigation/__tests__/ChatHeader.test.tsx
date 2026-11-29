@@ -1,13 +1,15 @@
 import React from 'react';
 import { render, act, fireEvent } from '@testing-library/react-native';
 
+// Before the hooks mock: it loads the real hooks, and useDeleteConversation
+// must bind to the mocked repositories.
+import { mockDeleteConversation } from 'jest/mock/repositories';
 import {
   mockUseAppState,
   mockUseModels,
   mockUseConversations,
 } from 'jest/mock/hooks';
 import { mockSetAppState } from 'jest/mock/database';
-import { mockDeleteConversation } from 'jest/mock/repositories';
 import { mockRouter } from 'jest/mock/node-modules';
 import { buildConversation } from 'jest/factories/conversation';
 import { buildModel } from 'jest/factories/model';

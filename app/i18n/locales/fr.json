@@ -225,7 +225,17 @@
     },
     "conversationsList": {
       "recent": "Récentes",
-      "noConversations": "Aucune discussion pour l’instant."
+      "noConversations": "Aucune discussion pour l’instant.",
+      "pin": "Épingler",
+      "unpin": "Désépingler",
+      "rename": "Renommer",
+      "delete": "Supprimer",
+      "pinned": "Épinglée",
+      "deleteTitle": "Supprimer la discussion ?",
+      "deleteMessage": "Cette discussion et ses messages seront supprimés. Cette action est irréversible.",
+      "renameTitle": "Renommer la discussion",
+      "renamePlaceholder": "Nom de la discussion",
+      "longPressHint": "Appui long pour plus d’options"
     },
     "modelCard": {
       "languageCount_one": "{{count}} langue",
