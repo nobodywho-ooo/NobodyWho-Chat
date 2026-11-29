@@ -235,7 +235,8 @@
       "deleteMessage": "Cette discussion et ses messages seront supprimés. Cette action est irréversible.",
       "renameTitle": "Renommer la discussion",
       "renamePlaceholder": "Nom de la discussion",
-      "longPressHint": "Appui long pour plus d’options"
+      "longPressHint": "Appui long pour plus d’options",
+      "noResults": "Aucune conversation ne correspond à « {{query}} »."
     },
     "modelCard": {
       "languageCount_one": "{{count}} langue",
@@ -324,7 +325,10 @@
       "newChat": "Nouvelle discussion",
       "settings": "Réglages",
       "models": "Modèles",
-      "changeModel": "Changer de modèle"
+      "changeModel": "Changer de modèle",
+      "search": "Rechercher",
+      "searchPlaceholder": "Rechercher des conversations",
+      "closeSearch": "Fermer la recherche"
     },
     "voiceAssistant": {
       "title": "Assistant vocal",
