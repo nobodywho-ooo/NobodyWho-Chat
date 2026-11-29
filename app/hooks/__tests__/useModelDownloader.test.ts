@@ -14,6 +14,7 @@ import {
   deleteModelDirectory,
   downloadModelPart,
   log,
+  stopModelTransfers,
 } from 'helpers';
 import { ModelPipeline } from 'types';
 import {
@@ -530,6 +531,52 @@ describe('a part that fails in the foreground', () => {
     expect(alert).not.toHaveBeenCalled();
     alert.mockRestore();
   });
+});
+
+test('stopping while a part waits to retry stops the OS transfers before releasing the model', async () => {
+  const delays = [...RETRY_DELAYS_MS];
+  RETRY_DELAYS_MS.fill(60_000);
+  const order: string[] = [];
+  (stopModelTransfers as jest.Mock).mockImplementation(async () => {
+    order.push('stopTransfers');
+  });
+  mockDeleteModelDirectory.mockImplementation(() => order.push('deleteDir'));
+  mockDownloadModelPart.mockImplementation(
+    (
+      _id: number,
+      _url: string,
+      _file: string,
+      _signal: AbortSignal,
+      onProgress: (downloaded: number, total: number) => void,
+    ) => {
+      onProgress(40, 100);
+      return Promise.reject(new Error('connection reset'));
+    },
+  );
+  const download = pendingDownload(170);
+
+  try {
+    const { result } = await renderHook(() => useModelDownloader());
+    let run: Promise<void> | undefined;
+    await act(async () => {
+      run = result.current.resumeDownload(download);
+    });
+    await waitFor(() => expect(mockDownloadModelPart).toHaveBeenCalled());
+    expect(isDownloadActive(170)).toBe(true);
+
+    await act(async () => {
+      await result.current.stopDownload(download.model);
+      await run;
+    });
+
+    expect(order).toEqual(['stopTransfers', 'deleteDir']);
+    expect(stopModelTransfers).toHaveBeenCalledWith(170);
+    expect(isDownloadActive(170)).toBe(false);
+  } finally {
+    RETRY_DELAYS_MS.splice(0, delays.length, ...delays);
+    (stopModelTransfers as jest.Mock).mockImplementation(async () => {});
+    mockDeleteModelDirectory.mockImplementation(() => {});
+  }
 });
 
 // The background rules need the AppState listener, so they are covered by the

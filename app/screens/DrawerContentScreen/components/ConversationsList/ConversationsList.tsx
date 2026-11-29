@@ -101,7 +101,7 @@ export const ConversationsList: FC<ConversationsListProps> = ({
   const submitRename = useCallback(
     async (conversation: Conversation, title: string) => {
       const trimmed = title.trim();
-      if (trimmed && trimmed !== conversation.title) {
+      if (trimmed && capitalize(trimmed) !== capitalize(conversation.title)) {
         try {
           await renameConversation(conversation.id, trimmed);
         } catch (error) {

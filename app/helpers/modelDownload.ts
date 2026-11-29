@@ -375,16 +375,23 @@ export const downloadModelPart = async (
       });
     };
 
+    // Rejects only once the transfer has stopped and its files are gone, so a
+    // restart (same task id, same files) never races the old transfer.
     function onAbort() {
       settle(() => {
-        task
-          ?.stop()
-          .catch(error => log('modelDownload stop', error))
-          .finally(() => {
+        const stopped = task
+          ? task.stop().catch(error => log('modelDownload stop', error))
+          : Promise.resolve();
+
+        stopped.finally(() => {
+          try {
             deleteIfExists(download);
             deleteIfExists(validatorFile);
-          });
-        reject(new DownloadAbortedError(fileName));
+          } catch (error) {
+            log('modelDownload abort cleanup', error);
+          }
+          reject(new DownloadAbortedError(fileName));
+        });
       });
     }
 

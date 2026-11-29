@@ -191,6 +191,14 @@ export const createPartRetryPolicy = (
   };
 };
 
+// Drops everything a download left behind
+const discardTransfers = async (modelId: number): Promise<void> => {
+  await stopModelTransfers(modelId).catch(error =>
+    log('runDownload stopModelTransfers', error),
+  );
+  deleteModelDirectory(modelId);
+};
+
 const reportedFailures = new Set<number>();
 
 export const isDownloadActive = (modelId: number): boolean =>
@@ -443,14 +451,10 @@ const useRunDownload = () => {
             log('runDownload deleteModelDownload', deleteError),
           );
 
-          deleteModelDirectory(model.id);
+          await discardTransfers(model.id);
         }
       } finally {
         controller.signal.removeEventListener('abort', stopParts);
-
-        if (activeDownloads.get(model.id) === controller) {
-          setActiveDownload(model.id, undefined);
-        }
 
         if (!modelDownloaded) {
           finishDownloadActivity(
@@ -459,8 +463,14 @@ const useRunDownload = () => {
           );
         }
 
+        // Before the model id is released: a restart must not find the old
+        // transfers (same task ids, same files) still winding down.
         if (controller.signal.aborted && !modelDownloaded) {
-          deleteModelDirectory(model.id);
+          await discardTransfers(model.id);
+        }
+
+        if (activeDownloads.get(model.id) === controller) {
+          setActiveDownload(model.id, undefined);
         }
       }
     },
