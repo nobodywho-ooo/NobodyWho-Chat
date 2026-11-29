@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState, FC } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  FC,
+} from 'react';
 import { Alert, FlatList, ListRenderItem } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from 'components';
@@ -35,12 +42,14 @@ interface ConversationsListProps {
   onSelect: () => void;
   bottomInset?: number;
   showSelection?: boolean;
+  searchQuery?: string;
 }
 
 export const ConversationsList: FC<ConversationsListProps> = ({
   onSelect,
   bottomInset = 0,
   showSelection = true,
+  searchQuery = '',
 }) => {
   const { t } = useTranslation();
   const { colors } = useStyled();
@@ -48,6 +57,17 @@ export const ConversationsList: FC<ConversationsListProps> = ({
   const { conversationIdInUse } = useAppState();
   const deleteConversation = useDeleteConversation();
   const selectedId = showSelection ? conversationIdInUse : undefined;
+
+  const query = searchQuery.trim().toLocaleLowerCase();
+  const visibleConversations = useMemo(
+    () =>
+      query
+        ? conversations.filter(({ title }) =>
+            title.toLocaleLowerCase().includes(query),
+          )
+        : conversations,
+    [conversations, query],
+  );
 
   const [highlightedId, setHighlightedId] = useState<number>();
   const [renaming, setRenaming] = useState<Conversation>();
@@ -261,13 +281,19 @@ export const ConversationsList: FC<ConversationsListProps> = ({
         ]}
         // Keeps the scroll bar itself out from under the button too (iOS).
         scrollIndicatorInsets={{ bottom: bottomInset }}
-        data={conversations}
+        data={visibleConversations}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         extraData={highlightedId}
         keyExtractor={conversation => conversation.id.toString()}
         renderItem={renderItem}
         ListEmptyComponent={
           <Text style={[styles.emptyText, { color: colors.onSurface }]}>
-            {t('components.conversationsList.noConversations')}
+            {query
+              ? t('components.conversationsList.noResults', {
+                  query: searchQuery.trim(),
+                })
+              : t('components.conversationsList.noConversations')}
           </Text>
         }
       />

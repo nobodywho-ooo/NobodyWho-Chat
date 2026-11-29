@@ -75,6 +75,36 @@ test('marks no conversation as selected when the chat is not shown', async () =>
   expect(screen.getByText('Conversation 2').props.bold).toBe(false);
 });
 
+test('narrows the list to titles containing the search query', async () => {
+  mockUseConversations.mockReturnValue({
+    conversations: [
+      { ...buildConversation(1), title: 'Paris trip' },
+      { ...buildConversation(2), title: 'Groceries' },
+    ],
+  });
+
+  const screen = await renderWithProvider(
+    <ConversationsList onSelect={jest.fn()} searchQuery="  PARIS " />,
+  );
+
+  expect(screen.getByText('Paris trip')).toBeTruthy();
+  expect(screen.queryByText('Groceries')).toBeNull();
+});
+
+test('says nothing matched when the search finds no conversation', async () => {
+  mockUseConversations.mockReturnValue({
+    conversations: [buildConversation(1)],
+  });
+
+  const screen = await renderWithProvider(
+    <ConversationsList onSelect={jest.fn()} searchQuery="zzz" />,
+  );
+
+  expect(
+    screen.getByText('components.conversationsList.noResults'),
+  ).toBeTruthy();
+});
+
 test('renders the empty state when there are no conversations', async () => {
   const screen = await renderWithProvider(
     <ConversationsList onSelect={jest.fn()} />,

@@ -235,7 +235,8 @@
       "deleteMessage": "Denne samtale og dens beskeder bliver slettet. Det kan ikke fortrydes.",
       "renameTitle": "Omdøb samtale",
       "renamePlaceholder": "Samtalens navn",
-      "longPressHint": "Langt tryk for flere muligheder"
+      "longPressHint": "Langt tryk for flere muligheder",
+      "noResults": "Ingen samtaler matcher “{{query}}”."
     },
     "modelCard": {
       "languageCount_one": "{{count}} sprog",
@@ -324,7 +325,10 @@
       "newChat": "Ny chat",
       "settings": "Indstillinger",
       "models": "Modeller",
-      "changeModel": "Skift model"
+      "changeModel": "Skift model",
+      "search": "Søg",
+      "searchPlaceholder": "Søg i samtaler",
+      "closeSearch": "Luk søgning"
     },
     "voiceAssistant": {
       "title": "Stemmeassistent",

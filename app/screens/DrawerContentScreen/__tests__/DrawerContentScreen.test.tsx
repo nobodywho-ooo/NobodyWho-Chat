@@ -47,6 +47,33 @@ test('renders correctly DrawerContentScreen', async () => {
   expect(tree).toMatchSnapshot();
 });
 
+test('pressing Search swaps the buttons for a search field, closing restores them', async () => {
+  const screen = await render(
+    <AiServiceProvider>
+      <DrawerContentScreen onCloseDrawer={jest.fn()} />
+    </AiServiceProvider>,
+  );
+
+  await fireEvent.press(screen.getByText('screens.drawerContent.search'));
+
+  expect(screen.queryByText('screens.drawerContent.models')).toBeNull();
+  expect(screen.queryByText('screens.drawerContent.search')).toBeNull();
+  const input = screen.getByLabelText(
+    'screens.drawerContent.searchPlaceholder',
+  );
+  expect(input.props.autoFocus).toBe(true);
+
+  await fireEvent.changeText(input, 'paris');
+  expect(getConversationsList(screen).props.searchQuery).toBe('paris');
+
+  await fireEvent.press(
+    screen.getByLabelText('screens.drawerContent.closeSearch'),
+  );
+
+  expect(screen.getByText('screens.drawerContent.models')).toBeTruthy();
+  expect(getConversationsList(screen).props.searchQuery).toBe('');
+});
+
 test('pressing the settings icon replaces the chat with the Settings destination', async () => {
   const screen = await render(
     <AiServiceProvider>
