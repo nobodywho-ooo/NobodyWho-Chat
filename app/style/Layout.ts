@@ -3,6 +3,9 @@ import { StyleSheet } from 'react-native';
 import { Spacings } from './Spacings';
 
 export const CONTAINER_PADDING_HORIZONTAL = Spacings.lg;
+
+export const CAPSULE_RADIUS = 999;
+
 export const CONTENT_MAX_WIDTH = 560;
 
 // iPad/Duo ratio for chat's messages / input bar

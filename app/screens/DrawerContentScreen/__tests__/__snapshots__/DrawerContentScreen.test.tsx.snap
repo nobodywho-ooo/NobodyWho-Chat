@@ -117,10 +117,12 @@ exports[`renders correctly DrawerContentScreen 1`] = `
               "paddingHorizontal": 16,
               "paddingVertical": 12,
             },
-            {
-              "backgroundColor": "#ebebeb",
-            },
-            false,
+            [
+              {
+                "backgroundColor": "#ebebeb",
+              },
+              false,
+            ],
           ]
         }
       >
@@ -182,10 +184,12 @@ exports[`renders correctly DrawerContentScreen 1`] = `
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           },
-          {
-            "backgroundColor": "#ebebeb",
-          },
-          false,
+          [
+            {
+              "backgroundColor": "#ebebeb",
+            },
+            false,
+          ],
         ]
       }
     >

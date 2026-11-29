@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { Spacings } from 'style';
+import { CAPSULE_RADIUS, Spacings } from 'style';
 
 export default StyleSheet.create({
   container: {
@@ -10,6 +10,13 @@ export default StyleSheet.create({
     paddingRight: Spacings.sm,
     borderRadius: Spacings.md,
     gap: Spacings.md,
+  },
+  glassContainer: {
+    borderRadius: CAPSULE_RADIUS,
+  },
+  glass: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: CAPSULE_RADIUS,
   },
   input: {
     flex: 1,

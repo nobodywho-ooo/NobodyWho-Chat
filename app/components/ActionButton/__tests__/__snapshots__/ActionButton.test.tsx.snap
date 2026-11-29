@@ -42,10 +42,12 @@ exports[`ActionButton renders the icon and label 1`] = `
         "paddingHorizontal": 16,
         "paddingVertical": 12,
       },
-      {
-        "backgroundColor": "#ebebeb",
-      },
-      false,
+      [
+        {
+          "backgroundColor": "#ebebeb",
+        },
+        false,
+      ],
     ]
   }
 >

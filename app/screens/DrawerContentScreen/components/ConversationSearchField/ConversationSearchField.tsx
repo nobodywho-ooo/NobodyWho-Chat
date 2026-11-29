@@ -1,8 +1,13 @@
 import React, { FC } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import {
+  LiquidGlassView,
+  isLiquidGlassSupported,
+} from '@callstack/liquid-glass';
 import { PlatformIcon } from 'components';
 import { useStyled } from 'hooks';
+import { useTheme } from 'context';
 
 import styles from './ConversationSearchField.styles';
 
@@ -23,15 +28,21 @@ export const ConversationSearchField: FC<ConversationSearchFieldProps> = ({
 }) => {
   const { t } = useTranslation();
   const { colors } = useStyled();
+  const theme = useTheme();
 
   return (
     <View
       style={[
         styles.container,
-        { backgroundColor: colors.surfaceContainer },
+        isLiquidGlassSupported
+          ? styles.glassContainer
+          : { backgroundColor: colors.surfaceContainer },
         height ? { height } : undefined,
       ]}
     >
+      {isLiquidGlassSupported && (
+        <LiquidGlassView colorScheme={theme} style={styles.glass} />
+      )}
       <PlatformIcon
         iosIconName="magnifyingglass"
         androidIconName="search"
