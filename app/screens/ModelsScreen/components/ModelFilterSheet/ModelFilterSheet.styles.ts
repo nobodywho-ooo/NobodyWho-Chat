@@ -4,7 +4,7 @@ import { Spacings } from 'style';
 export const styles = StyleSheet.create({
   sheetContainer: {
     paddingTop: Spacings.xl,
-    paddingBottom: Spacings.lg,
+    paddingBottom: Spacings.xl,
     paddingHorizontal: Spacings.xl,
   },
   option: {
