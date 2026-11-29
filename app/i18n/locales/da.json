@@ -20,6 +20,9 @@
     "close": "Luk",
     "chatMenu": {
       "newChat": "Ny chat",
+      "pinChat": "Fastgør chat",
+      "unpinChat": "Frigør chat",
+      "renameChat": "Omdøb chat",
       "deleteChat": "Slet chat",
       "more": "Mere"
     },

@@ -20,6 +20,9 @@
     "close": "Fermer",
     "chatMenu": {
       "newChat": "Nouvelle discussion",
+      "pinChat": "Épingler la discussion",
+      "unpinChat": "Désépingler la discussion",
+      "renameChat": "Renommer la discussion",
       "deleteChat": "Supprimer la discussion",
       "more": "Plus"
     },

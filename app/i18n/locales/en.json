@@ -20,6 +20,9 @@
     "close": "Close",
     "chatMenu": {
       "newChat": "New Chat",
+      "pinChat": "Pin Chat",
+      "unpinChat": "Unpin Chat",
+      "renameChat": "Rename Chat",
       "deleteChat": "Delete Chat",
       "more": "More"
     },

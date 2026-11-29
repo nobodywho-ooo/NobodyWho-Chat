@@ -1,7 +1,12 @@
 import React, { ReactNode } from 'react';
 import { renderHook } from '@testing-library/react-native';
 
-import { mockUseAppState, mockUseModels } from 'jest/mock/hooks';
+import {
+  mockUseAppState,
+  mockUseConversations,
+  mockUseModels,
+} from 'jest/mock/hooks';
+import { buildConversation } from 'jest/factories/conversation';
 import { buildModel } from 'jest/factories/model';
 import { AiServiceProvider } from 'services';
 
@@ -34,6 +39,9 @@ const leftItems = (options: Awaited<ReturnType<typeof renderOptions>>) =>
 beforeEach(() => {
   mockUseAppState.mockReturnValue({ modelIdInUse: 1, conversationIdInUse: 5 });
   mockUseModels.mockReturnValue({ models: [buildModel(1)] });
+  mockUseConversations.mockReturnValue({
+    conversations: [buildConversation(5)],
+  });
 });
 
 test('on phones the menu button is a native bar item (iPhone Duo moves it into the vertical bar)', async () => {

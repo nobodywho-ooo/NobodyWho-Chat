@@ -8,7 +8,7 @@ import React, {
 } from 'react';
 import { Alert, FlatList, ListRenderItem } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'components';
+import { RenameConversationDialog, Text } from 'components';
 import { setAppState } from 'database';
 import {
   useAppState,
@@ -28,7 +28,6 @@ import {
   ConversationListItem,
   type ConversationMenuAction,
 } from '../ConversationListItem/ConversationListItem';
-import { RenameConversationDialog } from '../RenameConversationDialog/RenameConversationDialog';
 import styles from './ConversationsList.styles';
 
 const RELEASE_DELAY_AFTER_MENU_CLOSE_MS = 300;

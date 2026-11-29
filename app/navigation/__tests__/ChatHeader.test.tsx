@@ -1,9 +1,15 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { render, act, fireEvent } from '@testing-library/react-native';
 
 // Before the hooks mock: it loads the real hooks, and useDeleteConversation
 // must bind to the mocked repositories.
-import { mockDeleteConversation } from 'jest/mock/repositories';
+import {
+  mockDeleteConversation,
+  mockPinConversation,
+  mockRenameConversation,
+  mockUnpinConversation,
+} from 'jest/mock/repositories';
 import {
   mockUseAppState,
   mockUseModels,
@@ -52,6 +58,9 @@ beforeEach(() => {
   });
   mockSetAppState.mockClear();
   mockDeleteConversation.mockReset().mockResolvedValue(undefined);
+  mockPinConversation.mockClear();
+  mockUnpinConversation.mockClear();
+  mockRenameConversation.mockClear();
   mockLog.mockClear();
   mockRouter.push.mockClear();
 });
@@ -181,7 +190,7 @@ test('greys out the header menu and ignores presses when no conversation is in u
   ).toBe(lightColors.onSurfaceDisabled);
 });
 
-test('shows the header menu with New Chat and Delete Chat actions', async () => {
+test('shows the header menu with New Chat, Pin, Rename and Delete Chat actions', async () => {
   const screen = await render(
     <AiServiceProvider>
       <ChatHeader />
@@ -190,13 +199,86 @@ test('shows the header menu with New Chat and Delete Chat actions', async () => 
 
   const actions = leafActions(getMenu(screen).props.actions);
 
-  expect(actions.map(action => action.id)).toEqual(['new-chat', 'delete-chat']);
+  expect(actions.map(action => action.id)).toEqual([
+    'new-chat',
+    'toggle-pin',
+    'rename-chat',
+    'delete-chat',
+  ]);
   expect(actions.map(action => action.title)).toEqual([
     'navigation.chatMenu.newChat',
+    'navigation.chatMenu.pinChat',
+    'navigation.chatMenu.renameChat',
     'navigation.chatMenu.deleteChat',
   ]);
   // Delete Chat is styled as a destructive action.
-  expect(actions[1].attributes).toEqual({ destructive: true });
+  expect(actions[3].attributes).toEqual({ destructive: true });
+});
+
+test('Pin Chat pins the current conversation', async () => {
+  const screen = await render(
+    <AiServiceProvider>
+      <ChatHeader />
+    </AiServiceProvider>,
+  );
+  const { onPressAction } = getMenu(screen).props;
+
+  await act(async () => {
+    await onPressAction({ nativeEvent: { event: 'toggle-pin' } });
+  });
+
+  expect(mockPinConversation).toHaveBeenCalledWith(5);
+  expect(mockUnpinConversation).not.toHaveBeenCalled();
+});
+
+test('a pinned conversation offers Unpin Chat, which unpins it', async () => {
+  mockUseConversations.mockReturnValue({
+    conversations: [buildConversation(5, { isPinned: true })],
+  });
+
+  const screen = await render(
+    <AiServiceProvider>
+      <ChatHeader />
+    </AiServiceProvider>,
+  );
+  const { actions, onPressAction } = getMenu(screen).props;
+
+  expect(
+    leafActions(actions).find(action => action.id === 'toggle-pin').title,
+  ).toBe('navigation.chatMenu.unpinChat');
+
+  await act(async () => {
+    await onPressAction({ nativeEvent: { event: 'toggle-pin' } });
+  });
+
+  expect(mockUnpinConversation).toHaveBeenCalledWith(5);
+  expect(mockPinConversation).not.toHaveBeenCalled();
+});
+
+test('Rename Chat prompts with the current title and saves the new one', async () => {
+  const promptSpy = jest.spyOn(Alert, 'prompt').mockImplementation(() => {});
+
+  const screen = await render(
+    <AiServiceProvider>
+      <ChatHeader />
+    </AiServiceProvider>,
+  );
+  const { onPressAction } = getMenu(screen).props;
+
+  await act(async () => {
+    await onPressAction({ nativeEvent: { event: 'rename-chat' } });
+  });
+
+  expect(promptSpy).toHaveBeenCalledTimes(1);
+  const [, , buttons, , defaultValue] = promptSpy.mock.calls[0]!;
+  expect(defaultValue).toBe('Conversation 5');
+
+  await act(async () => {
+    await (buttons as any)[1].onPress('  New title  ');
+  });
+
+  expect(mockRenameConversation).toHaveBeenCalledWith(5, 'New title');
+  promptSpy.mockRestore();
 });
 
 test('New Chat clears the conversation in use without deleting anything', async () => {

@@ -7,8 +7,9 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'components';
 import { useStyled } from 'hooks';
+
+import { Text } from '../Text/Text';
 
 import styles, { TOP_OFFSET_RATIO } from './RenameConversationDialog.styles';
 

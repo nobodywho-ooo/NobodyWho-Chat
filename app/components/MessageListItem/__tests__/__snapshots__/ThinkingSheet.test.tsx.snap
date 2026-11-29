@@ -61,38 +61,95 @@ exports[`matches the snapshot when open 1`] = `
         ]
       }
     />
-    <Text
-      bold={true}
+    <View
       style={
         {
+          "alignItems": "center",
+          "columnGap": 8,
+          "flexDirection": "row",
           "paddingHorizontal": 16,
           "paddingVertical": 12,
         }
       }
-      variant="body1"
     >
-      components.messageListItem.thinkingTitle
-    </Text>
-    <RCTScrollView
-      contentContainerStyle={
-        [
+      <PlatformIcon
+        androidIconName="psychology"
+        color="#000000"
+        iosIconName="brain"
+        size={24}
+      />
+      <Text
+        bold={true}
+        numberOfLines={1}
+        style={
           {
-            "paddingHorizontal": 16,
-          },
-          {
-            "paddingBottom": 32,
-          },
-        ]
-      }
-      showsVerticalScrollIndicator={true}
+            "flexShrink": 1,
+          }
+        }
+        variant="h3"
+      >
+        components.messageListItem.thinkingTitle
+      </Text>
+    </View>
+    <View
       style={
         {
           "flex": 1,
         }
       }
     >
-      <View />
-    </RCTScrollView>
+      <RCTScrollView
+        collapsable={false}
+        contentContainerStyle={
+          [
+            {
+              "paddingHorizontal": 16,
+            },
+            {
+              "paddingBottom": 32,
+            },
+          ]
+        }
+        onScroll={[Function]}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={true}
+        style={
+          {
+            "flex": 1,
+          }
+        }
+      >
+        <View />
+      </RCTScrollView>
+      <View
+        collapsable={false}
+        pointerEvents="none"
+        style={
+          {
+            "height": 32,
+            "left": 0,
+            "opacity": 0,
+            "position": "absolute",
+            "right": 0,
+            "top": 0,
+          }
+        }
+      >
+        <LinearGradient
+          colors={
+            [
+              "#FFFFFF",
+              "#FFFFFF00",
+            ]
+          }
+          style={
+            {
+              "flex": 1,
+            }
+          }
+        />
+      </View>
+    </View>
     <LinearGradient
       colors={
         [

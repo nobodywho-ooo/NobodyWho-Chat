@@ -7,6 +7,7 @@ import { DownloadedModels } from './DownloadedModels/DownloadedModels';
 import { EdgeGlow } from './EdgeGlow/EdgeGlow';
 import type { GlowEdge, GlowLevels } from './EdgeGlow/EdgeGlow';
 import { ProgressBar } from './ProgressBar/ProgressBar';
+import { RenameConversationDialog } from './RenameConversationDialog/RenameConversationDialog';
 import { ErrorView } from './ErrorView/ErrorView';
 import { GlassScrollEdge } from './GlassScrollEdge/GlassScrollEdge';
 import { GradientText } from './GradientText/GradientText';
@@ -62,6 +63,7 @@ export {
   ModelFeatureTags,
   hasModelFeatureTags,
   PlatformIcon,
+  RenameConversationDialog,
   ScrollToBottomButton,
   SelectablePill,
   SHEET_CLOSE_BUTTON_CLEARANCE,
