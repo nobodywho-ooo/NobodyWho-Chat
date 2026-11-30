@@ -235,28 +235,39 @@ describe('long press menu', () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
-  test('opening the menu buzzes and keeps the row grey until it closes', async () => {
-    jest.useFakeTimers();
-    try {
-      const screen = await renderList();
-      const menu = queryMenus(screen)[1];
+  test('opening the menu buzzes and greys the row until it closes', async () => {
+    const screen = await renderList();
+    const menu = queryMenus(screen)[1];
 
-      await act(async () => menu.props.onOpenMenu());
+    await act(async () => menu.props.onOpenMenu());
 
-      expect(mockTrigger).toHaveBeenCalledWith('impactMedium');
-      expect(rowOf(screen, 'Conversation 2')).toHaveStyle({
-        backgroundColor: lightColors.surfaceContainer,
-      });
+    expect(mockTrigger).toHaveBeenCalledWith('impactMedium');
+    expect(rowOf(screen, 'Conversation 2')).toHaveStyle({
+      backgroundColor: lightColors.surfaceContainer,
+    });
 
-      await act(async () => menu.props.onCloseMenu());
-      await act(async () => jest.runAllTimers());
+    // iOS: the grey goes as the menu starts closing, not after.
+    await act(async () => menu.props.onWillCloseMenu());
 
-      expect(rowOf(screen, 'Conversation 2')).toHaveStyle({
-        backgroundColor: 'transparent',
-      });
-    } finally {
-      jest.useRealTimers();
-    }
+    expect(rowOf(screen, 'Conversation 2')).toHaveStyle({
+      backgroundColor: 'transparent',
+    });
+  });
+
+  test('a picked action keeps the row grey while the menu closes', async () => {
+    const screen = await renderList();
+    const menu = queryMenus(screen)[1];
+
+    await act(async () => menu.props.onOpenMenu());
+    await act(async () =>
+      menu.props.onPressAction({ nativeEvent: { event: 'delete' } }),
+    );
+    await act(async () => menu.props.onWillCloseMenu());
+    await act(async () => menu.props.onCloseMenu());
+
+    expect(rowOf(screen, 'Conversation 2')).toHaveStyle({
+      backgroundColor: lightColors.surfaceContainer,
+    });
   });
 
   test('delete asks first, and keeps the row grey until answered', async () => {

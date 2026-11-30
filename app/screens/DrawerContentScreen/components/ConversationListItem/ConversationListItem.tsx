@@ -28,6 +28,7 @@ interface ConversationListItemProps {
   isHighlighted: boolean;
   onPress: (conversation: Conversation) => void;
   onMenuOpen: (conversation: Conversation) => void;
+  onMenuWillClose: () => void;
   onMenuClose: () => void;
   onMenuAction: (
     conversation: Conversation,
@@ -42,6 +43,7 @@ export const ConversationListItem = memo<ConversationListItemProps>(
     isHighlighted,
     onPress,
     onMenuOpen,
+    onMenuWillClose,
     onMenuClose,
     onMenuAction,
   }) => {
@@ -181,6 +183,7 @@ export const ConversationListItem = memo<ConversationListItemProps>(
           shouldOpenOnLongPress
           actions={actions}
           onOpenMenu={handleMenuOpen}
+          onWillCloseMenu={onMenuWillClose}
           onCloseMenu={onMenuClose}
           onPressAction={handlePressAction}
         >

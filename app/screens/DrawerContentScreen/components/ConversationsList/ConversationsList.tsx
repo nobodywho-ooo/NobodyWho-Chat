@@ -215,6 +215,14 @@ export const ConversationsList: FC<ConversationsListProps> = ({
     [runAction],
   );
 
+  // iOS only: the menu starts morphing back into the row. Without a picked
+  // action, the grey goes now, so it isn't left on the row once the menu is gone.
+  const handleMenuWillClose = useCallback(() => {
+    if (!pendingActionRef.current) {
+      release();
+    }
+  }, [release]);
+
   const handleMenuClose = useCallback(() => {
     isMenuClosedRef.current = true;
     const pending = pendingActionRef.current;
@@ -253,6 +261,7 @@ export const ConversationsList: FC<ConversationsListProps> = ({
         isHighlighted={item.id === highlightedId}
         onPress={handleConversationPress}
         onMenuOpen={handleMenuOpen}
+        onMenuWillClose={handleMenuWillClose}
         onMenuClose={handleMenuClose}
         onMenuAction={handleMenuAction}
       />
@@ -262,6 +271,7 @@ export const ConversationsList: FC<ConversationsListProps> = ({
       highlightedId,
       handleConversationPress,
       handleMenuOpen,
+      handleMenuWillClose,
       handleMenuClose,
       handleMenuAction,
     ],
