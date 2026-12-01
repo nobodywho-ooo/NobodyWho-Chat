@@ -3,6 +3,7 @@ import { Pressable, StyleProp, View, ViewStyle } from 'react-native';
 import type { AndroidIconName, IosIconName } from 'types';
 import { useTranslation } from 'react-i18next';
 import { useStyled } from 'hooks';
+import { useTheme } from 'context';
 import {
   getFamilyIcon,
   getPipelineIcon,
@@ -17,7 +18,7 @@ import { ProgressBar } from '../ProgressBar/ProgressBar';
 import { Tag } from '../Tag/Tag';
 
 import { ModelFeatureTags } from './ModelFeatureTags';
-import styles from './ModelCard.styles';
+import styles, { getContainerStyle } from './ModelCard.styles';
 
 const HEAVY_PROCESSING_SIZE_GB = 2;
 const LOGO_SIZE = 28;
@@ -43,6 +44,7 @@ const ModelCardView: React.FC<ModelCardProps> = ({
   onPress,
 }) => {
   const { colors } = useStyled();
+  const theme = useTheme();
   const { t } = useTranslation();
   const { name, parameterCountBillions, sizeGB, pipeline, tags, family } =
     model;
@@ -71,12 +73,7 @@ const ModelCardView: React.FC<ModelCardProps> = ({
       accessibilityLabel={name}
       style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }, style]}
     >
-      <View
-        style={[
-          styles.container,
-          { borderColor: isSelected ? colors.onSurfaceVariant : colors.border },
-        ]}
-      >
+      <View style={getContainerStyle({ isSelected, theme, colors })}>
         <View style={styles.headerContainer}>
           {FamilyIcon && (
             <View style={styles.logoContainer}>

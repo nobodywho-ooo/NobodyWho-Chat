@@ -8,12 +8,15 @@ import LinearGradient from 'react-native-linear-gradient';
 import { setAppState } from 'database';
 import {
   ActionButton,
-  Button,
   IconButton,
   Text,
   iconButtonSize,
 } from 'components';
-import { ConversationSearchField, ConversationsList } from './components';
+import {
+  ConversationSearchField,
+  ConversationsList,
+  NewChatButton,
+} from './components';
 import { useAiService } from 'services';
 import { useTheme } from 'context';
 import { useModels } from 'hooks';
@@ -242,10 +245,8 @@ export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
       )}
 
       {showNewChat && (
-        <Button
+        <NewChatButton
           title={t('screens.drawerContent.newChat')}
-          variant="secondary"
-          icon={{ iosIconName: 'plus.bubble', androidIconName: 'add_comment' }}
           onPress={handleNewChatPress}
           onLayout={handleNewChatLayout}
           style={[

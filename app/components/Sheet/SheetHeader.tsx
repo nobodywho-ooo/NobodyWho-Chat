@@ -1,7 +1,8 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { useStyled } from 'hooks';
 
-import { IconButton } from '../IconButton/IconButton';
+import { PlatformIcon } from '../PlatformIcon/PlatformIcon';
 import { Text } from '../Text/Text';
 
 import styles from './SheetHeader.styles';
@@ -13,22 +14,36 @@ interface SheetHeaderProps {
   closeTestID?: string;
 }
 
+const CLOSE_ICON_SIZE = 22;
+
 export const SheetHeader: React.FC<SheetHeaderProps> = ({
   title,
   onClose,
   closeLabel,
   closeTestID,
-}) => (
-  <View style={styles.row}>
-    <Text variant="h3" bold style={styles.title}>
-      {title}
-    </Text>
-    <IconButton
-      icon={{ iosIconName: 'xmark', androidIconName: 'close' }}
-      onPress={onClose}
-      accessibilityRole="button"
-      accessibilityLabel={closeLabel}
-      testID={closeTestID}
-    />
-  </View>
-);
+}) => {
+  const { colors } = useStyled();
+
+  return (
+    <View style={styles.row}>
+      <Text variant="h3" bold style={styles.title}>
+        {title}
+      </Text>
+      <Pressable
+        onPress={onClose}
+        hitSlop={12}
+        accessibilityRole="button"
+        accessibilityLabel={closeLabel}
+        testID={closeTestID}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <PlatformIcon
+          iosIconName="xmark"
+          androidIconName="close"
+          size={CLOSE_ICON_SIZE}
+          color={colors.onSurface}
+        />
+      </Pressable>
+    </View>
+  );
+};

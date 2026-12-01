@@ -398,6 +398,34 @@ test('does not start a part whose download was already stopped', async () => {
   expect(downloader.createDownloadTask).not.toHaveBeenCalled();
 });
 
+test('a stop while the existing tasks are listed starts nothing', async () => {
+  const controller = new AbortController();
+  downloader.getExistingDownloadTasks.mockImplementationOnce(async () => {
+    controller.abort();
+    return [];
+  });
+
+  await expect(
+    downloadModelPart(MODEL_ID, URL, FILE, controller.signal, jest.fn()),
+  ).rejects.toBeInstanceOf(DownloadAbortedError);
+  expect(downloader.createDownloadTask).not.toHaveBeenCalled();
+});
+
+test('a stop while the existing tasks are listed stops the kept transfer', async () => {
+  const controller = new AbortController();
+  const kept = downloader.__makeTask(partTaskId(MODEL_ID, FILE), 'PAUSED');
+  downloader.getExistingDownloadTasks.mockImplementationOnce(async () => {
+    controller.abort();
+    return [kept];
+  });
+
+  await expect(
+    downloadModelPart(MODEL_ID, URL, FILE, controller.signal, jest.fn()),
+  ).rejects.toBeInstanceOf(DownloadAbortedError);
+  expect(kept.stop).toHaveBeenCalled();
+  expect(kept.resume).not.toHaveBeenCalled();
+});
+
 test('stopModelTransfers stops only the transfers of that model', async () => {
   const mine = downloader.__makeTask(
     partTaskId(MODEL_ID, 'a.gguf'),

@@ -65,18 +65,49 @@ exports[`matches the snapshot when visible 1`] = `
         >
           get_weather
         </Text>
-        <IconButton
+        <View
           accessibilityLabel="components.messageListItem.closeToolCalls"
           accessibilityRole="button"
-          icon={
+          accessibilityState={
             {
-              "androidIconName": "close",
-              "iosIconName": "xmark",
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
             }
           }
-          onPress={[MockFunction]}
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          collapsable={false}
+          focusable={true}
+          hitSlop={12}
+          onBlur={[Function]}
+          onClick={[Function]}
+          onFocus={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
+          style={false}
           testID="tool-call-sheet-close"
-        />
+        >
+          <PlatformIcon
+            androidIconName="close"
+            color="#000000"
+            iosIconName="xmark"
+            size={22}
+          />
+        </View>
       </View>
       <RCTScrollView
         contentContainerStyle={

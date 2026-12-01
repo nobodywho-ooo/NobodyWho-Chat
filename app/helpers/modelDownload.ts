@@ -419,6 +419,11 @@ export const downloadModelPart = async (
 
     signal.addEventListener('abort', onAbort);
 
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+
     try {
       if (existing) {
         attach(existing);

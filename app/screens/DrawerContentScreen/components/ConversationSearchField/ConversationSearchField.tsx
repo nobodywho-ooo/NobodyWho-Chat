@@ -75,7 +75,7 @@ export const ConversationSearchField: FC<ConversationSearchFieldProps> = ({
         <PlatformIcon
           iosIconName="xmark.circle.fill"
           androidIconName="cancel"
-          color={colors.onSurfaceVariant}
+          color={value ? colors.onSurface : colors.onSurfaceVariant}
         />
       </Pressable>
     </View>

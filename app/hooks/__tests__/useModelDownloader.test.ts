@@ -579,6 +579,52 @@ test('stopping while a part waits to retry stops the OS transfers before releasi
   }
 });
 
+test('a restart waits for the stop of a download that had no loop running', async () => {
+  const order: string[] = [];
+  let releaseStop: () => void = () => {};
+  (stopModelTransfers as jest.Mock).mockImplementationOnce(
+    () =>
+      new Promise<void>(resolve => {
+        releaseStop = () => {
+          order.push('stopTransfers');
+          resolve();
+        };
+      }),
+  );
+  mockDeleteModelDirectory.mockImplementation(() => order.push('deleteDir'));
+  mockDownloadModelPart.mockImplementation(async () => {
+    order.push('downloadPart');
+    return '/docs/models/171/model-171.gguf';
+  });
+  const { model } = pendingDownload(171);
+
+  try {
+    const { result } = await renderHook(() => useModelDownloader());
+    expect(isDownloadActive(171)).toBe(false);
+
+    let stopped: Promise<void> | undefined;
+    let started: Promise<void> | undefined;
+    await act(async () => {
+      stopped = result.current.stopDownload(model);
+      started = result.current.startDownload(model, {
+        skipSpaceCheck: true,
+      });
+    });
+
+    expect(mockDownloadModelPart).not.toHaveBeenCalled();
+
+    await act(async () => {
+      releaseStop();
+      await stopped;
+      await started;
+    });
+
+    expect(order).toEqual(['stopTransfers', 'deleteDir', 'downloadPart']);
+  } finally {
+    mockDeleteModelDirectory.mockImplementation(() => {});
+  }
+});
+
 // The background rules need the AppState listener, so they are covered by the
 // hook tests above; these are the decisions made in the foreground.
 describe('createPartRetryPolicy in the foreground', () => {
