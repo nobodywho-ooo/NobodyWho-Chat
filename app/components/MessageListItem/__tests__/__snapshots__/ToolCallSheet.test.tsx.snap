@@ -19,6 +19,7 @@ exports[`matches the snapshot when visible 1`] = `
   lazy={true}
   maxWidth={512}
   onIndexChange={[Function]}
+  placement="center"
   scrimAccessibilityLabel="components.messageListItem.closeToolCalls"
   scrimColor="rgba(0, 0, 0, 0.4)"
   surfaceStyle={
@@ -64,54 +65,18 @@ exports[`matches the snapshot when visible 1`] = `
         >
           get_weather
         </Text>
-        <View
+        <IconButton
           accessibilityLabel="components.messageListItem.closeToolCalls"
           accessibilityRole="button"
-          accessibilityState={
+          icon={
             {
-              "busy": undefined,
-              "checked": undefined,
-              "disabled": undefined,
-              "expanded": undefined,
-              "selected": undefined,
+              "androidIconName": "close",
+              "iosIconName": "xmark",
             }
           }
-          accessibilityValue={
-            {
-              "max": undefined,
-              "min": undefined,
-              "now": undefined,
-              "text": undefined,
-            }
-          }
-          accessible={true}
-          collapsable={false}
-          focusable={true}
-          hitSlop={12}
-          onBlur={[Function]}
-          onClick={[Function]}
-          onFocus={[Function]}
-          onResponderGrant={[Function]}
-          onResponderMove={[Function]}
-          onResponderRelease={[Function]}
-          onResponderTerminate={[Function]}
-          onResponderTerminationRequest={[Function]}
-          onStartShouldSetResponder={[Function]}
-          style={
-            [
-              undefined,
-              false,
-            ]
-          }
+          onPress={[MockFunction]}
           testID="tool-call-sheet-close"
-        >
-          <PlatformIcon
-            androidIconName="close"
-            color="#000000"
-            iosIconName="xmark"
-            size={22}
-          />
-        </View>
+        />
       </View>
       <RCTScrollView
         contentContainerStyle={

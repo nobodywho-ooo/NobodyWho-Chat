@@ -11,7 +11,4 @@ export default StyleSheet.create({
   title: {
     flex: 1,
   },
-  pressed: {
-    opacity: 0.6,
-  },
 });

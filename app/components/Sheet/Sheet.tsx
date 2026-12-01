@@ -1,5 +1,5 @@
 import React, { ReactNode, useCallback, useMemo } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -7,9 +7,15 @@ import {
   type ModalDetent,
 } from '@swmansion/react-native-bottom-sheet';
 import { isIOS } from 'helpers';
-import { useStyled } from 'hooks';
+import { useIsHalfFolded, useIsSplitWindow, useStyled } from 'hooks';
 import { Spacings } from 'style';
 
+import {
+  FLOATING_MARGIN,
+  FLOATING_MAX_WIDTH,
+  STANDARD_MAX_WIDTH,
+  sheetLayout,
+} from './sheetLayout';
 import styles from './Sheet.styles';
 
 export type SheetVariant = 'floating' | 'standard';
@@ -25,9 +31,6 @@ interface SheetProps {
   testID?: string;
 }
 
-const FLOATING_MARGIN = Spacings.lg;
-const FLOATING_MAX_WIDTH = 480;
-const STANDARD_MAX_WIDTH = 640;
 const MIN_TOP_INSET = 56;
 const SCRIM_COLOR = 'rgba(0, 0, 0, 0.4)';
 const BOTTOM_FADE_HEIGHT = Spacings.xxl;
@@ -45,17 +48,25 @@ export const Sheet: React.FC<SheetProps> = ({
 }) => {
   const { colors } = useStyled();
   const insets = useSafeAreaInsets();
+  const isHalfFolded = useIsHalfFolded();
+  const isSplitWindow = useIsSplitWindow();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const isFloating = variant === 'floating';
 
-  const margin = isFloating ? FLOATING_MARGIN : 0;
-  const left = insets.left + margin;
-  const right = insets.right + margin;
+  const { left, right, maxWidth, placement } = sheetLayout({
+    margin: isFloating ? FLOATING_MARGIN : 0,
+    cardMaxWidth: isFloating ? FLOATING_MAX_WIDTH : STANDARD_MAX_WIDTH,
+    windowWidth,
+    windowHeight,
+    insetLeft: insets.left,
+    insetRight: insets.right,
+    isHalfFolded,
+    isSplitWindow,
+  });
   const floatingBottom = isIOS
     ? FLOATING_MARGIN
     : Math.max(insets.bottom, FLOATING_MARGIN);
   const bottom = isFloating ? floatingBottom : 0;
-  const maxWidth =
-    (isFloating ? FLOATING_MAX_WIDTH : STANDARD_MAX_WIDTH) + left + right;
 
   const detents = useMemo<ModalDetent[]>(
     () => [
@@ -87,6 +98,7 @@ export const Sheet: React.FC<SheetProps> = ({
       detents={detents}
       onIndexChange={handleIndexChange}
       maxWidth={maxWidth}
+      placement={placement}
       topInset={Math.max(insets.top, MIN_TOP_INSET)}
       scrimColor={SCRIM_COLOR}
       scrimAccessibilityLabel={closeLabel}

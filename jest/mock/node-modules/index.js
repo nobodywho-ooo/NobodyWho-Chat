@@ -683,6 +683,13 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
+export const mockGetHinge = jest.fn(() => null);
+
+jest.mock('expo-hinge', () => ({
+  getHinge: () => mockGetHinge(),
+  addHingeListener: () => ({ remove: () => {} }),
+}));
+
 export const mockUseVerticalBarEdgeIOS = jest.fn(() => null);
 
 jest.mock('expo-status-bar', () => ({

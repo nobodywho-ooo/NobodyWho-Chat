@@ -26,6 +26,7 @@ exports[`matches the snapshot when open 1`] = `
   lazy={true}
   maxWidth={640}
   onIndexChange={[Function]}
+  placement="center"
   scrimAccessibilityLabel="components.messageListItem.closeThinking"
   scrimColor="rgba(0, 0, 0, 0.4)"
   surfaceStyle={
