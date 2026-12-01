@@ -64,7 +64,7 @@
 	<array>
 		<string>arm64</string>
 	</array>
-	<key>UIRequiresFullScreen</key>
+	<key>UIRequiresFullScreen~ipad</key>
 	<true/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

@@ -20,6 +20,9 @@
     "close": "Fermer",
     "chatMenu": {
       "newChat": "Nouvelle discussion",
+      "pinChat": "Épingler la discussion",
+      "unpinChat": "Désépingler la discussion",
+      "renameChat": "Renommer la discussion",
       "deleteChat": "Supprimer la discussion",
       "more": "Plus"
     },
@@ -182,8 +185,8 @@
       "system": "Système",
       "showSources": "Afficher les sources",
       "closeSources": "Fermer les sources",
-      "sourcesTitle_one": "{{count}} source",
-      "sourcesTitle_other": "{{count}} sources",
+      "sourcesTitle_one": "Source",
+      "sourcesTitle_other": "Sources",
       "snippetOnly": "Résultat de recherche uniquement",
       "sourceBadge": "Source : {{name}}",
       "searchTime": "Recherche {{time}}",
@@ -225,7 +228,18 @@
     },
     "conversationsList": {
       "recent": "Récentes",
-      "noConversations": "Aucune discussion pour l’instant."
+      "noConversations": "Aucune discussion pour l’instant.",
+      "pin": "Épingler",
+      "unpin": "Désépingler",
+      "rename": "Renommer",
+      "delete": "Supprimer",
+      "pinned": "Épinglée",
+      "deleteTitle": "Supprimer la discussion ?",
+      "deleteMessage": "Cette discussion et ses messages seront supprimés. Cette action est irréversible.",
+      "renameTitle": "Renommer la discussion",
+      "renamePlaceholder": "Nom de la discussion",
+      "longPressHint": "Appui long pour plus d’options",
+      "noResults": "Aucune conversation ne correspond à « {{query}} »."
     },
     "modelCard": {
       "languageCount_one": "{{count}} langue",
@@ -315,7 +329,10 @@
       "newChat": "Nouvelle discussion",
       "settings": "Réglages",
       "models": "Modèles",
-      "changeModel": "Changer de modèle"
+      "changeModel": "Changer de modèle",
+      "search": "Rechercher",
+      "searchPlaceholder": "Rechercher des conversations",
+      "closeSearch": "Fermer la recherche"
     },
     "voiceAssistant": {
       "title": "Assistant vocal",

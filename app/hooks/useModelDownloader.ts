@@ -88,6 +88,13 @@ const whenStoppedDownloadEnded = (modelId: number) =>
     check();
   });
 
+// Stops of downloads that had no loop running
+const pendingTransferStops = new Map<number, Promise<void>>();
+
+const whenTransfersStopped = async (modelId: number): Promise<void> => {
+  await pendingTransferStops.get(modelId)?.catch(() => undefined);
+};
+
 let isInForeground = AppState.currentState !== 'background';
 
 const foregroundWaiters = new Set<() => void>();
@@ -191,6 +198,14 @@ export const createPartRetryPolicy = (
   };
 };
 
+// Drops everything a download left behind
+const discardTransfers = async (modelId: number): Promise<void> => {
+  await stopModelTransfers(modelId).catch(error =>
+    log('runDownload stopModelTransfers', error),
+  );
+  deleteModelDirectory(modelId);
+};
+
 const reportedFailures = new Set<number>();
 
 export const isDownloadActive = (modelId: number): boolean =>
@@ -252,6 +267,8 @@ const useRunDownload = () => {
       { alertOnFailure = true }: DownloadOptions = {},
     ): Promise<void> => {
       const { model } = download;
+
+      await whenTransfersStopped(model.id);
 
       if (activeDownloads.get(model.id)?.signal.aborted) {
         await whenStoppedDownloadEnded(model.id);
@@ -443,14 +460,10 @@ const useRunDownload = () => {
             log('runDownload deleteModelDownload', deleteError),
           );
 
-          deleteModelDirectory(model.id);
+          await discardTransfers(model.id);
         }
       } finally {
         controller.signal.removeEventListener('abort', stopParts);
-
-        if (activeDownloads.get(model.id) === controller) {
-          setActiveDownload(model.id, undefined);
-        }
 
         if (!modelDownloaded) {
           finishDownloadActivity(
@@ -459,8 +472,14 @@ const useRunDownload = () => {
           );
         }
 
+        // Before the model id is released: a restart must not find the old
+        // transfers (same task ids, same files) still winding down.
         if (controller.signal.aborted && !modelDownloaded) {
-          deleteModelDirectory(model.id);
+          await discardTransfers(model.id);
+        }
+
+        if (activeDownloads.get(model.id) === controller) {
+          setActiveDownload(model.id, undefined);
         }
       }
     },
@@ -627,7 +646,13 @@ export const useModelDownloader = () => {
     // transfers.
     const transfersStopped = stopModelTransfers(model.id)
       .catch(error => log('ModelsScreen stopModelTransfers', error))
-      .finally(() => deleteModelDirectory(model.id));
+      .finally(() => deleteModelDirectory(model.id))
+      .finally(() => {
+        if (pendingTransferStops.get(model.id) === transfersStopped) {
+          pendingTransferStops.delete(model.id);
+        }
+      });
+    pendingTransferStops.set(model.id, transfersStopped);
     finishDownloadActivity(model.id, 'stopped');
 
     return Promise.all([rowDeleted, transfersStopped]).then(() => undefined);

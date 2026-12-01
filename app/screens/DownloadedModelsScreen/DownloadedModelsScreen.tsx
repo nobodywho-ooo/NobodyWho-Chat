@@ -5,8 +5,9 @@ import React, {
   useState,
 } from 'react';
 import { Pressable, View } from 'react-native';
-import { useLocalSearchParams, useNavigation } from 'expo-router';
+import { Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { isIOS } from 'helpers';
 import { useModels, useStyled } from 'hooks';
 import { isSystemModel } from 'types';
 import {
@@ -38,11 +39,13 @@ export const DownloadedModelsScreen: React.FC = () => {
 
   const showDeleteAction = hasDeletableModels && canDelete;
 
+  const toggleDeleteMode = useCallback(() => setDeleteMode(mode => !mode), []);
+
   const renderHeaderRight = useCallback(
     () => (
       <View style={styles.headerActionsContainer}>
         <Pressable
-          onPress={() => setDeleteMode(mode => !mode)}
+          onPress={toggleDeleteMode}
           hitSlop={8}
           accessibilityRole="button"
         >
@@ -61,14 +64,40 @@ export const DownloadedModelsScreen: React.FC = () => {
         </Pressable>
       </View>
     ),
-    [deleteMode, colors, t],
+    [deleteMode, colors, t, toggleDeleteMode],
   );
 
   useLayoutEffect(() => {
+    if (isIOS) {
+      return;
+    }
+
     navigation.setOptions({
       headerRight: showDeleteAction ? renderHeaderRight : undefined,
     });
   }, [navigation, renderHeaderRight, showDeleteAction]);
+
+  const deleteToolbar = isIOS && showDeleteAction && (
+    <Stack.Toolbar placement="right">
+      {deleteMode ? (
+        <Stack.Toolbar.Button
+          icon="xmark"
+          tintColor={colors.onSurface}
+          onPress={toggleDeleteMode}
+        >
+          {t('common.cancel')}
+        </Stack.Toolbar.Button>
+      ) : (
+        <Stack.Toolbar.Button
+          icon="trash"
+          tintColor={colors.dangerSurface}
+          onPress={toggleDeleteMode}
+        >
+          {t('screens.downloadedModels.delete')}
+        </Stack.Toolbar.Button>
+      )}
+    </Stack.Toolbar>
+  );
 
   if (!hasModels) {
     return (
@@ -81,10 +110,13 @@ export const DownloadedModelsScreen: React.FC = () => {
   }
 
   return (
-    <HeaderScrollView
-      style={[styles.container, { backgroundColor: colors.surface }]}
-    >
-      <DownloadedModels deleteMode={deleteMode} />
-    </HeaderScrollView>
+    <>
+      {deleteToolbar}
+      <HeaderScrollView
+        style={[styles.container, { backgroundColor: colors.surface }]}
+      >
+        <DownloadedModels deleteMode={deleteMode} />
+      </HeaderScrollView>
+    </>
   );
 };

@@ -79,6 +79,9 @@ PODS:
     - ExpoModulesCore
   - ExpoGlassEffect (58.0.6):
     - ExpoModulesCore
+  - ExpoHinge (58.0.2):
+    - ExpoModulesCore
+    - ExpoModulesWorklets
   - ExpoImageManipulator (58.0.16):
     - ExpoModulesCore
     - SDWebImageWebPCoder
@@ -2626,6 +2629,7 @@ DEPENDENCIES:
   - ExpoFileSystem (from `../node_modules/expo-file-system/ios`)
   - ExpoFont (from `../node_modules/expo-font/ios`)
   - ExpoGlassEffect (from `../node_modules/expo-glass-effect/ios`)
+  - ExpoHinge (from `../node_modules/expo-hinge/ios`)
   - ExpoImageManipulator (from `../node_modules/expo-image-manipulator/ios`)
   - ExpoImagePicker (from `../node_modules/expo-image-picker/ios`)
   - ExpoKeepAwake (from `../node_modules/expo-keep-awake/ios`)
@@ -2790,6 +2794,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-font/ios"
   ExpoGlassEffect:
     :path: "../node_modules/expo-glass-effect/ios"
+  ExpoHinge:
+    :path: "../node_modules/expo-hinge/ios"
   ExpoImageManipulator:
     :path: "../node_modules/expo-image-manipulator/ios"
   ExpoImagePicker:
@@ -3049,6 +3055,7 @@ SPEC CHECKSUMS:
   ExpoFileSystem: 3f4f423755d1ed5ef084caeb3a62c4a3fca0bf12
   ExpoFont: daea737a2e3742f9a946f2884518e70dd37011f3
   ExpoGlassEffect: 08d1ca0dd20c907c4248522627461872e6bdc0a9
+  ExpoHinge: 10aa4c293ba8b9a89c185b8a94db534df5cb4301
   ExpoImageManipulator: a480e23723df0ed8d2d67b1251eb3a0afe26a42e
   ExpoImagePicker: a466134ec92fed0b38bbf9062c7eb5f3c8c49d94
   ExpoKeepAwake: 3dc7cce59bdc13796f772ac54d3af1ca6b6954cd

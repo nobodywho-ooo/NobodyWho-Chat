@@ -1,14 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import {
-  Button,
-  PlatformIcon,
-  ProgressBar,
-  Sheet,
-  SheetCloseIcon,
-  Text,
-} from 'components';
+import { Button, ProgressBar, Text, FloatingSheet } from 'components';
 import {
   CURATED_SEARCH_MODELS,
   modelSizeLabel,
@@ -19,8 +12,6 @@ import { canRerankWithEmbeddings } from 'services';
 import { Model } from 'types';
 
 import { styles } from './EmbeddingDownloadSheet.styles';
-
-const ICON_SIZE = 28;
 
 export type EmbeddingPromptOutcome = 'ready' | 'dismissed' | 'unavailable';
 
@@ -115,72 +106,42 @@ export const EmbeddingDownloadSheet: React.FC<EmbeddingDownloadSheetProps> = ({
         );
 
   return (
-    <Sheet
+    <FloatingSheet
       visible={visible}
       onClose={dismiss}
+      title={t('screens.chat.embeddingDownload.title')}
       closeLabel={t('screens.chat.embeddingDownload.cancel')}
-      showCloseButton={false}
       testID="embedding-download-sheet"
     >
-      <SheetCloseIcon
-        onPress={dismiss}
-        accessibilityLabel={t('screens.chat.embeddingDownload.cancel')}
-        testID="embedding-download-sheet-close"
-        style={styles.closeIcon}
-      />
-      <View style={styles.sheetContainer}>
-        <View
-          style={[
-            styles.iconContainer,
-            { backgroundColor: colors.surfaceContainer },
-          ]}
-        >
-          <PlatformIcon
-            iosIconName="globe"
-            androidIconName="language"
-            size={ICON_SIZE}
-            color={colors.onSurface}
+      <Text variant="body1" style={{ color: colors.onSurfaceVariant }}>
+        {message}
+      </Text>
+      {downloading && !failed ? (
+        <View style={styles.progressContainer}>
+          <ProgressBar progress={progress} />
+          <Text variant="body2" style={{ color: colors.onSurfaceVariant }}>
+            {`${Math.round(progress * 100)}%`}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.actionsContainer}>
+          <Button
+            title={t(
+              failed
+                ? 'screens.chat.embeddingDownload.retry'
+                : 'screens.chat.embeddingDownload.download',
+            )}
+            onPress={download}
+            testID="embedding-download-confirm"
+          />
+          <Button
+            variant="outline"
+            title={t('screens.chat.embeddingDownload.cancel')}
+            onPress={dismiss}
+            testID="embedding-download-cancel"
           />
         </View>
-        <Text variant="h3" bold style={styles.centeredText}>
-          {t('screens.chat.embeddingDownload.title')}
-        </Text>
-        <Text
-          variant="body1"
-          style={[styles.centeredText, { color: colors.onSurfaceVariant }]}
-        >
-          {message}
-        </Text>
-        {downloading && !failed ? (
-          <View style={styles.progressContainer}>
-            <ProgressBar progress={progress} />
-            <Text
-              variant="body2"
-              style={[styles.centeredText, { color: colors.onSurfaceVariant }]}
-            >
-              {`${Math.round(progress * 100)}%`}
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.actionsContainer}>
-            <Button
-              title={t(
-                failed
-                  ? 'screens.chat.embeddingDownload.retry'
-                  : 'screens.chat.embeddingDownload.download',
-              )}
-              onPress={download}
-              testID="embedding-download-confirm"
-            />
-            <Button
-              variant="outline"
-              title={t('screens.chat.embeddingDownload.cancel')}
-              onPress={dismiss}
-              testID="embedding-download-cancel"
-            />
-          </View>
-        )}
-      </View>
-    </Sheet>
+      )}
+    </FloatingSheet>
   );
 };

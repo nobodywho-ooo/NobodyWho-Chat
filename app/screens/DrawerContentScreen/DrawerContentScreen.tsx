@@ -1,18 +1,22 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { LayoutChangeEvent, View } from 'react-native';
 import { router } from 'expo-router';
+import { useDrawerStatus } from 'expo-router/drawer';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { setAppState } from 'database';
 import {
   ActionButton,
-  Button,
   IconButton,
   Text,
   iconButtonSize,
 } from 'components';
-import { ConversationsList } from './components';
+import {
+  ConversationSearchField,
+  ConversationsList,
+  NewChatButton,
+} from './components';
 import { useAiService } from 'services';
 import { useTheme } from 'context';
 import { useModels } from 'hooks';
@@ -51,7 +55,39 @@ export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
-  const closeDrawer = onCloseDrawer;
+  const drawerStatus = useDrawerStatus();
+  const [isSearching, setSearching] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [actionButtonHeight, setActionButtonHeight] = useState<number>();
+
+  const closeSearch = useCallback(() => {
+    setSearching(false);
+    setSearchQuery('');
+  }, []);
+
+  const handleSearchPress = useCallback(() => setSearching(true), []);
+
+  const handleSearchBlur = useCallback(() => {
+    if (!searchQuery.trim()) {
+      closeSearch();
+    }
+  }, [searchQuery, closeSearch]);
+
+  useEffect(() => {
+    if (drawerStatus === 'closed') {
+      closeSearch();
+    }
+  }, [drawerStatus, closeSearch]);
+
+  const handleActionButtonLayout = useCallback((event: LayoutChangeEvent) => {
+    const { height } = event.nativeEvent.layout;
+    setActionButtonHeight(current => (current === height ? current : height));
+  }, []);
+
+  const closeDrawer = useCallback(() => {
+    closeSearch();
+    onCloseDrawer();
+  }, [closeSearch, onCloseDrawer]);
 
   const handleModelsPress = useCallback(() => {
     chat.current?.stopGeneration();
@@ -146,18 +182,41 @@ export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
       )}
 
       <View style={styles.actionsContainer}>
-        <ActionButton
-          icon={{
-            iosIconName: 'square.stack.3d.up',
-            androidIconName: 'layers',
-          }}
-          label={t('screens.drawerContent.models')}
-          onPress={handleModelsPress}
-        />
+        {isSearching ? (
+          <ConversationSearchField
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            onClose={closeSearch}
+            onBlur={handleSearchBlur}
+            height={actionButtonHeight}
+          />
+        ) : (
+          <>
+            <View onLayout={handleActionButtonLayout}>
+              <ActionButton
+                icon={{
+                  iosIconName: 'magnifyingglass',
+                  androidIconName: 'search',
+                }}
+                label={t('screens.drawerContent.search')}
+                onPress={handleSearchPress}
+              />
+            </View>
+            <ActionButton
+              icon={{
+                iosIconName: 'square.stack.3d.up',
+                androidIconName: 'layers',
+              }}
+              label={t('screens.drawerContent.models')}
+              onPress={handleModelsPress}
+            />
+          </>
+        )}
       </View>
 
       <ConversationsList
         onSelect={showChat}
+        searchQuery={searchQuery}
         bottomInset={listBottomInset}
         showSelection={isChatFocused}
       />
@@ -186,10 +245,8 @@ export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
       )}
 
       {showNewChat && (
-        <Button
+        <NewChatButton
           title={t('screens.drawerContent.newChat')}
-          variant="secondary"
-          icon={{ iosIconName: 'plus.bubble', androidIconName: 'add_comment' }}
           onPress={handleNewChatPress}
           onLayout={handleNewChatLayout}
           style={[

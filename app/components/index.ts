@@ -7,6 +7,7 @@ import { DownloadedModels } from './DownloadedModels/DownloadedModels';
 import { EdgeGlow } from './EdgeGlow/EdgeGlow';
 import type { GlowEdge, GlowLevels } from './EdgeGlow/EdgeGlow';
 import { ProgressBar } from './ProgressBar/ProgressBar';
+import { RenameConversationDialog } from './RenameConversationDialog/RenameConversationDialog';
 import { ErrorView } from './ErrorView/ErrorView';
 import { GlassScrollEdge } from './GlassScrollEdge/GlassScrollEdge';
 import { GradientText } from './GradientText/GradientText';
@@ -24,12 +25,7 @@ import {
 import { PlatformIcon } from './PlatformIcon/PlatformIcon';
 import { ScrollToBottomButton } from './ScrollToBottomButton/ScrollToBottomButton';
 import { SelectablePill } from './SelectablePill/SelectablePill';
-import {
-  SHEET_CLOSE_BUTTON_CLEARANCE,
-  Sheet,
-  useSheetBottomClearance,
-} from './Sheet/Sheet';
-import { SheetCloseIcon, SheetHeader } from './Sheet/SheetHeader';
+import { FloatingSheet } from './Sheet/FloatingSheet';
 import { ShimmerText } from './ShimmerText/ShimmerText';
 import { Slider } from './Slider/Slider';
 import { Tag } from './Tag/Tag';
@@ -62,21 +58,18 @@ export {
   ModelFeatureTags,
   hasModelFeatureTags,
   PlatformIcon,
+  RenameConversationDialog,
   ScrollToBottomButton,
   SelectablePill,
-  SHEET_CLOSE_BUTTON_CLEARANCE,
-  Sheet,
-  SheetCloseIcon,
-  SheetHeader,
   ShimmerText,
   Slider,
   SpeechToTextPreferences,
   Tag,
   Text,
   TextToSpeechPreferences,
+  FloatingSheet,
   Toast,
   WebScrapeHost,
-  useSheetBottomClearance,
 };
 
 export type { GlowEdge, GlowLevels, IconButtonIconProps };

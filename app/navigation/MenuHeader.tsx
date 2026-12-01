@@ -1,6 +1,10 @@
 import React, { useCallback, useMemo } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { useNavigation, type NativeStackNavigationOptions } from 'expo-router';
+import {
+  Stack,
+  useNavigation,
+  type NativeStackNavigationOptions,
+} from 'expo-router';
 import { DrawerActions } from 'expo-router/react-navigation';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from 'components';
@@ -56,13 +60,11 @@ export const useOpenMenu = () => {
 export const useMenuHeaderOptions = (
   title = '',
 ): NativeStackNavigationOptions => {
-  const { t } = useTranslation();
   const { colors } = useStyled();
-  const { isSidebarLayout, isSidebarShown } = useSidebar();
+  const { isSidebarShown } = useSidebar();
   const openMenu = useOpenMenu();
 
   return useMemo<NativeStackNavigationOptions>(() => {
-    const showMenuButton = !isSidebarShown;
     const shared: NativeStackNavigationOptions = {
       title,
       headerTransparent: true,
@@ -73,43 +75,46 @@ export const useMenuHeaderOptions = (
       headerBackVisible: false,
     };
 
-    if (!isIOS) {
-      return {
-        ...shared,
-        headerLeft: showMenuButton
-          ? () => (
-              <MenuToggleButton
-                onPress={openMenu}
-                style={title ? styles.androidButtonBesideTitle : undefined}
-              />
-            )
-          : undefined,
-      };
+    if (isIOS || isSidebarShown) {
+      return shared;
     }
 
     return {
       ...shared,
-      ...(showMenuButton && {
-        unstable_headerLeftItems: () =>
-          isSidebarLayout
-            ? [
-                {
-                  type: 'custom',
-                  element: <MenuToggleButton onPress={openMenu} />,
-                  hidesSharedBackground: true,
-                },
-              ]
-            : [
-                {
-                  type: 'button',
-                  label: t('navigation.openMenu'),
-                  icon: { type: 'sfSymbol', name: 'line.3.horizontal' },
-                  onPress: openMenu,
-                },
-              ],
-      }),
+      headerLeft: () => (
+        <MenuToggleButton
+          onPress={openMenu}
+          style={title ? styles.androidButtonBesideTitle : undefined}
+        />
+      ),
     };
-  }, [title, t, colors.onSurface, isSidebarLayout, isSidebarShown, openMenu]);
+  }, [title, colors.onSurface, isSidebarShown, openMenu]);
+};
+
+export const useMenuToolbar = (): React.ReactElement | null => {
+  const { t } = useTranslation();
+  const { isSidebarLayout, isSidebarShown } = useSidebar();
+  const openMenu = useOpenMenu();
+
+  return useMemo(() => {
+    if (!isIOS || isSidebarShown) {
+      return null;
+    }
+
+    return (
+      <Stack.Toolbar placement="left">
+        {isSidebarLayout ? (
+          <Stack.Toolbar.View hidesSharedBackground>
+            <MenuToggleButton onPress={openMenu} />
+          </Stack.Toolbar.View>
+        ) : (
+          <Stack.Toolbar.Button icon="line.3.horizontal" onPress={openMenu}>
+            {t('navigation.openMenu')}
+          </Stack.Toolbar.Button>
+        )}
+      </Stack.Toolbar>
+    );
+  }, [t, isSidebarLayout, isSidebarShown, openMenu]);
 };
 
 // Screens pushed inside a menu screen's stack (Settings > Language, Chat > Downloaded Models)

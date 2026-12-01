@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
-import { PlatformIcon, Sheet, SheetHeader, Text } from 'components';
+import { PlatformIcon, Text, FloatingSheet } from 'components';
 import { openExternalUrl } from 'helpers';
 import { useStyled } from 'hooks';
 import {
@@ -66,56 +66,48 @@ export const LinksSheet: React.FC<LinksSheetProps> = ({ visible, onClose }) => {
   const { colors } = useStyled();
 
   return (
-    <Sheet
+    <FloatingSheet
       visible={visible}
       onClose={onClose}
+      title={t('screens.settings.links')}
       closeLabel={t('navigation.close')}
-      showCloseButton={false}
       testID="links-sheet"
     >
-      <View style={styles.container}>
-        <SheetHeader
-          title={t('screens.settings.links')}
-          onClose={onClose}
-          closeLabel={t('navigation.close')}
-          closeTestID="links-sheet-close"
-        />
-        {LINKS.map(({ key, labelKey, url, Logo, wide }) => (
-          <Pressable
-            key={key}
-            onPress={() => openExternalUrl(url)}
-            accessibilityRole="link"
-            accessibilityLabel={t(labelKey)}
-            accessibilityHint={displayUrl(url)}
-            testID={`link-${key}`}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          >
-            <View style={styles.logoSlot}>
-              <Logo
-                width={wide ? LOGO_SLOT_WIDTH : LOGO_SIZE}
-                height={LOGO_SIZE}
-                color={colors.onSurface}
-              />
-            </View>
-            <View style={styles.textContainer}>
-              <Text>{t(labelKey)}</Text>
-              <Text
-                variant="body2"
-                numberOfLines={1}
-                style={{ color: colors.onSurfaceVariant }}
-              >
-                {displayUrl(url)}
-              </Text>
-            </View>
-            <PlatformIcon
-              iosIconName="arrow.up.right"
-              androidIconName="arrow_outward"
-              size={OPEN_ICON_SIZE}
-              color={colors.onSurfaceVariant}
+      {LINKS.map(({ key, labelKey, url, Logo, wide }) => (
+        <Pressable
+          key={key}
+          onPress={() => openExternalUrl(url)}
+          accessibilityRole="link"
+          accessibilityLabel={t(labelKey)}
+          accessibilityHint={displayUrl(url)}
+          testID={`link-${key}`}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        >
+          <View style={styles.logoSlot}>
+            <Logo
+              width={wide ? LOGO_SLOT_WIDTH : LOGO_SIZE}
+              height={LOGO_SIZE}
+              color={colors.onSurface}
             />
-          </Pressable>
-        ))}
-      </View>
-    </Sheet>
+          </View>
+          <View style={styles.textContainer}>
+            <Text>{t(labelKey)}</Text>
+            <Text
+              variant="body2"
+              numberOfLines={1}
+              style={{ color: colors.onSurfaceVariant }}
+            >
+              {displayUrl(url)}
+            </Text>
+          </View>
+          <PlatformIcon
+            iosIconName="arrow.up.right"
+            androidIconName="arrow_outward"
+            size={OPEN_ICON_SIZE}
+            color={colors.onSurfaceVariant}
+          />
+        </Pressable>
+      ))}
+    </FloatingSheet>
   );
 };

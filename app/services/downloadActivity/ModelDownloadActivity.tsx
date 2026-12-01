@@ -1,14 +1,17 @@
 import {
+  Circle,
   HStack,
   Image,
   ProgressView,
   Spacer,
   Text,
   VStack,
+  ZStack,
 } from '@expo/ui/swift-ui';
 import {
   font,
   foregroundStyle,
+  frame,
   lineLimit,
   monospacedDigit,
   padding,
@@ -49,7 +52,15 @@ export default createLiveActivity<ModelDownloadActivityProps>(
     return {
       banner: (
         <HStack spacing={14} modifiers={[padding({ all: 16 })]}>
-          <Image systemName={props.icon} size={30} color={accent} />
+          <ZStack>
+            <Circle
+              modifiers={[
+                foregroundStyle('white'),
+                frame({ width: 20, height: 20 }),
+              ]}
+            />
+            <Image systemName={props.icon} size={30} color={accent} />
+          </ZStack>
           <VStack alignment="leading" spacing={6}>
             <HStack>
               <Text modifiers={[font({ weight: 'semibold' }), lineLimit(1)]}>
@@ -79,7 +90,17 @@ export default createLiveActivity<ModelDownloadActivityProps>(
           </VStack>
         </HStack>
       ),
-      compactLeading: <Image systemName={props.icon} color={accent} />,
+      compactLeading: (
+        <ZStack>
+          <Circle
+            modifiers={[
+              foregroundStyle('white'),
+              frame({ width: 16, height: 16 }),
+            ]}
+          />
+          <Image systemName={props.icon} color={accent} />
+        </ZStack>
+      ),
       compactTrailing: (
         <Text modifiers={[font({ textStyle: 'caption' }), monospacedDigit()]}>
           {props.percent}
@@ -92,7 +113,15 @@ export default createLiveActivity<ModelDownloadActivityProps>(
         />
       ),
       expandedLeading: (
-        <Image systemName={props.icon} size={28} color={accent} />
+        <ZStack>
+          <Circle
+            modifiers={[
+              foregroundStyle('white'),
+              frame({ width: 18, height: 18 }),
+            ]}
+          />
+          <Image systemName={props.icon} size={28} color={accent} />
+        </ZStack>
       ),
       expandedCenter: (
         <Text modifiers={[font({ weight: 'semibold' }), lineLimit(1)]}>

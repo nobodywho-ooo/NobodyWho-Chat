@@ -104,6 +104,7 @@ export default function MenuDrawerLayout() {
   return (
     <SidebarContext.Provider value={sidebar}>
       <Drawer
+        activityEnabled
         drawerContent={renderDrawerContent}
         screenOptions={{
           headerShown: false,
@@ -131,7 +132,7 @@ export default function MenuDrawerLayout() {
             MENU_SCREEN_PATHS.has(pathname),
         }}
       >
-        <Drawer.Screen name={DRAWER_ROUTE_NAMES.chat} />
+        <Drawer.Screen name={DRAWER_ROUTE_NAMES.chat} activityEnabled={false} />
         <Drawer.Screen name={DRAWER_ROUTE_NAMES.models} />
         <Drawer.Screen name={DRAWER_ROUTE_NAMES.settings} />
       </Drawer>

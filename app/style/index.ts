@@ -1,4 +1,5 @@
 import Layout, {
+  CAPSULE_RADIUS,
   CONTAINER_PADDING_HORIZONTAL,
   CONTENT_MAX_WIDTH,
   DRAWER_MAX_WIDTH,
@@ -13,6 +14,7 @@ import { getColors, lightColors, darkColors, NWColors } from './Colors';
 
 export {
   Layout,
+  CAPSULE_RADIUS,
   CONTAINER_PADDING_HORIZONTAL,
   CONTENT_MAX_WIDTH,
   DRAWER_MAX_WIDTH,

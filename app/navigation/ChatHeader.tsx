@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { router, type NativeStackNavigationOptions } from 'expo-router';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Stack, router, type NativeStackNavigationOptions } from 'expo-router';
 import {
   MenuView,
   type MenuAction,
@@ -9,18 +9,30 @@ import {
 import { useTranslation } from 'react-i18next';
 import { setAppState } from 'database';
 import {
-  deleteConversation,
-  getDocumentPathsByConversationId,
-} from 'repositories';
-import { PlatformIcon, Text, fontSizes } from 'components';
+  PlatformIcon,
+  RenameConversationDialog,
+  Text,
+  fontSizes,
+} from 'components';
 import {
-  log,
-  isIOS,
-  deleteMessageDocuments,
+  capitalize,
   getFamilyIcon,
+  isIOS,
+  log,
   parameterCountLabel,
 } from 'helpers';
-import { useAppState, useModels, useStyled } from 'hooks';
+import {
+  useAppState,
+  useConversations,
+  useDeleteConversation,
+  useModels,
+  useStyled,
+} from 'hooks';
+import {
+  pinConversation,
+  renameConversation,
+  unpinConversation,
+} from 'repositories';
 import { useAiService } from 'services';
 import { Spacings } from 'style';
 import { isChatPipeline } from 'types';
@@ -31,16 +43,29 @@ import { Routes } from './routes';
 const ICON_SIZE = 22;
 const HEADER_LOGO_SIZE = 22;
 const MENU_ACTION_NEW_CHAT = 'new-chat';
+const MENU_ACTION_TOGGLE_PIN = 'toggle-pin';
+const MENU_ACTION_RENAME_CHAT = 'rename-chat';
 const MENU_ACTION_DELETE_CHAT = 'delete-chat';
 
 const useChatMenu = () => {
+  const { t } = useTranslation();
   const { conversationIdInUse } = useAppState();
+  const { conversations } = useConversations();
   const { slots } = useAiService();
+
+  const conversation = conversations.find(
+    ({ id }) => id === conversationIdInUse,
+  );
+  const isPinned = conversation?.isPinned ?? false;
+  const conversationId = conversation?.id;
+  const title = conversation ? capitalize(conversation.title) : undefined;
 
   const newChat = useCallback(() => {
     slots.chat.ref.current?.stopGeneration();
     setAppState({ conversationIdInUse: undefined });
   }, [slots]);
+
+  const deleteConversation = useDeleteConversation();
 
   const deleteChat = useCallback(async () => {
     slots.chat.ref.current?.stopGeneration();
@@ -50,22 +75,72 @@ const useChatMenu = () => {
     }
 
     setAppState({ conversationIdInUse: undefined });
+    await deleteConversation(conversationIdInUse);
+  }, [conversationIdInUse, slots, deleteConversation]);
+
+  const togglePin = useCallback(async () => {
+    if (conversationId === undefined) {
+      return;
+    }
 
     try {
-      const documentPaths =
-        await getDocumentPathsByConversationId(conversationIdInUse);
-
-      await deleteConversation(conversationIdInUse);
-
-      await deleteMessageDocuments(documentPaths);
+      if (isPinned) {
+        await unpinConversation(conversationId);
+      } else {
+        await pinConversation(conversationId);
+      }
     } catch (error) {
-      log('Failed to delete conversation', error, { capture: true });
+      log('Failed to update the conversation pin', error, { capture: true });
     }
-  }, [conversationIdInUse, slots]);
+  }, [conversationId, isPinned]);
+
+  const submitRename = useCallback(
+    async (newTitle: string) => {
+      const trimmed = newTitle.trim();
+      if (
+        conversationId === undefined ||
+        !trimmed ||
+        capitalize(trimmed) === title
+      ) {
+        return;
+      }
+
+      try {
+        await renameConversation(conversationId, trimmed);
+      } catch (error) {
+        log('Failed to rename conversation', error, { capture: true });
+      }
+    },
+    [conversationId, title],
+  );
+
+  // iOS only: Android has no Alert.prompt, ChatHeaderRight shows
+  // RenameConversationDialog instead.
+  const promptRename = useCallback(() => {
+    Alert.prompt(
+      t('components.conversationsList.renameTitle'),
+      undefined,
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('components.conversationsList.rename'),
+          isPreferred: true,
+          onPress: (newTitle?: string) => submitRename(newTitle ?? ''),
+        },
+      ],
+      'plain-text',
+      title,
+    );
+  }, [t, title, submitRename]);
 
   return {
     hasConversation: conversationIdInUse !== undefined,
+    title,
+    isPinned,
     newChat,
+    togglePin,
+    promptRename,
+    submitRename,
     deleteChat,
   };
 };
@@ -73,18 +148,51 @@ const useChatMenu = () => {
 export const ChatHeaderRight = () => {
   const { t } = useTranslation();
   const { colors } = useStyled();
-  const { hasConversation, newChat, deleteChat } = useChatMenu();
+  const {
+    hasConversation,
+    title,
+    isPinned,
+    newChat,
+    togglePin,
+    promptRename,
+    submitRename,
+    deleteChat,
+  } = useChatMenu();
+  const [isRenaming, setRenaming] = useState(false);
 
   const handleMenuAction = useCallback(
     ({ nativeEvent }: NativeActionEvent) => {
-      if (nativeEvent.event === MENU_ACTION_NEW_CHAT) {
-        newChat();
-      } else if (nativeEvent.event === MENU_ACTION_DELETE_CHAT) {
-        deleteChat();
+      switch (nativeEvent.event) {
+        case MENU_ACTION_NEW_CHAT:
+          newChat();
+          break;
+        case MENU_ACTION_TOGGLE_PIN:
+          togglePin();
+          break;
+        case MENU_ACTION_RENAME_CHAT:
+          if (isIOS) {
+            promptRename();
+          } else {
+            setRenaming(true);
+          }
+          break;
+        case MENU_ACTION_DELETE_CHAT:
+          deleteChat();
+          break;
       }
     },
-    [newChat, deleteChat],
+    [newChat, togglePin, promptRename, deleteChat],
   );
+
+  const handleRenameSubmit = useCallback(
+    (newTitle: string) => {
+      setRenaming(false);
+      submitRename(newTitle);
+    },
+    [submitRename],
+  );
+
+  const handleRenameCancel = useCallback(() => setRenaming(false), []);
 
   const newChatAction: MenuAction = {
     id: MENU_ACTION_NEW_CHAT,
@@ -97,6 +205,29 @@ export const ChatHeaderRight = () => {
       // is the Material vector drawable bundled at res/drawable/add_comment.xml.
       android: 'add_comment',
     }),
+  };
+
+  const togglePinAction: MenuAction = {
+    id: MENU_ACTION_TOGGLE_PIN,
+    title: t(
+      isPinned
+        ? 'navigation.chatMenu.unpinChat'
+        : 'navigation.chatMenu.pinChat',
+    ),
+    titleColor: colors.onSurface,
+    imageColor: colors.onSurface,
+    image: Platform.select({
+      ios: isPinned ? 'pin.slash' : 'pin',
+      android: 'push_pin',
+    }),
+  };
+
+  const renameChatAction: MenuAction = {
+    id: MENU_ACTION_RENAME_CHAT,
+    title: t('navigation.chatMenu.renameChat'),
+    titleColor: colors.onSurface,
+    imageColor: colors.onSurface,
+    image: Platform.select({ ios: 'pencil', android: 'ic_menu_edit' }),
   };
 
   const deleteChatAction: MenuAction = {
@@ -120,13 +251,19 @@ export const ChatHeaderRight = () => {
           subactions: [newChatAction],
         },
         {
+          id: 'edit-chat-section',
+          title: '',
+          displayInline: true,
+          subactions: [togglePinAction, renameChatAction],
+        },
+        {
           id: 'delete-chat-section',
           title: '',
           displayInline: true,
           subactions: [deleteChatAction],
         },
       ]
-    : [newChatAction, deleteChatAction];
+    : [newChatAction, togglePinAction, renameChatAction, deleteChatAction];
 
   return (
     <View
@@ -148,6 +285,13 @@ export const ChatHeaderRight = () => {
           color={hasConversation ? colors.onSurface : colors.onSurfaceDisabled}
         />
       </MenuView>
+      {!isIOS && (
+        <RenameConversationDialog
+          title={isRenaming ? title : undefined}
+          onSubmit={handleRenameSubmit}
+          onCancel={handleRenameCancel}
+        />
+      )}
     </View>
   );
 };
@@ -240,68 +384,88 @@ const useMountedAfterFirstFrame = () => {
   return isMounted;
 };
 
-// The chat's native header: the menu button (useMenuHeaderOptions), the model
-// name and the More menu, a native bar item on iOS (into the vertical bar on
-// iPhone Duo).
+// The chat's native header: the menu button (useMenuHeaderOptions /
+// useMenuToolbar), the model name and the More menu (React view on Android,
+// useChatToolbar on iOS).
 export const useChatHeaderOptions = (): NativeStackNavigationOptions => {
-  const { t } = useTranslation();
-  const { hasConversation, newChat, deleteChat } = useChatMenu();
   const menuOptions = useMenuHeaderOptions();
   const isTitleMounted = useMountedAfterFirstFrame();
 
-  return useMemo<NativeStackNavigationOptions>(() => {
-    const options: NativeStackNavigationOptions = {
+  return useMemo<NativeStackNavigationOptions>(
+    () => ({
       ...menuOptions,
       headerTitle: isTitleMounted ? renderChatHeaderTitle : renderNoTitle,
-    };
+      ...(!isIOS && { headerRight: renderChatHeaderRight }),
+    }),
+    [menuOptions, isTitleMounted],
+  );
+};
 
+// iOS: the More menu as a native header item (into the vertical bar on iPhone
+// Duo), passed as a child of the chat's <Stack.Screen>.
+export const useChatToolbar = (): React.ReactElement | null => {
+  const { t } = useTranslation();
+  const {
+    hasConversation,
+    isPinned,
+    newChat,
+    togglePin,
+    promptRename,
+    deleteChat,
+  } = useChatMenu();
+
+  return useMemo(() => {
     if (!isIOS) {
-      return { ...options, headerRight: renderChatHeaderRight };
+      return null;
     }
 
-    return {
-      ...options,
-      unstable_headerRightItems: () => [
-        {
-          type: 'menu',
-          label: t('navigation.chatMenu.more'),
-          icon: { type: 'sfSymbol', name: 'ellipsis' },
-          disabled: !hasConversation,
-          menu: {
-            items: [
-              {
-                type: 'submenu',
-                label: '',
-                inline: true,
-                items: [
-                  {
-                    type: 'action',
-                    label: t('navigation.chatMenu.newChat'),
-                    icon: { type: 'sfSymbol', name: 'plus.bubble' },
-                    onPress: newChat,
-                  },
-                ],
-              },
-              {
-                type: 'submenu',
-                label: '',
-                inline: true,
-                items: [
-                  {
-                    type: 'action',
-                    label: t('navigation.chatMenu.deleteChat'),
-                    icon: { type: 'sfSymbol', name: 'trash' },
-                    destructive: true,
-                    onPress: deleteChat,
-                  },
-                ],
-              },
-            ],
-          },
-        },
-      ],
-    };
-  }, [t, hasConversation, newChat, deleteChat, menuOptions, isTitleMounted]);
+    return (
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Menu icon="ellipsis" disabled={!hasConversation}>
+          <Stack.Toolbar.Label>
+            {t('navigation.chatMenu.more')}
+          </Stack.Toolbar.Label>
+          <Stack.Toolbar.Menu inline>
+            <Stack.Toolbar.MenuAction icon="plus.bubble" onPress={newChat}>
+              {t('navigation.chatMenu.newChat')}
+            </Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.Menu inline>
+            <Stack.Toolbar.MenuAction
+              icon={isPinned ? 'pin.slash' : 'pin'}
+              onPress={togglePin}
+            >
+              {t(
+                isPinned
+                  ? 'navigation.chatMenu.unpinChat'
+                  : 'navigation.chatMenu.pinChat',
+              )}
+            </Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction icon="pencil" onPress={promptRename}>
+              {t('navigation.chatMenu.renameChat')}
+            </Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.Menu inline>
+            <Stack.Toolbar.MenuAction
+              icon="trash"
+              destructive
+              onPress={deleteChat}
+            >
+              {t('navigation.chatMenu.deleteChat')}
+            </Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+        </Stack.Toolbar.Menu>
+      </Stack.Toolbar>
+    );
+  }, [
+    t,
+    hasConversation,
+    isPinned,
+    newChat,
+    togglePin,
+    promptRename,
+    deleteChat,
+  ]);
 };
 
 const styles = StyleSheet.create({

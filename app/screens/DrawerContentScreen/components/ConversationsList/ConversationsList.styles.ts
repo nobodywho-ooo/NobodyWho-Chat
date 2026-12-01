@@ -16,15 +16,6 @@ export default StyleSheet.create({
     paddingHorizontal: Spacings.xl,
     marginBottom: Spacings.sm,
   },
-  item: {
-    paddingVertical: Spacings.md,
-    paddingHorizontal: Spacings.md,
-    borderRadius: Spacings.sm,
-    marginHorizontal: Spacings.sm,
-  },
-  itemText: {
-    fontSize: 15,
-  },
   emptyText: {
     paddingHorizontal: Spacings.xl,
   },

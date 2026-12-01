@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { Spacings } from 'style';
 
-const SHEET_RADIUS = 28;
+const SHEET_RADIUS = 32;
 
 export default StyleSheet.create({
   surface: {
@@ -18,12 +18,6 @@ export default StyleSheet.create({
   },
   fill: {
     flex: 1,
-  },
-  closeButton: {
-    position: 'absolute',
-    top: Spacings.md,
-    right: Spacings.md,
-    zIndex: 1,
   },
   bottomFade: {
     position: 'absolute',

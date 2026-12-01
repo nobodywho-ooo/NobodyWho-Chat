@@ -1,6 +1,12 @@
-import React from 'react';
+import React, { ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { router, useIsFocused, usePathname } from 'expo-router';
-import { Drawer, type DrawerContentComponentProps } from 'expo-router/drawer';
+import {
+  Drawer,
+  useDrawerProgress,
+  type DrawerContentComponentProps,
+} from 'expo-router/drawer';
 import { VoiceAssistantScreen } from 'screens';
 import { useDrawerFrame, useSlotModel, useStyled } from 'hooks';
 import {
@@ -14,8 +20,35 @@ import {
 import { Spacings } from 'style';
 import { ModelSlot } from 'types';
 
+// The drawer's spring settles within a hair of closed, never exactly on it.
+const CLOSED_PROGRESS = 0.01;
+
+const VoiceDrawerSurface = ({ children }: { children: ReactNode }) => {
+  const { colors } = useStyled();
+  const frame = useDrawerFrame('right');
+  const progress = useDrawerProgress();
+  const visibility = useAnimatedStyle(() => ({
+    opacity: progress.value > CLOSED_PROGRESS ? 1 : 0,
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        styles.surface,
+        {
+          backgroundColor: colors.surfaceSecondary,
+          paddingTop: frame.paddingTop,
+        },
+        visibility,
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+};
+
 const renderVoiceAssistant = ({ navigation }: DrawerContentComponentProps) => (
-  <>
+  <VoiceDrawerSurface>
     <DrawerStatusReporter side="right" />
     <DrawerOpenerReporter side="right" navigation={navigation} />
     <VoiceAssistantScreen
@@ -25,7 +58,7 @@ const renderVoiceAssistant = ({ navigation }: DrawerContentComponentProps) => (
         navigation.closeDrawer();
       }}
     />
-  </>
+  </VoiceDrawerSurface>
 );
 
 const VoiceDrawer = () => {
@@ -43,11 +76,8 @@ const VoiceDrawer = () => {
         headerShown: false,
         drawerPosition: 'right',
         drawerStyle: {
-          backgroundColor: colors.surfaceSecondary,
-          paddingTop: frame.paddingTop,
+          backgroundColor: 'transparent',
           width: frame.width,
-          borderTopLeftRadius: Spacings.xxxl,
-          borderBottomLeftRadius: Spacings.xxxl,
         },
         drawerType: 'front',
         overlayColor: colors.shadow,
@@ -76,3 +106,11 @@ export default function DrawersLayout() {
     </DrawerCoordinationProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  surface: {
+    flex: 1,
+    borderTopLeftRadius: Spacings.xxxl,
+    borderBottomLeftRadius: Spacings.xxxl,
+  },
+});

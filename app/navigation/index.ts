@@ -3,14 +3,17 @@ import {
   renderChatHeaderRight,
   renderChatHeaderTitle,
   useChatHeaderOptions,
+  useChatToolbar,
 } from './ChatHeader';
 import {
   MenuToggleButton,
   useMenuHeaderOptions,
+  useMenuToolbar,
   useOpenMenu,
   usePushedScreenOptions,
 } from './MenuHeader';
 import { SidebarContext, useSidebar } from './Sidebar';
+import { useHeaderTitleInsets } from './useHeaderTitleInsets';
 import {
   DrawerCoordinationProvider,
   DrawerOpenerReporter,
@@ -48,8 +51,11 @@ export {
   renderChatHeaderRight,
   renderChatHeaderTitle,
   useChatHeaderOptions,
+  useChatToolbar,
   useDrawerCoordination,
+  useHeaderTitleInsets,
   useMenuHeaderOptions,
+  useMenuToolbar,
   useOnboardingFinish,
   useOpenMenu,
   usePushedScreenOptions,

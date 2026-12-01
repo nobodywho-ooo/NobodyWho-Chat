@@ -35,6 +35,7 @@
     "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.14",
     "expo-font": "~58.0.12",
+    "expo-hinge": "~58.0.2",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
     "expo-keep-awake": "~58.0.4",

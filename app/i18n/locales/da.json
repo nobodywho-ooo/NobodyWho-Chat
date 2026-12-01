@@ -20,6 +20,9 @@
     "close": "Luk",
     "chatMenu": {
       "newChat": "Ny chat",
+      "pinChat": "Fastgør chat",
+      "unpinChat": "Frigør chat",
+      "renameChat": "Omdøb chat",
       "deleteChat": "Slet chat",
       "more": "Mere"
     },
@@ -182,8 +185,8 @@
       "system": "System",
       "showSources": "Vis kilder",
       "closeSources": "Luk kilder",
-      "sourcesTitle_one": "{{count}} kilde",
-      "sourcesTitle_other": "{{count}} kilder",
+      "sourcesTitle_one": "Kilde",
+      "sourcesTitle_other": "Kilder",
       "snippetOnly": "Kun søgeresultat",
       "sourceBadge": "Kilde: {{name}}",
       "searchTime": "Søgning {{time}}",
@@ -225,7 +228,18 @@
     },
     "conversationsList": {
       "recent": "Seneste",
-      "noConversations": "Ingen samtaler endnu."
+      "noConversations": "Ingen samtaler endnu.",
+      "pin": "Fastgør",
+      "unpin": "Frigør",
+      "rename": "Omdøb",
+      "delete": "Slet",
+      "pinned": "Fastgjort",
+      "deleteTitle": "Slet samtale?",
+      "deleteMessage": "Denne samtale og dens beskeder bliver slettet. Det kan ikke fortrydes.",
+      "renameTitle": "Omdøb samtale",
+      "renamePlaceholder": "Samtalens navn",
+      "longPressHint": "Langt tryk for flere muligheder",
+      "noResults": "Ingen samtaler matcher “{{query}}”."
     },
     "modelCard": {
       "languageCount_one": "{{count}} sprog",
@@ -315,7 +329,10 @@
       "newChat": "Ny chat",
       "settings": "Indstillinger",
       "models": "Modeller",
-      "changeModel": "Skift model"
+      "changeModel": "Skift model",
+      "search": "Søg",
+      "searchPlaceholder": "Søg i samtaler",
+      "closeSearch": "Luk søgning"
     },
     "voiceAssistant": {
       "title": "Stemmeassistent",

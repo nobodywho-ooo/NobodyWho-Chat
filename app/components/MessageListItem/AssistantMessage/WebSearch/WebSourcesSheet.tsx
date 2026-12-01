@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useStyled } from 'hooks';
 import { openExternalUrl } from 'helpers';
@@ -7,7 +7,8 @@ import { hostname } from 'services';
 import type { WebSource } from 'types';
 
 import { PlatformIcon } from '../../../PlatformIcon/PlatformIcon';
-import { Sheet, useSheetBottomClearance } from '../../../Sheet/Sheet';
+import { SheetScrollView } from '../../../Sheet/SheetScrollView';
+import { FloatingSheet } from '../../../Sheet/FloatingSheet';
 import { Text } from '../../../Text/Text';
 
 import { WebFavicon } from './WebFavicon';
@@ -24,9 +25,10 @@ interface WebSourcesSheetProps {
 
 interface SourceRowProps {
   source: WebSource;
+  isLast: boolean;
 }
 
-const SourceRow: React.FC<SourceRowProps> = ({ source }) => {
+const SourceRow: React.FC<SourceRowProps> = ({ source, isLast }) => {
   const { t } = useTranslation();
   const { colors } = useStyled();
   const { url } = source;
@@ -41,6 +43,7 @@ const SourceRow: React.FC<SourceRowProps> = ({ source }) => {
       style={({ pressed }) => [
         styles.rowContainer,
         { borderColor: colors.border },
+        isLast && styles.lastRowContainer,
         pressed && styles.pressedContainer,
       ]}
       testID="web-sources-row"
@@ -63,7 +66,7 @@ const SourceRow: React.FC<SourceRowProps> = ({ source }) => {
         )}
       </View>
       <View style={styles.rowTextContainer}>
-        <Text variant="body2" bold numberOfLines={2}>
+        <Text variant="body2" bold numberOfLines={1}>
           {source.name}
         </Text>
         {(host || snippetOnly) && (
@@ -96,45 +99,26 @@ export const WebSourcesSheet: React.FC<WebSourcesSheetProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  const { colors } = useStyled();
-  const bottomClearance = useSheetBottomClearance();
 
   return (
-    <Sheet
+    <FloatingSheet
       visible={visible}
       onClose={onClose}
+      title={t('components.messageListItem.sourcesTitle', {
+        count: sources.length,
+      })}
       closeLabel={t('components.messageListItem.closeSources')}
-      height="70%"
       testID="web-sources-sheet"
     >
-      <View style={styles.titleContainer}>
-        <PlatformIcon
-          iosIconName="book"
-          androidIconName="menu_book"
-          size={18}
-          color={colors.onSurface}
-        />
-        <Text variant="body1" bold numberOfLines={1}>
-          {t('components.messageListItem.sourcesTitle', {
-            count: sources.length,
-          })}
-        </Text>
-      </View>
-      <ScrollView
-        style={styles.scrollContainer}
-        contentContainerStyle={[
-          styles.listContainer,
-          { paddingBottom: bottomClearance },
-        ]}
-        showsVerticalScrollIndicator
-      >
+      <SheetScrollView>
         {sources.map((source, index) => (
           <SourceRow
             key={`${index}-${source.url ?? source.name}`}
             source={source}
+            isLast={index === sources.length - 1}
           />
         ))}
-      </ScrollView>
-    </Sheet>
+      </SheetScrollView>
+    </FloatingSheet>
   );
 };

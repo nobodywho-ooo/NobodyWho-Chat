@@ -683,9 +683,18 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
+export const mockGetHinge = jest.fn(() => null);
+
+jest.mock('expo-hinge', () => ({
+  getHinge: () => mockGetHinge(),
+  addHingeListener: () => ({ remove: () => {} }),
+}));
+
+export const mockUseVerticalBarEdgeIOS = jest.fn(() => null);
+
 jest.mock('expo-status-bar', () => ({
   StatusBar: 'StatusBar',
-  useVerticalBarEdgeIOS: () => null,
+  useVerticalBarEdgeIOS: () => mockUseVerticalBarEdgeIOS(),
 }));
 
 jest.mock('react-native-localize', () => ({
@@ -743,19 +752,46 @@ export const mockRouter = {
   canGoBack: jest.fn(() => true),
 };
 
-jest.mock('expo-router', () => ({
-  router: mockRouter,
-  useRouter: () => mockRouter,
-  useNavigation: () => ({
-    navigate: mockNavigate,
-    goBack: mockGoBack,
-    setOptions: mockSetOptions,
-  }),
-  useLocalSearchParams: () => mockUseLocalSearchParams(),
-  useIsFocused: () => true,
-  usePathname: () => '/',
-  usePreventRemove: jest.fn(),
-}));
+// Stack.Toolbar parts render as host elements (StackToolbar,
+// StackToolbarButton, …) carrying their props, so tests can find a header item
+// and press it. A string child (the item's label) moves to a `label` prop.
+jest.mock('expo-router', () => {
+  const mockReact = require('react');
+  const host = name => {
+    const Component = ({ children, ...props }) =>
+      typeof children === 'string'
+        ? mockReact.createElement(name, { ...props, label: children })
+        : mockReact.createElement(name, props, children);
+    Component.displayName = name;
+    return Component;
+  };
+  const Toolbar = Object.assign(host('StackToolbar'), {
+    Button: host('StackToolbarButton'),
+    Menu: host('StackToolbarMenu'),
+    MenuAction: host('StackToolbarMenuAction'),
+    View: host('StackToolbarView'),
+    Label: host('StackToolbarLabel'),
+    Icon: host('StackToolbarIcon'),
+    Spacer: host('StackToolbarSpacer'),
+  });
+  return {
+    Stack: Object.assign(host('Stack'), {
+      Screen: host('StackScreen'),
+      Toolbar,
+    }),
+    router: mockRouter,
+    useRouter: () => mockRouter,
+    useNavigation: () => ({
+      navigate: mockNavigate,
+      goBack: mockGoBack,
+      setOptions: mockSetOptions,
+    }),
+    useLocalSearchParams: () => mockUseLocalSearchParams(),
+    useIsFocused: () => true,
+    usePathname: () => '/',
+    usePreventRemove: jest.fn(),
+  };
+});
 
 jest.mock('expo-router/react-navigation', () => ({
   useHeaderHeight: () => 0,

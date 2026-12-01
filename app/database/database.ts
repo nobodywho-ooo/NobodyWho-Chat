@@ -150,6 +150,9 @@ const MIGRATIONS: string[][] = [
     `ALTER TABLE messages ADD COLUMN web_search_ms REAL`,
     `ALTER TABLE conversations ADD COLUMN digest TEXT`,
   ],
+  // v3 -> v4: pinned conversations. NULL when not pinned; otherwise the pin's
+  // rank, 1 for the first one pinned, so the list shows them in pin order.
+  [`ALTER TABLE conversations ADD COLUMN pin_order INTEGER`],
 ];
 
 export async function initDatabase(): Promise<void> {

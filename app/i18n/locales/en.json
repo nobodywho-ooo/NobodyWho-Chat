@@ -20,6 +20,9 @@
     "close": "Close",
     "chatMenu": {
       "newChat": "New Chat",
+      "pinChat": "Pin Chat",
+      "unpinChat": "Unpin Chat",
+      "renameChat": "Rename Chat",
       "deleteChat": "Delete Chat",
       "more": "More"
     },
@@ -182,8 +185,8 @@
       "system": "System",
       "showSources": "Show sources",
       "closeSources": "Close sources",
-      "sourcesTitle_one": "{{count}} source",
-      "sourcesTitle_other": "{{count}} sources",
+      "sourcesTitle_one": "Source",
+      "sourcesTitle_other": "Sources",
       "snippetOnly": "Search result only",
       "sourceBadge": "Source: {{name}}",
       "searchTime": "Search {{time}}",
@@ -225,7 +228,18 @@
     },
     "conversationsList": {
       "recent": "Recent",
-      "noConversations": "No conversation yet."
+      "noConversations": "No conversation yet.",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "rename": "Rename",
+      "delete": "Delete",
+      "pinned": "Pinned",
+      "deleteTitle": "Delete conversation?",
+      "deleteMessage": "This conversation and its messages will be deleted. This can’t be undone.",
+      "renameTitle": "Rename conversation",
+      "renamePlaceholder": "Conversation name",
+      "longPressHint": "Long press for more options",
+      "noResults": "No conversation matches “{{query}}”."
     },
     "modelCard": {
       "languageCount_one": "{{count}} language",
@@ -315,7 +329,10 @@
       "newChat": "New Chat",
       "settings": "Settings",
       "models": "Models",
-      "changeModel": "Change model"
+      "changeModel": "Change model",
+      "search": "Search",
+      "searchPlaceholder": "Search conversations",
+      "closeSearch": "Close search"
     },
     "voiceAssistant": {
       "title": "Voice Assistant",
