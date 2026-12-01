@@ -1,24 +1,40 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { LayoutChangeEvent, View } from 'react-native';
-import type { DrawerContentComponentProps } from '@react-navigation/drawer';
+import { router } from 'expo-router';
+import { useDrawerStatus } from 'expo-router/drawer';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import { setAppState } from 'database';
-import { ActionButton, Button, IconButton, Text } from 'components';
-import { ConversationsList } from './components';
+import {
+  ActionButton,
+  IconButton,
+  Text,
+  iconButtonSize,
+} from 'components';
+import {
+  ConversationSearchField,
+  ConversationsList,
+  NewChatButton,
+} from './components';
 import { useAiService } from 'services';
 import { useTheme } from 'context';
 import { useModels } from 'hooks';
 import { Theme, isChatPipeline } from 'types';
 import { Spacings } from 'style';
+import { Routes } from 'navigation';
 
-import styles, { FLOATING_BUTTON_BOTTOM } from './DrawerContentScreen.styles';
+import styles, {
+  FLOATING_BUTTON_BOTTOM,
+  RAIL_BUTTON_PITCH,
+  RAIL_FIRST_BUTTON_CENTER,
+} from './DrawerContentScreen.styles';
 
 interface DrawerContentScreenProps {
-  navigation: DrawerContentComponentProps['navigation'];
   onCloseDrawer: () => void;
   isChatFocused?: boolean;
+  onHideSidebar?: () => void;
+  railInsetRight?: number; // The safe-area inset of the right edge - Duo
 }
 
 const gradientColors: Record<Theme, string[]> = {
@@ -27,9 +43,10 @@ const gradientColors: Record<Theme, string[]> = {
 };
 
 export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
-  navigation,
   onCloseDrawer,
   isChatFocused = true,
+  onHideSidebar,
+  railInsetRight = 0,
 }) => {
   const { t } = useTranslation();
   const { models } = useModels();
@@ -38,24 +55,56 @@ export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
-  const closeDrawer = onCloseDrawer;
+  const drawerStatus = useDrawerStatus();
+  const [isSearching, setSearching] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [actionButtonHeight, setActionButtonHeight] = useState<number>();
+
+  const closeSearch = useCallback(() => {
+    setSearching(false);
+    setSearchQuery('');
+  }, []);
+
+  const handleSearchPress = useCallback(() => setSearching(true), []);
+
+  const handleSearchBlur = useCallback(() => {
+    if (!searchQuery.trim()) {
+      closeSearch();
+    }
+  }, [searchQuery, closeSearch]);
+
+  useEffect(() => {
+    if (drawerStatus === 'closed') {
+      closeSearch();
+    }
+  }, [drawerStatus, closeSearch]);
+
+  const handleActionButtonLayout = useCallback((event: LayoutChangeEvent) => {
+    const { height } = event.nativeEvent.layout;
+    setActionButtonHeight(current => (current === height ? current : height));
+  }, []);
+
+  const closeDrawer = useCallback(() => {
+    closeSearch();
+    onCloseDrawer();
+  }, [closeSearch, onCloseDrawer]);
 
   const handleModelsPress = useCallback(() => {
     chat.current?.stopGeneration();
-    navigation.navigate('Models');
+    router.navigate(Routes.models);
     closeDrawer();
-  }, [navigation, chat, closeDrawer]);
+  }, [chat, closeDrawer]);
 
   const handleSettingsPress = useCallback(() => {
     chat.current?.stopGeneration();
-    navigation.navigate('Settings');
+    router.navigate(Routes.settings);
     closeDrawer();
-  }, [navigation, chat, closeDrawer]);
+  }, [chat, closeDrawer]);
 
   const showChat = useCallback(() => {
-    navigation.navigate('Chat');
+    router.navigate(Routes.chat);
     closeDrawer();
-  }, [navigation, closeDrawer]);
+  }, [closeDrawer]);
 
   const handleNewChatPress = useCallback(() => {
     setAppState({ conversationIdInUse: undefined });
@@ -77,41 +126,97 @@ export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
   const listBottomInset = showNewChat
     ? newChatBottom + newChatHeight + Spacings.lg
     : 0;
+  const hasRail = railInsetRight > 0;
+  const buttonSize = iconButtonSize();
+
+  const settingsButton = (
+    <IconButton
+      icon={{ iosIconName: 'gearshape', androidIconName: 'settings' }}
+      accessibilityRole="button"
+      accessibilityLabel={t('screens.drawerContent.settings')}
+      onPress={handleSettingsPress}
+    />
+  );
+  const closeButton = (
+    <IconButton
+      icon={{ iosIconName: 'xmark', androidIconName: 'close' }}
+      accessibilityRole="button"
+      onPress={closeDrawer}
+    />
+  );
 
   return (
-    <View style={styles.container}>
-      <View style={styles.headerContainer}>
-        <Text variant="h3" bold>
-          nobodywho
-        </Text>
-        <View style={styles.headerButtons}>
+    <View
+      style={[styles.container, hasRail && { paddingRight: railInsetRight }]}
+    >
+      {onHideSidebar ? (
+        <View style={styles.headerContainer}>
           <IconButton
-            icon={{ iosIconName: 'gearshape', androidIconName: 'settings' }}
+            icon={{
+              iosIconName: 'sidebar.left',
+              androidIconName: 'left_panel_close',
+            }}
             accessibilityRole="button"
-            accessibilityLabel={t('screens.drawerContent.settings')}
-            onPress={handleSettingsPress}
+            accessibilityLabel={t('navigation.hideSidebar')}
+            onPress={onHideSidebar}
           />
-          <IconButton
-            icon={{ iosIconName: 'xmark', androidIconName: 'close' }}
-            accessibilityRole="button"
-            onPress={closeDrawer}
-          />
+          <Text variant="h3" bold style={styles.centeredTitle}>
+            nobodywho
+          </Text>
+          {settingsButton}
         </View>
-      </View>
+      ) : (
+        <View style={styles.headerContainer}>
+          <Text variant="h3" bold>
+            nobodywho
+          </Text>
+          {hasRail ? (
+            <View style={{ height: buttonSize }} />
+          ) : (
+            <View style={styles.headerButtons}>
+              {settingsButton}
+              {closeButton}
+            </View>
+          )}
+        </View>
+      )}
 
       <View style={styles.actionsContainer}>
-        <ActionButton
-          icon={{
-            iosIconName: 'square.stack.3d.up',
-            androidIconName: 'layers',
-          }}
-          label={t('screens.drawerContent.models')}
-          onPress={handleModelsPress}
-        />
+        {isSearching ? (
+          <ConversationSearchField
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            onClose={closeSearch}
+            onBlur={handleSearchBlur}
+            height={actionButtonHeight}
+          />
+        ) : (
+          <>
+            <View onLayout={handleActionButtonLayout}>
+              <ActionButton
+                icon={{
+                  iosIconName: 'magnifyingglass',
+                  androidIconName: 'search',
+                }}
+                label={t('screens.drawerContent.search')}
+                onPress={handleSearchPress}
+              />
+            </View>
+            <ActionButton
+              icon={{
+                iosIconName: 'square.stack.3d.up',
+                androidIconName: 'layers',
+              }}
+              label={t('screens.drawerContent.models')}
+              onPress={handleModelsPress}
+            />
+          </>
+        )}
       </View>
 
       <ConversationsList
         onSelect={showChat}
+        searchQuery={searchQuery}
         bottomInset={listBottomInset}
         showSelection={isChatFocused}
       />
@@ -124,14 +229,30 @@ export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
         style={styles.bottomGradient}
       />
 
+      {hasRail && (
+        <View
+          style={[
+            styles.railButtons,
+            {
+              top: RAIL_FIRST_BUTTON_CENTER - buttonSize / 2,
+              gap: RAIL_BUTTON_PITCH - buttonSize,
+            },
+          ]}
+        >
+          {closeButton}
+          {settingsButton}
+        </View>
+      )}
+
       {showNewChat && (
-        <Button
+        <NewChatButton
           title={t('screens.drawerContent.newChat')}
-          variant="secondary"
-          icon={{ iosIconName: 'plus.bubble', androidIconName: 'add_comment' }}
           onPress={handleNewChatPress}
           onLayout={handleNewChatLayout}
-          style={[styles.floatingButton, { bottom: newChatBottom }]}
+          style={[
+            styles.floatingButton,
+            { bottom: newChatBottom, marginRight: railInsetRight },
+          ]}
         />
       )}
     </View>

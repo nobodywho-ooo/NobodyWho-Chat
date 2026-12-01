@@ -3,9 +3,12 @@
 exports[`renders correctly DrawerContentScreen 1`] = `
 <View
   style={
-    {
-      "flex": 1,
-    }
+    [
+      {
+        "flex": 1,
+      },
+      false,
+    ]
   }
 >
   <View
@@ -71,6 +74,76 @@ exports[`renders correctly DrawerContentScreen 1`] = `
     }
   >
     <View
+      onLayout={[Function]}
+    >
+      <View
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessibilityValue={
+          {
+            "max": undefined,
+            "min": undefined,
+            "now": undefined,
+            "text": undefined,
+          }
+        }
+        accessible={true}
+        collapsable={false}
+        focusable={true}
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
+        style={
+          [
+            {
+              "alignItems": "center",
+              "alignSelf": "flex-start",
+              "borderRadius": 12,
+              "flexDirection": "row",
+              "gap": 12,
+              "paddingHorizontal": 16,
+              "paddingVertical": 12,
+            },
+            [
+              {
+                "backgroundColor": "#ebebeb",
+              },
+              false,
+            ],
+          ]
+        }
+      >
+        <PlatformIcon
+          androidIconName="search"
+          color="#000000"
+          iosIconName="magnifyingglass"
+        />
+        <Text
+          style={
+            {
+              "fontWeight": "500",
+            }
+          }
+          variant="body1"
+        >
+          screens.drawerContent.search
+        </Text>
+      </View>
+    </View>
+    <View
       accessibilityState={
         {
           "busy": undefined,
@@ -111,10 +184,12 @@ exports[`renders correctly DrawerContentScreen 1`] = `
             "paddingHorizontal": 16,
             "paddingVertical": 12,
           },
-          {
-            "backgroundColor": "#ebebeb",
-          },
-          false,
+          [
+            {
+              "backgroundColor": "#ebebeb",
+            },
+            false,
+          ],
         ]
       }
     >
@@ -138,6 +213,7 @@ exports[`renders correctly DrawerContentScreen 1`] = `
   <ConversationsList
     bottomInset={0}
     onSelect={[Function]}
+    searchQuery=""
     showSelection={true}
   />
   <LinearGradient

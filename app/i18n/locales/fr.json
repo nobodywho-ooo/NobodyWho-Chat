@@ -20,8 +20,15 @@
     "close": "Fermer",
     "chatMenu": {
       "newChat": "Nouvelle discussion",
-      "deleteChat": "Supprimer la discussion"
-    }
+      "pinChat": "Épingler la discussion",
+      "unpinChat": "Désépingler la discussion",
+      "renameChat": "Renommer la discussion",
+      "deleteChat": "Supprimer la discussion",
+      "more": "Plus"
+    },
+    "openMenu": "Menu",
+    "showSidebar": "Afficher la barre latérale",
+    "hideSidebar": "Masquer la barre latérale"
   },
   "components": {
     "messageStarters": {
@@ -178,8 +185,8 @@
       "system": "Système",
       "showSources": "Afficher les sources",
       "closeSources": "Fermer les sources",
-      "sourcesTitle_one": "{{count}} source",
-      "sourcesTitle_other": "{{count}} sources",
+      "sourcesTitle_one": "Source",
+      "sourcesTitle_other": "Sources",
       "snippetOnly": "Résultat de recherche uniquement",
       "sourceBadge": "Source : {{name}}",
       "searchTime": "Recherche {{time}}",
@@ -221,7 +228,18 @@
     },
     "conversationsList": {
       "recent": "Récentes",
-      "noConversations": "Aucune discussion pour l’instant."
+      "noConversations": "Aucune discussion pour l’instant.",
+      "pin": "Épingler",
+      "unpin": "Désépingler",
+      "rename": "Renommer",
+      "delete": "Supprimer",
+      "pinned": "Épinglée",
+      "deleteTitle": "Supprimer la discussion ?",
+      "deleteMessage": "Cette discussion et ses messages seront supprimés. Cette action est irréversible.",
+      "renameTitle": "Renommer la discussion",
+      "renamePlaceholder": "Nom de la discussion",
+      "longPressHint": "Appui long pour plus d’options",
+      "noResults": "Aucune conversation ne correspond à « {{query}} »."
     },
     "modelCard": {
       "languageCount_one": "{{count}} langue",
@@ -280,7 +298,7 @@
       "skip": "Passer",
       "downloadingHeader": "Veuillez patienter",
       "downloadingTitle": "Téléchargement de vos modèles",
-      "downloadingSubtitle": "Cela peut prendre quelques minutes. Gardez l’app ouverte jusqu’à la fin.",
+      "downloadingSubtitle": "Cela peut prendre quelques minutes. Le téléchargement continue si vous quittez l’app.",
       "downloadProgress": "{{percent}} %",
       "downloadUnavailable": "Téléchargement impossible pour le moment, réessayez plus tard.",
       "voiceUnavailable": "Les modèles vocaux n’ont pas pu être téléchargés. Vous pourrez reprendre depuis la discussion vocale.",
@@ -296,8 +314,8 @@
       "interruptedTitle_one": "Téléchargement interrompu",
       "interruptedTitle_other": "Téléchargements interrompus",
       "downloadProgress": "{{percent}} %",
-      "downloadingHint_one": "Vous pourrez discuter dès qu’il sera terminé. Gardez l’app ouverte d’ici là.",
-      "downloadingHint_other": "Vous pourrez discuter dès que l’un d’eux sera terminé. Gardez l’app ouverte d’ici là.",
+      "downloadingHint_one": "Vous pourrez discuter dès qu’il sera terminé. Le téléchargement continue si vous quittez l’app.",
+      "downloadingHint_other": "Vous pourrez discuter dès que l’un d’eux sera terminé. Les téléchargements continuent si vous quittez l’app.",
       "interruptedHint_one": "Touchez Reprendre pour continuer là où il s’est arrêté.",
       "interruptedHint_other": "Touchez Reprendre pour continuer là où ils se sont arrêtés.",
       "resume": "Reprendre"
@@ -310,7 +328,10 @@
       "newChat": "Nouvelle discussion",
       "settings": "Réglages",
       "models": "Modèles",
-      "changeModel": "Changer de modèle"
+      "changeModel": "Changer de modèle",
+      "search": "Rechercher",
+      "searchPlaceholder": "Rechercher des conversations",
+      "closeSearch": "Fermer la recherche"
     },
     "voiceAssistant": {
       "title": "Assistant vocal",
@@ -330,7 +351,7 @@
       "setup": {
         "title": "Configurer la discussion vocale",
         "description": "Quatre modèles doivent être chargés en même temps.",
-        "downloadInProgress": "Téléchargement en cours. Gardez l’app ouverte d’ici là.",
+        "downloadInProgress": "Téléchargement en cours. Il continue si vous quittez l’app.",
         "downloadInterrupted": "Téléchargement interrompu",
         "chat": "Modèle de discussion",
         "stt": "Modèle de reconnaissance vocale",
@@ -359,16 +380,23 @@
       "language": "Langue",
       "languageSubtitle": "La langue de l’app",
       "about": "À propos",
+      "links": "Liens",
+      "linksSubtitle": "Site web, code source et X",
       "terms": "Conditions générales",
       "termsSubtitle": "Lisez nos conditions d’utilisation",
       "privacyPolicy": "Politique de confidentialité",
       "privacyPolicySubtitle": "Comment nous traitons vos données",
       "acknowledgements": "Remerciements",
       "acknowledgementsSubtitle": "Modèles, code et recherche web",
+      "feedback": "Retours",
+      "feedbackSubtitle": "Signalez un bug ou suggérez une amélioration",
+      "feedbackUnavailableTitle": "Aucune app d'e-mail",
+      "feedbackUnavailableMessage": "Écrivez-nous à {{email}}",
       "rateApp": "Noter l'app",
       "rateAppSubtitle": "Laisser un avis sur le store",
       "website": "Site web",
-      "github": "Github",
+      "nobodywhoGithub": "NobodyWho GitHub",
+      "appRepository": "Dépôt de l'app",
       "x": "X"
     },
     "language": {
@@ -475,5 +503,12 @@
       "resetConfirmMessage": "Cela efface définitivement votre historique de discussions et la liste des modèles téléchargés, puis redémarre l’app. Cette action est irréversible.",
       "resetConfirm": "Réinitialiser"
     }
+  },
+  "liveActivity": {
+    "models_one": "{{count}} modèle",
+    "models_other": "{{count}} modèles",
+    "downloading": "Téléchargement",
+    "downloaded": "Prêt à l’emploi",
+    "waiting": "Ouvrez NobodyWho pour continuer"
   }
 }

@@ -15,6 +15,7 @@ export type NWColors = {
   onSurfaceVariant: string;
   onSurfaceDisabled: string;
   surfaceContainer: string;
+  surfaceRaised: string;
   primary: string;
   secondary: string;
   tertiary: string;
@@ -52,6 +53,7 @@ export const lightColors: NWColors = {
   onSurfaceVariant: '#7c7c7c',
   onSurfaceDisabled: '#c1c1c1',
   surfaceContainer: '#ebebeb',
+  surfaceRaised: '#FFFFFF',
   primary: '#b44618',
   secondary: '#e27426',
   tertiary: '#f2a02e',
@@ -89,6 +91,7 @@ export const darkColors: NWColors = {
   onSurfaceVariant: '#d8d8d8',
   onSurfaceDisabled: '#8d8d8d',
   surfaceContainer: '#3c3c3c',
+  surfaceRaised: '#1c1c1e',
   primary: '#b44618',
   secondary: '#e27426',
   tertiary: '#f2a02e',

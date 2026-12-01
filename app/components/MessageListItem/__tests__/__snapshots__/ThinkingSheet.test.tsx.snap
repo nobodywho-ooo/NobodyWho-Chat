@@ -1,0 +1,179 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`matches the snapshot when open 1`] = `
+<ModalBottomSheet
+  detents={
+    [
+      0,
+      {
+        "insets": {
+          "bottom": 0,
+          "left": 0,
+          "right": 0,
+        },
+        "value": "60%",
+      },
+      {
+        "insets": {
+          "left": 0,
+          "right": 0,
+        },
+        "value": "100%",
+      },
+    ]
+  }
+  index={1}
+  lazy={true}
+  maxWidth={640}
+  onIndexChange={[Function]}
+  placement="center"
+  scrimAccessibilityLabel="components.messageListItem.closeThinking"
+  scrimColor="rgba(0, 0, 0, 0.4)"
+  surfaceStyle={
+    {
+      "borderCurve": "continuous",
+      "borderTopLeftRadius": 32,
+      "borderTopRightRadius": 32,
+    }
+  }
+  topInset={56}
+  windowOverlay={true}
+>
+  <View
+    style={
+      {
+        "flex": 1,
+      }
+    }
+    testID="thinking-sheet"
+  >
+    <View
+      style={
+        [
+          {
+            "alignSelf": "center",
+            "borderRadius": 2.5,
+            "height": 5,
+            "marginTop": 8,
+            "width": 36,
+          },
+          {
+            "backgroundColor": "#e1e1e1",
+          },
+        ]
+      }
+    />
+    <View
+      style={
+        {
+          "alignItems": "center",
+          "columnGap": 8,
+          "flexDirection": "row",
+          "paddingHorizontal": 16,
+          "paddingVertical": 12,
+        }
+      }
+    >
+      <PlatformIcon
+        androidIconName="psychology"
+        color="#000000"
+        iosIconName="brain"
+        size={24}
+      />
+      <Text
+        bold={true}
+        numberOfLines={1}
+        style={
+          {
+            "flexShrink": 1,
+          }
+        }
+        variant="h3"
+      >
+        components.messageListItem.thinkingTitle
+      </Text>
+    </View>
+    <View
+      style={
+        {
+          "flex": 1,
+        }
+      }
+    >
+      <RCTScrollView
+        collapsable={false}
+        contentContainerStyle={
+          [
+            {
+              "paddingHorizontal": 16,
+            },
+            {
+              "paddingBottom": 32,
+            },
+          ]
+        }
+        onScroll={[Function]}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={true}
+        style={
+          {
+            "flex": 1,
+          }
+        }
+      >
+        <View />
+      </RCTScrollView>
+      <View
+        collapsable={false}
+        pointerEvents="none"
+        style={
+          {
+            "height": 32,
+            "left": 0,
+            "opacity": 0,
+            "position": "absolute",
+            "right": 0,
+            "top": 0,
+          }
+        }
+      >
+        <LinearGradient
+          colors={
+            [
+              "#FFFFFF",
+              "#FFFFFF00",
+            ]
+          }
+          style={
+            {
+              "flex": 1,
+            }
+          }
+        />
+      </View>
+    </View>
+    <LinearGradient
+      colors={
+        [
+          "#FFFFFF00",
+          "#FFFFFF",
+        ]
+      }
+      pointerEvents="none"
+      style={
+        [
+          {
+            "bottom": 0,
+            "left": 0,
+            "position": "absolute",
+            "right": 0,
+          },
+          {
+            "height": 32,
+          },
+        ]
+      }
+    />
+  </View>
+</ModalBottomSheet>
+`;

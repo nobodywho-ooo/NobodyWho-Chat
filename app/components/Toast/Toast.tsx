@@ -40,40 +40,31 @@ export const Toast: React.FC<ToastProps> = ({
   const { colors } = useStyled();
   const theme = useTheme();
   const progress = useSharedValue(0);
+  const [glassEffect, setGlassEffect] = useState<'none' | 'regular'>('none');
+  const isGlassPending = isLiquidGlassSupported && glassEffect !== 'regular';
 
   useEffect(() => {
     if (!visible) {
       progress.value = 0;
-      return;
-    }
-    progress.value = withTiming(1, { duration: ENTER_DURATION });
-  }, [visible, progress]);
-
-  // UIKit glass renders nothing under an ancestor with opacity < 1, so on
-  // the glass path only the slide is animated on the wrapper; the glass
-  // materializes natively (effect 'none' -> 'regular') and the content fades
-  // inside it.
-  const slideStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: ENTER_OFFSET * (1 - progress.value) }],
-  }));
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
-
-  const [glassEffect, setGlassEffect] = useState<'none' | 'regular'>('none');
-
-  useEffect(() => {
-    if (!isLiquidGlassSupported) {
-      return;
-    }
-
-    if (!visible) {
       setGlassEffect('none');
       return;
     }
 
-    const frame = requestAnimationFrame(() => setGlassEffect('regular'));
+    if (isGlassPending) {
+      return;
+    }
 
-    return () => cancelAnimationFrame(frame);
-  }, [visible]);
+    progress.value = withTiming(1, { duration: ENTER_DURATION });
+  }, [visible, isGlassPending, progress]);
+
+  // UIKit glass renders nothing under an ancestor with opacity < 1, so on
+  // the glass path only the slide is animated on the wrapper; the glass
+  // materializes natively (effect 'none' -> 'regular', once laid out, over
+  // ENTER_DURATION) and the content fades inside it at the same pace.
+  const slideStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: ENTER_OFFSET * (1 - progress.value) }],
+  }));
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
 
   if (!visible) {
     return null;
@@ -102,6 +93,8 @@ export const Toast: React.FC<ToastProps> = ({
         >
           <LiquidGlassView
             effect={glassEffect}
+            animationDuration={ENTER_DURATION}
+            onLayout={() => setGlassEffect('regular')}
             colorScheme={theme}
             style={styles.glassToast}
           >

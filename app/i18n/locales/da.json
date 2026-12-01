@@ -20,8 +20,15 @@
     "close": "Luk",
     "chatMenu": {
       "newChat": "Ny chat",
-      "deleteChat": "Slet chat"
-    }
+      "pinChat": "Fastgør chat",
+      "unpinChat": "Frigør chat",
+      "renameChat": "Omdøb chat",
+      "deleteChat": "Slet chat",
+      "more": "Mere"
+    },
+    "openMenu": "Menu",
+    "showSidebar": "Vis sidepanel",
+    "hideSidebar": "Skjul sidepanel"
   },
   "components": {
     "messageStarters": {
@@ -178,8 +185,8 @@
       "system": "System",
       "showSources": "Vis kilder",
       "closeSources": "Luk kilder",
-      "sourcesTitle_one": "{{count}} kilde",
-      "sourcesTitle_other": "{{count}} kilder",
+      "sourcesTitle_one": "Kilde",
+      "sourcesTitle_other": "Kilder",
       "snippetOnly": "Kun søgeresultat",
       "sourceBadge": "Kilde: {{name}}",
       "searchTime": "Søgning {{time}}",
@@ -221,7 +228,18 @@
     },
     "conversationsList": {
       "recent": "Seneste",
-      "noConversations": "Ingen samtaler endnu."
+      "noConversations": "Ingen samtaler endnu.",
+      "pin": "Fastgør",
+      "unpin": "Frigør",
+      "rename": "Omdøb",
+      "delete": "Slet",
+      "pinned": "Fastgjort",
+      "deleteTitle": "Slet samtale?",
+      "deleteMessage": "Denne samtale og dens beskeder bliver slettet. Det kan ikke fortrydes.",
+      "renameTitle": "Omdøb samtale",
+      "renamePlaceholder": "Samtalens navn",
+      "longPressHint": "Langt tryk for flere muligheder",
+      "noResults": "Ingen samtaler matcher “{{query}}”."
     },
     "modelCard": {
       "languageCount_one": "{{count}} sprog",
@@ -280,7 +298,7 @@
       "skip": "Spring over",
       "downloadingHeader": "Vent venligst",
       "downloadingTitle": "Downloader dine modeller",
-      "downloadingSubtitle": "Det kan tage et par minutter. Hold appen åben, indtil downloadet er færdigt.",
+      "downloadingSubtitle": "Det kan tage et par minutter. Downloadet fortsætter, selvom du forlader appen.",
       "downloadProgress": "{{percent}}%",
       "downloadUnavailable": "Kunne ikke downloade lige nu. Prøv igen senere.",
       "voiceUnavailable": "Stemmemodellerne kunne ikke downloades. Du kan genoptage dem senere fra stemmechatten.",
@@ -296,8 +314,8 @@
       "interruptedTitle_one": "Download afbrudt",
       "interruptedTitle_other": "Downloads afbrudt",
       "downloadProgress": "{{percent}}%",
-      "downloadingHint_one": "Du kan begynde at chatte, så snart den er færdig. Hold appen åben indtil da.",
-      "downloadingHint_other": "Du kan begynde at chatte, så snart en af dem er færdig. Hold appen åben indtil da.",
+      "downloadingHint_one": "Du kan begynde at chatte, så snart den er færdig. Downloadet fortsætter, selvom du forlader appen.",
+      "downloadingHint_other": "Du kan begynde at chatte, så snart en af dem er færdig. Downloadene fortsætter, selvom du forlader appen.",
       "interruptedHint_one": "Tryk på Genoptag for at fortsætte, hvor den slap.",
       "interruptedHint_other": "Tryk på Genoptag for at fortsætte, hvor de slap.",
       "resume": "Genoptag"
@@ -310,7 +328,10 @@
       "newChat": "Ny chat",
       "settings": "Indstillinger",
       "models": "Modeller",
-      "changeModel": "Skift model"
+      "changeModel": "Skift model",
+      "search": "Søg",
+      "searchPlaceholder": "Søg i samtaler",
+      "closeSearch": "Luk søgning"
     },
     "voiceAssistant": {
       "title": "Stemmeassistent",
@@ -330,7 +351,7 @@
       "setup": {
         "title": "Konfigurer stemmechat",
         "description": "Der skal indlæses fire modeller på én gang.",
-        "downloadInProgress": "Download i gang. Hold appen åben indtil da.",
+        "downloadInProgress": "Download i gang. Det fortsætter, selvom du forlader appen.",
         "downloadInterrupted": "Download afbrudt",
         "chat": "Chatmodel",
         "stt": "Tale-til-tekst-model",
@@ -359,16 +380,23 @@
       "language": "Sprog",
       "languageSubtitle": "Appens sprog",
       "about": "Om",
+      "links": "Links",
+      "linksSubtitle": "Hjemmeside, kildekode og X",
       "terms": "Vilkår og betingelser",
       "termsSubtitle": "Læs vores brugervilkår",
       "privacyPolicy": "Privatlivspolitik",
       "privacyPolicySubtitle": "Sådan håndterer vi dine data",
       "acknowledgements": "Anerkendelser",
       "acknowledgementsSubtitle": "Modeller, kode og websøgning",
+      "feedback": "Feedback",
+      "feedbackSubtitle": "Rapportér en fejl eller foreslå en forbedring",
+      "feedbackUnavailableTitle": "Ingen e-mail-app",
+      "feedbackUnavailableMessage": "Skriv til os på {{email}}",
       "rateApp": "Bedøm appen",
       "rateAppSubtitle": "Skriv en anmeldelse i butikken",
       "website": "Hjemmeside",
-      "github": "Github",
+      "nobodywhoGithub": "NobodyWho GitHub",
+      "appRepository": "Appens kildekode",
       "x": "X"
     },
     "language": {
@@ -475,5 +503,12 @@
       "resetConfirmMessage": "Dette sletter permanent din chathistorik og listen over downloadede modeller og genstarter derefter appen. Dette kan ikke fortrydes.",
       "resetConfirm": "Nulstil"
     }
+  },
+  "liveActivity": {
+    "models_one": "{{count}} model",
+    "models_other": "{{count}} modeller",
+    "downloading": "Downloader",
+    "downloaded": "Klar til brug",
+    "waiting": "Åbn NobodyWho for at fortsætte"
   }
 }

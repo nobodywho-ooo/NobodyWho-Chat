@@ -679,8 +679,23 @@ export const mockUseSafeAreaInsets = jest.fn(() => ({
 jest.mock('react-native-safe-area-context', () => {
   return {
     useSafeAreaInsets: () => mockUseSafeAreaInsets(),
+    SafeAreaView: 'SafeAreaView',
   };
 });
+
+export const mockGetHinge = jest.fn(() => null);
+
+jest.mock('expo-hinge', () => ({
+  getHinge: () => mockGetHinge(),
+  addHingeListener: () => ({ remove: () => {} }),
+}));
+
+export const mockUseVerticalBarEdgeIOS = jest.fn(() => null);
+
+jest.mock('expo-status-bar', () => ({
+  StatusBar: 'StatusBar',
+  useVerticalBarEdgeIOS: () => mockUseVerticalBarEdgeIOS(),
+}));
 
 jest.mock('react-native-localize', () => ({
   getLocales: () => [
@@ -725,73 +740,84 @@ jest.mock('@op-engineering/op-sqlite', () => {
   };
 });
 
-jest.mock('@react-navigation/native', () => {
-  return {
-    useNavigation: () => ({ goBack: jest.fn() }),
-    useRoute: () => jest.fn(),
-    getFocusedRouteNameFromRoute: jest.fn(),
-    SFSymbol: 'SFSymbol',
-    MaterialSymbol: 'MaterialSymbol',
-  };
-});
-
-jest.mock('@react-navigation/native-stack', () => {
-  return {
-    createNativeStackNavigator: () => jest.fn,
-  };
-});
-
-jest.mock('@react-navigation/core', () => {
-  return {
-    useRoute: () => jest.fn(),
-  };
-});
-
-jest.mock('@react-navigation/elements', () => ({
-  useHeaderHeight: () => 0,
-}));
-
-jest.mock('@react-navigation/drawer', () => {
-  const mockReact = require('react');
-  return {
-    useDrawerStatus: () => 'open',
-    useDrawerProgress: () => ({ value: 1 }),
-    createDrawerNavigator: () => ({
-      Navigator: ({ children }) =>
-        mockReact.createElement(mockReact.Fragment, null, children),
-      Screen: ({ options }) => {
-        const resolved =
-          typeof options === 'function'
-            ? options({ route: { key: 'Chat', name: 'Chat' } })
-            : options;
-        return mockReact.createElement(
-          mockReact.Fragment,
-          null,
-          resolved.headerTitle
-            ? resolved.headerTitle({ children: resolved.title })
-            : null,
-          resolved.headerRight ? resolved.headerRight() : null,
-        );
-      },
-    }),
-  };
-});
-
 export const mockNavigate = jest.fn();
 export const mockGoBack = jest.fn();
 export const mockSetOptions = jest.fn();
-export const mockUseRoute = jest.fn(() => ({}));
+export const mockUseLocalSearchParams = jest.fn(() => ({}));
+export const mockRouter = {
+  navigate: jest.fn(),
+  push: jest.fn(),
+  replace: jest.fn(),
+  back: jest.fn(),
+  canGoBack: jest.fn(() => true),
+};
 
-jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({
-    navigate: mockNavigate,
-    goBack: mockGoBack,
-    setOptions: mockSetOptions,
-  }),
-  getFocusedRouteNameFromRoute: jest.fn(() => 'ChatScreen'),
-  useIsFocused: () => true,
-  useRoute: () => mockUseRoute(),
-  usePreventRemove: jest.fn(),
-  SFSymbol: 'SFSymbol',
-  MaterialSymbol: 'MaterialSymbol',
+// Stack.Toolbar parts render as host elements (StackToolbar,
+// StackToolbarButton, …) carrying their props, so tests can find a header item
+// and press it. A string child (the item's label) moves to a `label` prop.
+jest.mock('expo-router', () => {
+  const mockReact = require('react');
+  const host = name => {
+    const Component = ({ children, ...props }) =>
+      typeof children === 'string'
+        ? mockReact.createElement(name, { ...props, label: children })
+        : mockReact.createElement(name, props, children);
+    Component.displayName = name;
+    return Component;
+  };
+  const Toolbar = Object.assign(host('StackToolbar'), {
+    Button: host('StackToolbarButton'),
+    Menu: host('StackToolbarMenu'),
+    MenuAction: host('StackToolbarMenuAction'),
+    View: host('StackToolbarView'),
+    Label: host('StackToolbarLabel'),
+    Icon: host('StackToolbarIcon'),
+    Spacer: host('StackToolbarSpacer'),
+  });
+  return {
+    Stack: Object.assign(host('Stack'), {
+      Screen: host('StackScreen'),
+      Toolbar,
+    }),
+    router: mockRouter,
+    useRouter: () => mockRouter,
+    useNavigation: () => ({
+      navigate: mockNavigate,
+      goBack: mockGoBack,
+      setOptions: mockSetOptions,
+    }),
+    useLocalSearchParams: () => mockUseLocalSearchParams(),
+    useIsFocused: () => true,
+    usePathname: () => '/',
+    usePreventRemove: jest.fn(),
+  };
+});
+
+jest.mock('expo-router/react-navigation', () => ({
+  useHeaderHeight: () => 0,
 }));
+
+jest.mock('expo-router/drawer', () => ({
+  useDrawerStatus: () => 'open',
+  useDrawerProgress: () => ({ value: 1 }),
+}));
+
+jest.mock('expo-symbols', () => ({ SymbolView: 'SymbolView' }));
+
+// The native sheet as a host element, mounted only while open (its `lazy`
+// behaviour). Tests close it through its props: onIndexChange(0) is a drag
+// down or a scrim tap.
+jest.mock('@swmansion/react-native-bottom-sheet', () => {
+  const mockReact = require('react');
+  const sheet =
+    name =>
+    ({ index, children, surface: _surface, ...props }) =>
+      index > 0
+        ? mockReact.createElement(name, { index, ...props }, children)
+        : null;
+  return {
+    ModalBottomSheet: sheet('ModalBottomSheet'),
+    BottomSheet: sheet('BottomSheet'),
+    BottomSheetProvider: ({ children }) => children,
+  };
+});

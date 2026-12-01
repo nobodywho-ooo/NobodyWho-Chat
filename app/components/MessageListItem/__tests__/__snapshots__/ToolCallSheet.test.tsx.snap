@@ -1,0 +1,199 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`matches the snapshot when visible 1`] = `
+<ModalBottomSheet
+  detents={
+    [
+      0,
+      {
+        "insets": {
+          "bottom": 16,
+          "left": 16,
+          "right": 16,
+        },
+        "value": "content",
+      },
+    ]
+  }
+  index={1}
+  lazy={true}
+  maxWidth={512}
+  onIndexChange={[Function]}
+  placement="center"
+  scrimAccessibilityLabel="components.messageListItem.closeToolCalls"
+  scrimColor="rgba(0, 0, 0, 0.4)"
+  surfaceStyle={
+    {
+      "borderCurve": "continuous",
+      "borderRadius": 32,
+    }
+  }
+  topInset={56}
+  windowOverlay={true}
+>
+  <View
+    style={false}
+    testID="tool-call-sheet"
+  >
+    <View
+      style={
+        {
+          "paddingBottom": 20,
+          "paddingHorizontal": 20,
+          "paddingTop": 20,
+        }
+      }
+    >
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "gap": 12,
+            "marginBottom": 16,
+          }
+        }
+      >
+        <Text
+          bold={true}
+          style={
+            {
+              "flex": 1,
+            }
+          }
+          variant="h3"
+        >
+          get_weather
+        </Text>
+        <View
+          accessibilityLabel="components.messageListItem.closeToolCalls"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          collapsable={false}
+          focusable={true}
+          hitSlop={12}
+          onBlur={[Function]}
+          onClick={[Function]}
+          onFocus={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
+          style={false}
+          testID="tool-call-sheet-close"
+        >
+          <PlatformIcon
+            androidIconName="close"
+            color="#000000"
+            iosIconName="xmark"
+            size={22}
+          />
+        </View>
+      </View>
+      <RCTScrollView
+        contentContainerStyle={
+          {
+            "rowGap": 4,
+          }
+        }
+        showsVerticalScrollIndicator={true}
+        style={
+          {
+            "maxHeight": 800.4,
+          }
+        }
+      >
+        <View>
+          <Text
+            style={
+              [
+                {
+                  "letterSpacing": 0.5,
+                  "marginTop": 12,
+                  "textTransform": "uppercase",
+                },
+                {
+                  "color": "#7c7c7c",
+                },
+              ]
+            }
+            variant="caption"
+          >
+            components.messageListItem.toolArguments
+          </Text>
+          <Text
+            style={
+              [
+                {
+                  "fontFamily": "Courier",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                },
+                {
+                  "color": "#000000",
+                },
+              ]
+            }
+          >
+            {
+  "city": "Paris"
+}
+          </Text>
+          <Text
+            style={
+              [
+                {
+                  "letterSpacing": 0.5,
+                  "marginTop": 12,
+                  "textTransform": "uppercase",
+                },
+                {
+                  "color": "#7c7c7c",
+                },
+              ]
+            }
+            variant="caption"
+          >
+            components.messageListItem.toolResult
+          </Text>
+          <Text
+            style={
+              [
+                {
+                  "fontFamily": "Courier",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                },
+                {
+                  "color": "#000000",
+                },
+              ]
+            }
+          >
+            {"temperatureCelsius":12}
+          </Text>
+        </View>
+      </RCTScrollView>
+    </View>
+  </View>
+</ModalBottomSheet>
+`;

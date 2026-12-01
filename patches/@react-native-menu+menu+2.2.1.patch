@@ -1,11 +1,13 @@
 diff --git a/node_modules/@react-native-menu/menu/ios/Shared/MenuViewImplementation.swift b/node_modules/@react-native-menu/menu/ios/Shared/MenuViewImplementation.swift
 --- a/node_modules/@react-native-menu/menu/ios/Shared/MenuViewImplementation.swift
 +++ b/node_modules/@react-native-menu/menu/ios/Shared/MenuViewImplementation.swift
-@@ -68,7 +68,15 @@
+@@ -68,7 +68,17 @@ public class MenuViewImplementation: UIButton {
      }
      
      public override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, willEndFor configuration: UIContextMenuConfiguration, animator: UIContextMenuInteractionAnimating?) {
 -        sendMenuClose()
++        // Lets JS restyle the view before UIKit morphs the menu back into it.
++        sendMenuWillClose()
 +        // Report the close once the dismiss animation has finished, so JS can
 +        // safely unmount this view without breaking UIKit's morph back into it.
 +        if let animator = animator {
@@ -18,3 +20,160 @@ diff --git a/node_modules/@react-native-menu/menu/ios/Shared/MenuViewImplementat
      }
  
      func setup () {
+@@ -121,6 +131,10 @@ public class MenuViewImplementation: UIButton {
+         // NO-OP (should be overriden by parent)
+     }
+ 
++    @objc func sendMenuWillClose() {
++        // NO-OP (should be overriden by parent)
++    }
++
+     @objc func sendMenuOpen() {
+         // NO-OP (should be overriden by parent)
+     }
+diff --git a/node_modules/@react-native-menu/menu/ios/NewArch/FabricMenuViewImplementation.swift b/node_modules/@react-native-menu/menu/ios/NewArch/FabricMenuViewImplementation.swift
+--- a/node_modules/@react-native-menu/menu/ios/NewArch/FabricMenuViewImplementation.swift
++++ b/node_modules/@react-native-menu/menu/ios/NewArch/FabricMenuViewImplementation.swift
+@@ -11,6 +11,7 @@ import UIKit
+ public class FabricMenuViewImplementation: MenuViewImplementation, FabricViewImplementationProtocol {
+     public var onPressAction: ((String) -> Void)?
+     public var onCloseMenu: (() -> Void)?
++    public var onWillCloseMenu: (() -> Void)?
+     public var onOpenMenu: (() -> Void)?
+ 
+     @objc override func sendButtonAction(_ action: UIAction) {
+@@ -25,6 +26,12 @@ public class FabricMenuViewImplementation: MenuViewImplementation, FabricViewImp
+         }
+     }
+ 
++    @objc override func sendMenuWillClose() {
++        if let onWillCloseMenu = onWillCloseMenu {
++            onWillCloseMenu()
++        }
++    }
++
+     @objc override func sendMenuOpen() {
+         if let onOpenMenu = onOpenMenu {
+             onOpenMenu()
+diff --git a/node_modules/@react-native-menu/menu/ios/NewArch/FabricViewImplementationProtocol.swift b/node_modules/@react-native-menu/menu/ios/NewArch/FabricViewImplementationProtocol.swift
+--- a/node_modules/@react-native-menu/menu/ios/NewArch/FabricViewImplementationProtocol.swift
++++ b/node_modules/@react-native-menu/menu/ios/NewArch/FabricViewImplementationProtocol.swift
+@@ -7,5 +7,6 @@ import Foundation
+     @objc optional var hitSlop: UIEdgeInsets { get set }
+     var onPressAction: ((String) -> Void)? { get set }
+     var onCloseMenu: (() -> Void)? { get set }
++    @objc optional var onWillCloseMenu: (() -> Void)? { get set }
+     var onOpenMenu: (() -> Void)? { get set }
+ }
+diff --git a/node_modules/@react-native-menu/menu/ios/NewArch/MenuView.mm b/node_modules/@react-native-menu/menu/ios/NewArch/MenuView.mm
+--- a/node_modules/@react-native-menu/menu/ios/NewArch/MenuView.mm
++++ b/node_modules/@react-native-menu/menu/ios/NewArch/MenuView.mm
+@@ -53,6 +53,12 @@ - (instancetype)initWithFrame:(CGRect)frame
+         _view.onCloseMenu = ^{
+             [self onCloseMenu];
+         };
++
++        if ([_view respondsToSelector:@selector(setOnWillCloseMenu:)]) {
++            _view.onWillCloseMenu = ^{
++                [self onWillCloseMenu];
++            };
++        }
+         self.contentView = _view;
+     }
+ 
+@@ -88,6 +94,14 @@ - (void)onCloseMenu {
+     }
+ }
+ 
++- (void)onWillCloseMenu {
++    // If screen is already unmounted then there will be no event emitter
++    const auto eventEmitter = [self getEventEmitter];
++    if (eventEmitter != nullptr) {
++        eventEmitter->onWillCloseMenu({});
++    }
++}
++
+ - (void)onOpenMenu {
+     // If screen is already unmounted then there will be no event emitter
+     const auto eventEmitter = [self getEventEmitter];
+diff --git a/node_modules/@react-native-menu/menu/src/NativeModuleSpecs/UIMenuNativeComponent.ts b/node_modules/@react-native-menu/menu/src/NativeModuleSpecs/UIMenuNativeComponent.ts
+--- a/node_modules/@react-native-menu/menu/src/NativeModuleSpecs/UIMenuNativeComponent.ts
++++ b/node_modules/@react-native-menu/menu/src/NativeModuleSpecs/UIMenuNativeComponent.ts
+@@ -57,6 +57,7 @@ type MenuAction = {
+ export interface NativeProps extends ViewProps {
+ 	onPressAction?: DirectEventHandler<{ event: string }>;
+ 	onCloseMenu?: DirectEventHandler<{ event: string }>;
++	onWillCloseMenu?: DirectEventHandler<{ event: string }>;
+ 	onOpenMenu?: DirectEventHandler<{ event: string }>;
+ 	actions: Array<MenuAction>;
+ 	actionsHash: string; // just a workaround to make sure we don't have to manually compare MenuActions manually in C++ (since it's a struct and that's a pain)
+diff --git a/node_modules/@react-native-menu/menu/src/types.ts b/node_modules/@react-native-menu/menu/src/types.ts
+--- a/node_modules/@react-native-menu/menu/src/types.ts
++++ b/node_modules/@react-native-menu/menu/src/types.ts
+@@ -119,6 +119,11 @@ type MenuComponentPropsBase = {
+ 	 * Callback function that will be called when the menu closes.
+ 	 */
+ 	onCloseMenu?: () => void;
++	/**
++	 * iOS only: called when the menu starts closing, before its dismiss
++	 * animation. onCloseMenu follows once that animation has finished.
++	 */
++	onWillCloseMenu?: () => void;
+ 	/**
+ 	 * Callback function that will be called when the menu opens.
+ 	 */
+@@ -188,6 +193,7 @@ export type NativeMenuComponentProps = {
+ 	style?: StyleProp<ViewStyle>;
+ 	onPressAction?: ({ nativeEvent }: NativeActionEvent) => void;
+ 	onCloseMenu?: () => void;
++	onWillCloseMenu?: () => void;
+ 	onOpenMenu?: () => void;
+ 	actions: ProcessedMenuAction[];
+ 	actionsHash: string;
+diff --git a/node_modules/@react-native-menu/menu/lib/typescript/src/index.d.ts b/node_modules/@react-native-menu/menu/lib/typescript/src/index.d.ts
+--- a/node_modules/@react-native-menu/menu/lib/typescript/src/index.d.ts
++++ b/node_modules/@react-native-menu/menu/lib/typescript/src/index.d.ts
+@@ -3,6 +3,7 @@ declare const MenuView: import("react").ForwardRefExoticComponent<{
+     style?: import("react-native").StyleProp<import("react-native").ViewStyle>;
+     onPressAction?: ({ nativeEvent }: NativeActionEvent) => void;
+     onCloseMenu?: () => void;
++    onWillCloseMenu?: () => void;
+     onOpenMenu?: () => void;
+     actions: MenuAction[];
+     title?: string;
+diff --git a/node_modules/@react-native-menu/menu/lib/typescript/src/types.d.ts b/node_modules/@react-native-menu/menu/lib/typescript/src/types.d.ts
+--- a/node_modules/@react-native-menu/menu/lib/typescript/src/types.d.ts
++++ b/node_modules/@react-native-menu/menu/lib/typescript/src/types.d.ts
+@@ -109,6 +109,11 @@ type MenuComponentPropsBase = {
+      * Callback function that will be called when the menu closes.
+      */
+     onCloseMenu?: () => void;
++    /**
++     * iOS only: called when the menu starts closing, before its dismiss
++     * animation. onCloseMenu follows once that animation has finished.
++     */
++    onWillCloseMenu?: () => void;
+     /**
+      * Callback function that will be called when the menu opens.
+      */
+@@ -169,6 +174,7 @@ export type NativeMenuComponentProps = {
+     style?: StyleProp<ViewStyle>;
+     onPressAction?: ({ nativeEvent }: NativeActionEvent) => void;
+     onCloseMenu?: () => void;
++    onWillCloseMenu?: () => void;
+     onOpenMenu?: () => void;
+     actions: ProcessedMenuAction[];
+     actionsHash: string;
+diff --git a/node_modules/@react-native-menu/menu/lib/typescript/src/NativeModuleSpecs/UIMenuNativeComponent.d.ts b/node_modules/@react-native-menu/menu/lib/typescript/src/NativeModuleSpecs/UIMenuNativeComponent.d.ts
+--- a/node_modules/@react-native-menu/menu/lib/typescript/src/NativeModuleSpecs/UIMenuNativeComponent.d.ts
++++ b/node_modules/@react-native-menu/menu/lib/typescript/src/NativeModuleSpecs/UIMenuNativeComponent.d.ts
+@@ -39,6 +39,9 @@ export interface NativeProps extends ViewProps {
+     onCloseMenu?: DirectEventHandler<{
+         event: string;
+     }>;
++    onWillCloseMenu?: DirectEventHandler<{
++        event: string;
++    }>;
+     onOpenMenu?: DirectEventHandler<{
+         event: string;
+     }>;

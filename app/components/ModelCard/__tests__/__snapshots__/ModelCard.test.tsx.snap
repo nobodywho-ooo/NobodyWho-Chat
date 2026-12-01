@@ -53,8 +53,19 @@ exports[`renders correctly ModelCard 1`] = `
           "padding": 12,
         },
         {
-          "borderColor": "#e1e1e1",
+          "borderColor": "transparent",
+          "borderRadius": 16,
+          "borderWidth": 1.5,
+          "marginBottom": 12,
+          "padding": 11.5,
         },
+        {
+          "backgroundColor": "#FFFFFF",
+        },
+        {
+          "boxShadow": "0px 4px 16px rgba(0, 0, 0, 0.08)",
+        },
+        undefined,
       ]
     }
   >
@@ -419,8 +430,19 @@ exports[`renders correctly ModelCard when model is downloaded 1`] = `
           "padding": 12,
         },
         {
-          "borderColor": "#e1e1e1",
+          "borderColor": "transparent",
+          "borderRadius": 16,
+          "borderWidth": 1.5,
+          "marginBottom": 12,
+          "padding": 11.5,
         },
+        {
+          "backgroundColor": "#FFFFFF",
+        },
+        {
+          "boxShadow": "0px 4px 16px rgba(0, 0, 0, 0.08)",
+        },
+        undefined,
       ]
     }
   >
@@ -779,8 +801,19 @@ exports[`renders correctly ModelCard when model is downloading 1`] = `
           "padding": 12,
         },
         {
-          "borderColor": "#e1e1e1",
+          "borderColor": "transparent",
+          "borderRadius": 16,
+          "borderWidth": 1.5,
+          "marginBottom": 12,
+          "padding": 11.5,
         },
+        {
+          "backgroundColor": "#FFFFFF",
+        },
+        {
+          "boxShadow": "0px 4px 16px rgba(0, 0, 0, 0.08)",
+        },
+        undefined,
       ]
     }
   >
@@ -959,7 +992,20 @@ exports[`renders correctly ModelCard when model is selected 1`] = `
           "padding": 12,
         },
         {
-          "borderColor": "#7c7c7c",
+          "borderColor": "transparent",
+          "borderRadius": 16,
+          "borderWidth": 1.5,
+          "marginBottom": 12,
+          "padding": 11.5,
+        },
+        {
+          "backgroundColor": "#FFFFFF",
+        },
+        {
+          "boxShadow": "0px 4px 16px rgba(0, 0, 0, 0.08)",
+        },
+        {
+          "borderColor": "#000000",
         },
       ]
     }

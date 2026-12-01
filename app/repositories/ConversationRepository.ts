@@ -1,19 +1,24 @@
 import { getDatabase } from 'database';
 import { Conversation } from 'types';
 
+// Pinned conversations first, in the order they were pinned, then the rest by date
+export const CONVERSATIONS_ORDER_BY =
+  'ORDER BY pin_order IS NULL, pin_order ASC, last_used DESC, id DESC';
+
 export function rowToConversation(row: Record<string, any>): Conversation {
   return {
     id: row.id as number,
     title: row.title as string,
     lastUsed: row.last_used as string,
     modelId: row.model_id as number,
+    isPinned: row.pin_order != null,
   };
 }
 
 export async function getAllConversations(): Promise<Conversation[]> {
   const db = getDatabase();
   const result = await db.execute(
-    'SELECT * FROM conversations ORDER BY last_used DESC, id DESC',
+    `SELECT * FROM conversations ${CONVERSATIONS_ORDER_BY}`,
   );
   return result.rows.map(rowToConversation);
 }
@@ -43,10 +48,11 @@ export async function getConversationById(
 // the insert for the same reason as insertMessage: no check-then-write window,
 // and a deleted model makes this a no-op rather than a foreign key error.
 export async function insertConversation(
-  conversation: Omit<Conversation, 'id' | 'lastUsed'>,
+  conversation: Omit<Conversation, 'id' | 'lastUsed' | 'isPinned'>,
 ): Promise<number | undefined> {
   const db = getDatabase();
   let insertId: number | undefined;
+
   await db.transaction(async tx => {
     const result = await tx.execute(
       `INSERT INTO conversations (title, model_id)
@@ -54,6 +60,7 @@ export async function insertConversation(
       WHERE EXISTS (SELECT 1 FROM models WHERE id = ?)`,
       [conversation.title, conversation.modelId, conversation.modelId],
     );
+
     // See insertMessage: insertId stays stale on a no-op, rowsAffected does not.
     if ((result.rowsAffected ?? 0) > 0) {
       insertId = result.insertId!;
@@ -76,6 +83,44 @@ export async function updateConversation(
         conversation.id,
       ],
     );
+  });
+}
+
+// Writes go through a transaction: its commit is what wakes the reactive
+// queries (useConversations), a bare execute does not.
+export async function renameConversation(
+  id: number,
+  title: string,
+): Promise<void> {
+  const db = getDatabase();
+  await db.transaction(async tx => {
+    await tx.execute('UPDATE conversations SET title = ? WHERE id = ?', [
+      title,
+      id,
+    ]);
+  });
+}
+
+// Ranks the conversation after every one already pinned. A no-op on one that
+// is pinned already, so it keeps its place.
+export async function pinConversation(id: number): Promise<void> {
+  const db = getDatabase();
+  await db.transaction(async tx => {
+    await tx.execute(
+      `UPDATE conversations
+      SET pin_order = (SELECT COALESCE(MAX(pin_order), 0) + 1 FROM conversations)
+      WHERE id = ? AND pin_order IS NULL`,
+      [id],
+    );
+  });
+}
+
+export async function unpinConversation(id: number): Promise<void> {
+  const db = getDatabase();
+  await db.transaction(async tx => {
+    await tx.execute('UPDATE conversations SET pin_order = NULL WHERE id = ?', [
+      id,
+    ]);
   });
 }
 
