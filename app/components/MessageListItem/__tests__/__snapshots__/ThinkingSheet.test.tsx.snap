@@ -31,10 +31,11 @@ exports[`matches the snapshot when open 1`] = `
   surfaceStyle={
     {
       "borderCurve": "continuous",
-      "borderTopLeftRadius": 28,
-      "borderTopRightRadius": 28,
+      "borderTopLeftRadius": 32,
+      "borderTopRightRadius": 32,
     }
   }
+  topInset={56}
   windowOverlay={true}
 >
   <View

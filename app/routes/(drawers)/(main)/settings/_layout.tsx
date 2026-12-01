@@ -1,16 +1,23 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Stack } from 'expo-router';
-import { useMenuHeaderOptions, usePushedScreenOptions } from 'navigation';
+import {
+  useMenuHeaderOptions,
+  useMenuToolbar,
+  usePushedScreenOptions,
+} from 'navigation';
 
 export default function SettingsLayout() {
   const { t } = useTranslation();
   const menuOptions = useMenuHeaderOptions(t('navigation.settings'));
+  const menuToolbar = useMenuToolbar();
   const pushedOptions = usePushedScreenOptions();
 
   return (
     <Stack screenOptions={pushedOptions}>
-      <Stack.Screen name="index" options={menuOptions} />
+      <Stack.Screen name="index" options={menuOptions}>
+        {menuToolbar}
+      </Stack.Screen>
       <Stack.Screen
         name="customize-assistant"
         options={{ title: t('navigation.customizeAssistant') }}

@@ -2,11 +2,6 @@ import { StyleSheet } from 'react-native';
 import { Spacings } from 'style';
 
 export const styles = StyleSheet.create({
-  sheetContainer: {
-    paddingTop: Spacings.xl,
-    paddingBottom: Spacings.xl,
-    paddingHorizontal: Spacings.xl,
-  },
   option: {
     flexDirection: 'row',
     alignItems: 'center',

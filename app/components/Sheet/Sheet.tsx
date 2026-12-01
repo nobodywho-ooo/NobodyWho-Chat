@@ -6,44 +6,29 @@ import {
   ModalBottomSheet,
   type ModalDetent,
 } from '@swmansion/react-native-bottom-sheet';
+import { isIOS } from 'helpers';
 import { useStyled } from 'hooks';
 import { Spacings } from 'style';
 
-import { IconButton } from '../IconButton/IconButton';
-import { iconButtonSize } from '../IconButton/IconButton.styles';
-
 import styles from './Sheet.styles';
 
-// floating: a card inset from the screen edges, rounded on every corner, with
-// a close button in its top-right corner. standard: attached to the bottom
-// edge with a grab bar, and expandable to the full height.
 export type SheetVariant = 'floating' | 'standard';
-
-// 'content' fits the sheet to its children; a percentage of the screen gives
-// scrolling content (a flex: 1 ScrollView) a height to fill, and fades it out
-// at the sheet's bottom edge instead of cutting it. Pad the scroll content's
-// bottom by useSheetBottomClearance() so its end can scroll clear of the fade.
 export type SheetHeight = 'content' | `${number}%`;
 
 interface SheetProps {
   visible: boolean;
   onClose: () => void;
-  // Read out for the close button and the scrim behind the sheet.
   closeLabel: string;
   variant?: SheetVariant;
   height?: SheetHeight;
-  // Floating sheets get a glass close button in the top-right corner; turn it
-  // off for a sheet that draws its own close control in its header.
-  showCloseButton?: boolean;
   children: ReactNode;
   testID?: string;
 }
 
-const FLOATING_MARGIN = Spacings.md;
-// Wide windows (iPad, iPhone Duo open) get a centred column, not a sheet
-// spanning the whole width.
+const FLOATING_MARGIN = Spacings.lg;
 const FLOATING_MAX_WIDTH = 480;
 const STANDARD_MAX_WIDTH = 640;
+const MIN_TOP_INSET = 56;
 const SCRIM_COLOR = 'rgba(0, 0, 0, 0.4)';
 const BOTTOM_FADE_HEIGHT = Spacings.xxl;
 const CLOSED = 0;
@@ -55,7 +40,6 @@ export const Sheet: React.FC<SheetProps> = ({
   closeLabel,
   variant = 'floating',
   height = 'content',
-  showCloseButton = true,
   children,
   testID,
 }) => {
@@ -63,12 +47,13 @@ export const Sheet: React.FC<SheetProps> = ({
   const insets = useSafeAreaInsets();
   const isFloating = variant === 'floating';
 
-  // Side insets include the safe area: iPhone Duo's vertical bar sits on one
-  // edge in landscape.
   const margin = isFloating ? FLOATING_MARGIN : 0;
   const left = insets.left + margin;
   const right = insets.right + margin;
-  const bottom = isFloating ? Math.max(insets.bottom, FLOATING_MARGIN) : 0;
+  const floatingBottom = isIOS
+    ? FLOATING_MARGIN
+    : Math.max(insets.bottom, FLOATING_MARGIN);
+  const bottom = isFloating ? floatingBottom : 0;
   const maxWidth =
     (isFloating ? FLOATING_MAX_WIDTH : STANDARD_MAX_WIDTH) + left + right;
 
@@ -102,6 +87,7 @@ export const Sheet: React.FC<SheetProps> = ({
       detents={detents}
       onIndexChange={handleIndexChange}
       maxWidth={maxWidth}
+      topInset={Math.max(insets.top, MIN_TOP_INSET)}
       scrimColor={SCRIM_COLOR}
       scrimAccessibilityLabel={closeLabel}
       surface={
@@ -112,16 +98,6 @@ export const Sheet: React.FC<SheetProps> = ({
       }
     >
       <View style={height !== 'content' && styles.fill} testID={testID}>
-        {isFloating && showCloseButton && (
-          <IconButton
-            icon={{ iosIconName: 'xmark', androidIconName: 'close' }}
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={closeLabel}
-            style={styles.closeButton}
-            testID={testID && `${testID}-close`}
-          />
-        )}
         {!isFloating && (
           <View style={[styles.grabber, { backgroundColor: colors.border }]} />
         )}
@@ -141,14 +117,8 @@ export const Sheet: React.FC<SheetProps> = ({
   );
 };
 
-// Bottom padding for a sheet's scroll content: past the bottom fade and, on a
-// standard sheet that reaches the screen's bottom edge, the home indicator.
-export const useSheetBottomClearance = (variant: SheetVariant = 'floating') => {
+// Bottom padding for a standard sheet's scroll content
+export const useSheetBottomClearance = () => {
   const insets = useSafeAreaInsets();
-  return BOTTOM_FADE_HEIGHT + (variant === 'standard' ? insets.bottom : 0);
+  return BOTTOM_FADE_HEIGHT + insets.bottom;
 };
-
-// Room the floating close button takes at the sheet's top-right corner, for
-// content that shares its row (a title) to keep clear of.
-export const SHEET_CLOSE_BUTTON_CLEARANCE =
-  Spacings.md + iconButtonSize(false) + Spacings.sm;

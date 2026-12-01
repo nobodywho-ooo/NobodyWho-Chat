@@ -27,7 +27,7 @@ export const ThinkingSheet: React.FC<ThinkingSheetProps> = ({
   const { t } = useTranslation();
   const { colors } = useStyled();
   const { isDarkMode } = useThemeMode();
-  const bottomClearance = useSheetBottomClearance('standard');
+  const bottomClearance = useSheetBottomClearance();
 
   // The top fade under the title shows only once the text scrolls under it,
   // so at rest it never dims the reasoning's first line.

@@ -4,11 +4,6 @@ import { Spacings } from 'style';
 export const LOGO_SLOT_WIDTH = 28;
 
 export default StyleSheet.create({
-  container: {
-    paddingTop: Spacings.xl,
-    paddingBottom: Spacings.lg,
-    paddingHorizontal: Spacings.xl,
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

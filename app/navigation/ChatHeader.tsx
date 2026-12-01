@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { router, type NativeStackNavigationOptions } from 'expo-router';
+import { Stack, router, type NativeStackNavigationOptions } from 'expo-router';
 import {
   MenuView,
   type MenuAction,
@@ -384,10 +384,26 @@ const useMountedAfterFirstFrame = () => {
   return isMounted;
 };
 
-// The chat's native header: the menu button (useMenuHeaderOptions), the model
-// name and the More menu, a native bar item on iOS (into the vertical bar on
-// iPhone Duo).
+// The chat's native header: the menu button (useMenuHeaderOptions /
+// useMenuToolbar), the model name and the More menu (React view on Android,
+// useChatToolbar on iOS).
 export const useChatHeaderOptions = (): NativeStackNavigationOptions => {
+  const menuOptions = useMenuHeaderOptions();
+  const isTitleMounted = useMountedAfterFirstFrame();
+
+  return useMemo<NativeStackNavigationOptions>(
+    () => ({
+      ...menuOptions,
+      headerTitle: isTitleMounted ? renderChatHeaderTitle : renderNoTitle,
+      ...(!isIOS && { headerRight: renderChatHeaderRight }),
+    }),
+    [menuOptions, isTitleMounted],
+  );
+};
+
+// iOS: the More menu as a native header item (into the vertical bar on iPhone
+// Duo), passed as a child of the chat's <Stack.Screen>.
+export const useChatToolbar = (): React.ReactElement | null => {
   const { t } = useTranslation();
   const {
     hasConversation,
@@ -397,87 +413,50 @@ export const useChatHeaderOptions = (): NativeStackNavigationOptions => {
     promptRename,
     deleteChat,
   } = useChatMenu();
-  const menuOptions = useMenuHeaderOptions();
-  const isTitleMounted = useMountedAfterFirstFrame();
 
-  return useMemo<NativeStackNavigationOptions>(() => {
-    const options: NativeStackNavigationOptions = {
-      ...menuOptions,
-      headerTitle: isTitleMounted ? renderChatHeaderTitle : renderNoTitle,
-    };
-
+  return useMemo(() => {
     if (!isIOS) {
-      return { ...options, headerRight: renderChatHeaderRight };
+      return null;
     }
 
-    return {
-      ...options,
-      unstable_headerRightItems: () => [
-        {
-          type: 'menu',
-          label: t('navigation.chatMenu.more'),
-          icon: { type: 'sfSymbol', name: 'ellipsis' },
-          disabled: !hasConversation,
-          menu: {
-            items: [
-              {
-                type: 'submenu',
-                label: '',
-                inline: true,
-                items: [
-                  {
-                    type: 'action',
-                    label: t('navigation.chatMenu.newChat'),
-                    icon: { type: 'sfSymbol', name: 'plus.bubble' },
-                    onPress: newChat,
-                  },
-                ],
-              },
-              {
-                type: 'submenu',
-                label: '',
-                inline: true,
-                items: [
-                  {
-                    type: 'action',
-                    label: t(
-                      isPinned
-                        ? 'navigation.chatMenu.unpinChat'
-                        : 'navigation.chatMenu.pinChat',
-                    ),
-                    icon: {
-                      type: 'sfSymbol',
-                      name: isPinned ? 'pin.slash' : 'pin',
-                    },
-                    onPress: togglePin,
-                  },
-                  {
-                    type: 'action',
-                    label: t('navigation.chatMenu.renameChat'),
-                    icon: { type: 'sfSymbol', name: 'pencil' },
-                    onPress: promptRename,
-                  },
-                ],
-              },
-              {
-                type: 'submenu',
-                label: '',
-                inline: true,
-                items: [
-                  {
-                    type: 'action',
-                    label: t('navigation.chatMenu.deleteChat'),
-                    icon: { type: 'sfSymbol', name: 'trash' },
-                    destructive: true,
-                    onPress: deleteChat,
-                  },
-                ],
-              },
-            ],
-          },
-        },
-      ],
-    };
+    return (
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Menu icon="ellipsis" disabled={!hasConversation}>
+          <Stack.Toolbar.Label>
+            {t('navigation.chatMenu.more')}
+          </Stack.Toolbar.Label>
+          <Stack.Toolbar.Menu inline>
+            <Stack.Toolbar.MenuAction icon="plus.bubble" onPress={newChat}>
+              {t('navigation.chatMenu.newChat')}
+            </Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.Menu inline>
+            <Stack.Toolbar.MenuAction
+              icon={isPinned ? 'pin.slash' : 'pin'}
+              onPress={togglePin}
+            >
+              {t(
+                isPinned
+                  ? 'navigation.chatMenu.unpinChat'
+                  : 'navigation.chatMenu.pinChat',
+              )}
+            </Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction icon="pencil" onPress={promptRename}>
+              {t('navigation.chatMenu.renameChat')}
+            </Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+          <Stack.Toolbar.Menu inline>
+            <Stack.Toolbar.MenuAction
+              icon="trash"
+              destructive
+              onPress={deleteChat}
+            >
+              {t('navigation.chatMenu.deleteChat')}
+            </Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+        </Stack.Toolbar.Menu>
+      </Stack.Toolbar>
+    );
   }, [
     t,
     hasConversation,
@@ -486,8 +465,6 @@ export const useChatHeaderOptions = (): NativeStackNavigationOptions => {
     togglePin,
     promptRename,
     deleteChat,
-    menuOptions,
-    isTitleMounted,
   ]);
 };
 

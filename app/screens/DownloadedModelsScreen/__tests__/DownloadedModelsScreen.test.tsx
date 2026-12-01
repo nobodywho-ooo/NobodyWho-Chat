@@ -63,13 +63,12 @@ const getCard = (screen: RenderResult, model: Model) => {
   return card;
 };
 
-const headerToggle = () => {
-  const headerRight = mockSetOptions.mock.calls.at(-1)![0].headerRight;
-  const [toggle] = React.Children.toArray(
-    headerRight().props.children,
-  ) as React.ReactElement<{ onPress: () => void }>[];
-  return toggle;
-};
+// iOS: the delete toggle is a native header item (Stack.Toolbar, rendered as
+// host elements by the expo-router mock).
+const headerButtons = (screen: RenderResult) =>
+  screen.container.queryAll(node => node.type === 'StackToolbarButton');
+
+const headerToggle = (screen: RenderResult) => headerButtons(screen)[0];
 
 beforeEach(() => {
   mockUseModels.mockReturnValue({ models: [] });
@@ -170,9 +169,10 @@ test('delete mode: confirming the alert deletes the in-use model and clears it f
 
   const screen = await render(<DownloadedModelsScreen />);
 
-  // The delete toggle lives in the header (set via navigation.setOptions); it is
-  // the first header-right action, with the close button after it on iOS.
-  await act(() => headerToggle().props.onPress());
+  // The delete toggle lives in the header, as a native bar item on iOS.
+  expect(headerToggle(screen).props.icon).toBe('trash');
+  await act(() => headerToggle(screen).props.onPress());
+  expect(headerToggle(screen).props.icon).toBe('xmark');
 
   // In delete mode, pressing a model prompts for confirmation rather than
   // deleting outright.
@@ -221,7 +221,7 @@ test('a failed attachment cleanup still releases the deleted chat model', async 
   mockDeleteMessageDocuments.mockRejectedValue(new Error('unlink failed'));
 
   const screen = await render(<DownloadedModelsScreen />);
-  await act(() => headerToggle().props.onPress());
+  await act(() => headerToggle(screen).props.onPress());
   await act(() => getCard(screen, models[1]).props.onPress(models[1]));
 
   const buttons = alertSpy.mock.calls.at(-1)![2]!;
@@ -258,7 +258,8 @@ test('without canDelete (drawer entry) deletion is unavailable', async () => {
   });
 
   // No header-right button at all (an empty one would still show a glass pill).
-  expect(mockSetOptions.mock.calls.at(-1)![0].headerRight).toBeUndefined();
+  expect(headerButtons(screen)).toHaveLength(0);
+  expect(mockSetOptions).not.toHaveBeenCalled();
 
   alertSpy.mockRestore();
 });
@@ -311,7 +312,7 @@ test('deleting the selected voice model disposes the engine and clears the slot'
   mockUseAppState.mockReturnValue({ modelIdInUse: 1, ttsModelIdInUse: 7 });
 
   const screen = await render(<DownloadedModelsScreen />);
-  await act(() => headerToggle().props.onPress());
+  await act(() => headerToggle(screen).props.onPress());
   await act(() => getCard(screen, models[1]).props.onPress(models[1]));
 
   const buttons = alertSpy.mock.calls.at(-1)![2]!;

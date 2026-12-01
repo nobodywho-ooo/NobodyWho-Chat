@@ -36,6 +36,7 @@ import {
 } from 'types';
 import { useAiService, useWebSearchStore } from 'services';
 import { isAndroid } from 'helpers';
+import { useHeaderTitleInsets } from 'navigation';
 import { Spacings } from 'style';
 import { Theme } from 'types';
 
@@ -95,6 +96,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const headerInset = useHeaderHeight();
+  const titleInsets = useHeaderTitleInsets();
   const { slots, chatPipeline } = useAiService();
   const column = useChatColumn();
   const { ttsModelIdInUse, sttModelIdInUse } = useAppState();
@@ -539,7 +541,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
             : (toggleNotice?.message ?? '')
         }
         blurTarget={blurTargetRef}
-        style={{ top: headerInset + Spacings.md }}
+        style={{ top: headerInset + Spacings.md, ...titleInsets }}
       />
       {embeddingPrompt.open && (
         <EmbeddingDownloadSheet

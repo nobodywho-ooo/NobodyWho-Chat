@@ -23,9 +23,7 @@ interface SheetCloseIconProps {
   style?: StyleProp<ViewStyle>;
 }
 
-// A sheet's plain close icon, without the glass button behind it, for a Sheet
-// with showCloseButton={false}.
-export const SheetCloseIcon: React.FC<SheetCloseIconProps> = ({
+const SheetCloseIcon: React.FC<SheetCloseIconProps> = ({
   onPress,
   accessibilityLabel,
   testID,

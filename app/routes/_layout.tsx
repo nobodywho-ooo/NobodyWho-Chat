@@ -33,7 +33,7 @@ import {
 } from 'repositories';
 import { log } from 'helpers';
 import { isChatPipeline, MODEL_SLOTS } from 'types';
-import { useResumeModelDownloads, useStyled } from 'hooks';
+import { useIsSplitWindow, useResumeModelDownloads, useStyled } from 'hooks';
 import { ErrorScreen, LogoLoadingScreen } from 'screens';
 import { WebScrapeHost } from 'components';
 import { AiServiceProvider, prefetchModelCatalogue } from 'services';
@@ -62,6 +62,7 @@ interface AppContentProps {
 function AppContent({ showOnboarding, onOnboardingFinish }: AppContentProps) {
   const { colors } = useStyled();
   const isDarkMode = isDarkModeEnabled();
+  const isSplitWindow = useIsSplitWindow();
 
   const navigationTheme = useMemo(() => {
     const base = isDarkMode ? DarkTheme : DefaultTheme;
@@ -75,7 +76,10 @@ function AppContent({ showOnboarding, onOnboardingFinish }: AppContentProps) {
 
   return (
     <NavigationThemeProvider value={navigationTheme}>
-      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
+      <StatusBar
+        style={isDarkMode ? 'light' : 'dark'}
+        verticalBarBehaviorIOS={isSplitWindow ? 'disabled' : undefined}
+      />
       <OnboardingFinishContext.Provider value={onOnboardingFinish}>
         <RootStack showOnboarding={showOnboarding} />
       </OnboardingFinishContext.Provider>
