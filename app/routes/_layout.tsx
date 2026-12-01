@@ -135,6 +135,16 @@ async function dropStaleIdsInUse(): Promise<void> {
   }
 }
 
+// Only an onboarding the user went through is remembered as seen, not one
+// skipped before it showed (`unseen`). Either way, an empty model slot falls
+// back to the system model.
+async function completeOnboarding(leftByUser: boolean) {
+  if (leftByUser) {
+    await setAppState({ onboardingSeen: true });
+  }
+  await selectSystemModelIfSlotFree();
+}
+
 function AppLoader() {
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState(false);
@@ -148,11 +158,9 @@ function AppLoader() {
   const finishOnboarding = useCallback((options?: OnboardingFinishOptions) => {
     setShowOnboarding(false);
 
-    const leftByUser = options?.unseen !== true;
-
-    (leftByUser ? setAppState({ onboardingSeen: true }) : Promise.resolve())
-      .then(selectSystemModelIfSlotFree)
-      .catch(error => log('finishOnboarding failed', error));
+    completeOnboarding(options?.unseen !== true).catch(error =>
+      log('finishOnboarding failed', error),
+    );
   }, []);
 
   const init = useCallback(async () => {
