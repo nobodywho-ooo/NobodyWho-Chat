@@ -449,7 +449,7 @@
       "thinking": "Ræsonnement",
       "thinkingSubtitle": "Lad modellen ræsonnere, før den svarer",
       "toolCalling": "Værktøjskald",
-      "toolCallingSubtitle": "Lad modellen bruge værktøjer som vejr og søgning",
+      "toolCallingSubtitle": "Kun tilgængelig for modeller med tagget Agentic capabilities",
       "maxTokens": "Maks. tokens",
       "maxTokensSubtitle": "Samtalens kontekststørrelse",
       "decreaseMaxTokens": "Reducér maks. tokens",
@@ -509,6 +509,6 @@
     "models_other": "{{count}} modeller",
     "downloading": "Downloader",
     "downloaded": "Klar til brug",
-    "waiting": "Åbn NobodyWho for at fortsætte"
+    "waiting": "Åbn Local AI for at fortsætte"
   }
 }

@@ -449,7 +449,7 @@
       "thinking": "Réflexion",
       "thinkingSubtitle": "Laisser le modèle réfléchir avant de répondre",
       "toolCalling": "Appel d’outils",
-      "toolCallingSubtitle": "Laisser le modèle utiliser des outils comme la météo et la recherche",
+      "toolCallingSubtitle": "Disponible uniquement pour les modèles avec le tag Agentic capabilities",
       "maxTokens": "Tokens max",
       "maxTokensSubtitle": "Taille du contexte de la discussion",
       "decreaseMaxTokens": "Diminuer les tokens max",
@@ -509,6 +509,6 @@
     "models_other": "{{count}} modèles",
     "downloading": "Téléchargement",
     "downloaded": "Prêt à l’emploi",
-    "waiting": "Ouvrez NobodyWho pour continuer"
+    "waiting": "Ouvrez Local AI pour continuer"
   }
 }

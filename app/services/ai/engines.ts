@@ -14,6 +14,7 @@ import {
   modelDirectoryPath,
   multimodalContextSize,
   resolveSttQuantization,
+  supportsToolCalling,
   ttsEngineForModel,
 } from 'helpers';
 import { Model, ModelPipeline, ModelSlot, toChatPipeline } from 'types';
@@ -147,7 +148,7 @@ export const CHAT_ENGINE: EngineSpec<Chat, ChatOptions> = {
     const enableThinking = model.thinking && (opts.thinking ?? true);
 
     const useTools =
-      model.toolCalling &&
+      supportsToolCalling(model) &&
       (opts.toolCalling ?? true) &&
       model.pipeline === ModelPipeline.textGeneration;
 

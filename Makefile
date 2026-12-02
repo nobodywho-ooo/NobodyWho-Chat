@@ -23,6 +23,7 @@ ios-clean:
 clean:
 	$(MAKE) clean-watchman
 	$(MAKE) clean-metro
+	npm install
 	$(MAKE) ios-clean
 
 

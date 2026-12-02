@@ -449,7 +449,7 @@
       "thinking": "Thinking",
       "thinkingSubtitle": "Let the model reason before answering",
       "toolCalling": "Tool calling",
-      "toolCallingSubtitle": "Let the model use tools like weather and search",
+      "toolCallingSubtitle": "Only available for models with the Agentic capabilities tag",
       "maxTokens": "Max tokens",
       "maxTokensSubtitle": "Context size of the conversation",
       "decreaseMaxTokens": "Decrease max tokens",
@@ -509,6 +509,6 @@
     "models_other": "{{count}} models",
     "downloading": "Downloading",
     "downloaded": "Ready to use",
-    "waiting": "Open NobodyWho to continue"
+    "waiting": "Open Local AI to continue"
   }
 }

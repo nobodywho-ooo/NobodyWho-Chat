@@ -133,7 +133,7 @@ exports[`renders correctly SettingsScreen 1`] = `
         }
         variant="h3"
       >
-        NobodyWho Chat
+        Local AI
       </Text>
       <Text
         style={

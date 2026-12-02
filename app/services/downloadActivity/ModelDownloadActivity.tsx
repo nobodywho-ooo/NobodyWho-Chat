@@ -26,7 +26,7 @@ export type ModelDownloadActivityIcon =
 export interface ModelDownloadActivityProps {
   // The model's name, or "2 models" when several download at once.
   title: string;
-  // What is happening: "Downloading", "Downloaded", "Waiting for NobodyWho".
+  // What is happening: "Downloading", "Downloaded", "Waiting for Local AI".
   subtitle: string;
   // 0..1
   progress: number;
