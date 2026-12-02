@@ -20,7 +20,7 @@ import type {
   NativeGesture,
 } from 'react-native-gesture-handler';
 import { haptics } from 'helpers';
-import { drawerScrollGestureStore } from 'hooks';
+import { drawerScrollGestureStore, useReportDrawerMotion } from 'hooks';
 
 type Side = 'left' | 'right';
 
@@ -144,6 +144,8 @@ export const DrawerStatusReporter: FC<{
   const { reportStatus } = useDrawerCoordination();
   const isOpen = status === 'open' && !isSidebar;
   const previousIsOpen = useRef(isOpen);
+
+  useReportDrawerMotion(side, !isSidebar);
 
   useEffect(() => {
     reportStatus(side, isOpen);
