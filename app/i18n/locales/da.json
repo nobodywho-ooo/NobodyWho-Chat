@@ -28,7 +28,10 @@
     },
     "openMenu": "Menu",
     "showSidebar": "Vis sidepanel",
-    "hideSidebar": "Skjul sidepanel"
+    "hideSidebar": "Skjul sidepanel",
+    "tabs": {
+      "chat": "Chat"
+    }
   },
   "components": {
     "messageStarters": {
@@ -143,7 +146,6 @@
       "photo": "Foto",
       "camera": "Kamera",
       "audio": "Lyd",
-      "voiceAssistant": "Stemmeassistent",
       "unselect": "Fravælg",
       "dictate": "Dikter",
       "stopDictation": "Stop diktering",

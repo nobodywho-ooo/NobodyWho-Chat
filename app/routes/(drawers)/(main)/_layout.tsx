@@ -24,6 +24,7 @@ const SIDEBAR_ANIMATION_MS = 250;
 
 const MENU_SCREEN_PATHS = new Set<string>([
   Routes.chat,
+  Routes.voice,
   Routes.models,
   Routes.settings,
 ]);
@@ -39,7 +40,7 @@ const OpenChatOnModelArrival = () => {
 
 export default function MenuDrawerLayout() {
   const { colors } = useStyled();
-  const frame = useDrawerFrame('left');
+  const frame = useDrawerFrame();
   const { openSide, scrollGestures, swipeExclusion } = useDrawerCoordination();
   const pathname = usePathname();
   const isSidebarLayout = frame.isSidebar;
@@ -126,10 +127,7 @@ export default function MenuDrawerLayout() {
             scrollGestures,
             swipeExclusion,
           ),
-          swipeEnabled:
-            !isSidebarLayout &&
-            openSide !== 'right' &&
-            MENU_SCREEN_PATHS.has(pathname),
+          swipeEnabled: !isSidebarLayout && MENU_SCREEN_PATHS.has(pathname),
         }}
       >
         <Drawer.Screen name={DRAWER_ROUTE_NAMES.chat} activityEnabled={false} />

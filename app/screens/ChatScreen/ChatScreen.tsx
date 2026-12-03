@@ -1,5 +1,6 @@
 import React, {
   ComponentRef,
+  use,
   useCallback,
   useEffect,
   useMemo,
@@ -13,11 +14,13 @@ import { KeyboardAwareLegendList } from '@legendapp/list/keyboard';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { useIsFocused } from 'expo-router';
 import LinearGradient from 'react-native-linear-gradient';
 import {
   AmbientGlow,
   GlassScrollEdge,
+  GlassVisibleOnFocus,
   MessageListItem,
   ScrollToBottomButton,
   Toast,
@@ -96,6 +99,10 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const headerInset = useHeaderHeight();
+  // What the input bar sits above: the tab bar floating over the bottom of the
+  // chat (it already clears the home indicator), or the bottom safe area. It's
+  // also the strip the keyboard rises over before it reaches the bar.
+  const keyboardOffset = use(BottomTabBarHeightContext) ?? insets.bottom;
   const titleInsets = useHeaderTitleInsets();
   const { slots, chatPipeline } = useAiService();
   const column = useChatColumn();
@@ -147,7 +154,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     'mount',
   );
 
-  const list = useMessageListScroll(messages, headerInset, insets.bottom);
+  const list = useMessageListScroll(messages, headerInset, keyboardOffset);
   const { showConversation } = list;
 
   const {
@@ -404,8 +411,8 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   );
 
   const inputBarStyle = useMemo(
-    () => ({ paddingBottom: insets.bottom + INPUT_BAR_PADDING }),
-    [insets.bottom],
+    () => ({ paddingBottom: keyboardOffset + INPUT_BAR_PADDING }),
+    [keyboardOffset],
   );
 
   const onSend = useStableCallback(handleSend);
@@ -415,149 +422,153 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const onAttachAudio = useStableCallback(attachments.handleAttachAudio);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface }]}>
-      <Pressable
-        style={styles.dismissOverlay}
-        onPress={Keyboard.dismiss}
-        accessible={false}
-      />
-      <BlurTargetView ref={blurTargetRef} style={styles.blurTargetContainer}>
-        <View
-          style={[
-            styles.blurTargetContent,
-            { backgroundColor: colors.surface },
-          ]}
-        >
-          <AmbientGlow visible={isEmptyChat} />
-          <KeyboardAwareLegendList
-            ref={list.listRef}
-            data={messages}
-            style={styles.listContainer}
-            contentContainerStyle={listContentStyle}
-            keyExtractor={messageKey}
-            showsVerticalScrollIndicator={false}
-            renderItem={renderMessage}
-            extraData={listExtraData}
-            ListEmptyComponent={EmptyArea}
-            recycleItems={false}
-            anchoredEndSpace={list.anchoredEndSpace}
-            maintainVisibleContentPosition={list.maintainVisibleContentPosition}
-            onScrollBeginDrag={list.onScrollBeginDrag}
-            onScroll={list.onScroll}
-            contentInsetEndAdjustment={list.contentInsetEndAdjustment}
-            keyboardLiftBehavior="whenAtEnd"
-            keyboardOffset={insets.bottom}
-            freeze={list.freeze}
-            applyWorkaroundForContentInsetHitTestBug
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={isAndroid ? 'on-drag' : 'interactive'}
-          />
-        </View>
-      </BlurTargetView>
-      <GlassScrollEdge
-        anchor={headerInset}
-        blurTarget={blurTargetRef}
-        visible={!isEmptyChat}
-      />
-      {attachExpanded && (
+    <GlassVisibleOnFocus>
+      <View style={[styles.container, { backgroundColor: colors.surface }]}>
         <Pressable
-          style={styles.blurOverlay}
-          onPress={() => setAttachExpanded(false)}
+          style={styles.dismissOverlay}
+          onPress={Keyboard.dismiss}
           accessible={false}
+        />
+        <BlurTargetView ref={blurTargetRef} style={styles.blurTargetContainer}>
+          <View
+            style={[
+              styles.blurTargetContent,
+              { backgroundColor: colors.surface },
+            ]}
+          >
+            <AmbientGlow visible={isEmptyChat} />
+            <KeyboardAwareLegendList
+              ref={list.listRef}
+              data={messages}
+              style={styles.listContainer}
+              contentContainerStyle={listContentStyle}
+              keyExtractor={messageKey}
+              showsVerticalScrollIndicator={false}
+              renderItem={renderMessage}
+              extraData={listExtraData}
+              ListEmptyComponent={EmptyArea}
+              recycleItems={false}
+              anchoredEndSpace={list.anchoredEndSpace}
+              maintainVisibleContentPosition={
+                list.maintainVisibleContentPosition
+              }
+              onScrollBeginDrag={list.onScrollBeginDrag}
+              onScroll={list.onScroll}
+              contentInsetEndAdjustment={list.contentInsetEndAdjustment}
+              keyboardLiftBehavior="whenAtEnd"
+              keyboardOffset={keyboardOffset}
+              freeze={list.freeze}
+              applyWorkaroundForContentInsetHitTestBug
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={isAndroid ? 'on-drag' : 'interactive'}
+            />
+          </View>
+        </BlurTargetView>
+        <GlassScrollEdge
+          anchor={headerInset}
+          blurTarget={blurTargetRef}
+          visible={!isEmptyChat}
+        />
+        {attachExpanded && (
+          <Pressable
+            style={styles.blurOverlay}
+            onPress={() => setAttachExpanded(false)}
+            accessible={false}
+          >
+            <BlurView
+              style={styles.blurFill}
+              intensity={BLUR_INTENSITY}
+              tint={theme}
+              blurMethod="dimezisBlurViewSdk31Plus"
+              blurReductionFactor={BLUR_REDUCTION_FACTOR}
+              blurTarget={blurTargetRef}
+            />
+            <LinearGradient
+              pointerEvents="none"
+              colors={gradientColors[theme]}
+              start={{ x: 0, y: 1 }}
+              end={{ x: 0, y: 0 }}
+              style={styles.headerGradient}
+            />
+          </Pressable>
+        )}
+        <KeyboardStickyView
+          offset={{ opened: keyboardOffset }}
+          style={styles.inputBarContainer}
+          pointerEvents="box-none"
         >
-          <BlurView
-            style={styles.blurFill}
-            intensity={BLUR_INTENSITY}
-            tint={theme}
-            blurMethod="dimezisBlurViewSdk31Plus"
-            blurReductionFactor={BLUR_REDUCTION_FACTOR}
-            blurTarget={blurTargetRef}
+          <ContentColumn column={column}>
+            <ScrollToBottomButton
+              visible={hasMessages && list.canScrollToBottom}
+              onPress={list.scrollToBottom}
+              blurTarget={blurTargetRef}
+              style={styles.scrollToBottomContainer}
+            />
+          </ContentColumn>
+          <InputBar
+            composerRef={list.composerRef}
+            onComposerLayout={list.onComposerLayout}
+            value={inputText}
+            isStreaming={isStreaming}
+            disabled={disabled}
+            attachExpanded={attachExpanded}
+            onAttachExpandedChange={setAttachExpanded}
+            canAttachImage={canAttachImage}
+            canAttachAudio={canAttachAudio}
+            imageSource={attachments.attachedDocuments?.imageSource}
+            hasAudio={!!attachments.attachedDocuments?.audioPath}
+            onAttachImage={onAttachImage}
+            onAttachCamera={onAttachCamera}
+            onAttachAudio={onAttachAudio}
+            canDictate={canDictate}
+            isRecording={isRecording}
+            isTranscribing={isTranscribing}
+            onStartDictation={startRecording}
+            onStopDictation={stopRecording}
+            webSearchEnabled={webSearch.enabled}
+            webSearchUnavailableMessage={
+              webSearchUnavailableReason &&
+              t(`screens.chat.webSearchNotice.${webSearchUnavailableReason}`)
+            }
+            onToggleWebSearch={handleToggleWebSearch}
+            canThink={canThink}
+            thinkingEnabled={thinking.enabled}
+            onToggleThinking={handleToggleThinking}
+            onUnavailable={showToggleNotice}
+            onChangeText={setInputText}
+            onSend={onSend}
+            onStop={onStop}
+            style={inputBarStyle}
+            messageStarters={messageStarters}
+            column={column}
           />
-          <LinearGradient
-            pointerEvents="none"
-            colors={gradientColors[theme]}
-            start={{ x: 0, y: 1 }}
-            end={{ x: 0, y: 0 }}
-            style={styles.headerGradient}
-          />
-        </Pressable>
-      )}
-      <KeyboardStickyView
-        offset={{ opened: insets.bottom }}
-        style={styles.inputBarContainer}
-        pointerEvents="box-none"
-      >
-        <ContentColumn column={column}>
-          <ScrollToBottomButton
-            visible={hasMessages && list.canScrollToBottom}
-            onPress={list.scrollToBottom}
-            blurTarget={blurTargetRef}
-            style={styles.scrollToBottomContainer}
-          />
-        </ContentColumn>
-        <InputBar
-          composerRef={list.composerRef}
-          onComposerLayout={list.onComposerLayout}
-          value={inputText}
-          isStreaming={isStreaming}
-          disabled={disabled}
-          attachExpanded={attachExpanded}
-          onAttachExpandedChange={setAttachExpanded}
-          canAttachImage={canAttachImage}
-          canAttachAudio={canAttachAudio}
-          imageSource={attachments.attachedDocuments?.imageSource}
-          hasAudio={!!attachments.attachedDocuments?.audioPath}
-          onAttachImage={onAttachImage}
-          onAttachCamera={onAttachCamera}
-          onAttachAudio={onAttachAudio}
-          canDictate={canDictate}
-          isRecording={isRecording}
-          isTranscribing={isTranscribing}
-          onStartDictation={startRecording}
-          onStopDictation={stopRecording}
-          webSearchEnabled={webSearch.enabled}
-          webSearchUnavailableMessage={
-            webSearchUnavailableReason &&
-            t(`screens.chat.webSearchNotice.${webSearchUnavailableReason}`)
+        </KeyboardStickyView>
+        <Toast
+          visible={webNotice !== null || toggleNotice !== null}
+          message={
+            webNotice
+              ? t(`screens.chat.webSearchNotice.${webNotice.kind}`)
+              : (toggleNotice?.message ?? '')
           }
-          onToggleWebSearch={handleToggleWebSearch}
-          canThink={canThink}
-          thinkingEnabled={thinking.enabled}
-          onToggleThinking={handleToggleThinking}
-          onUnavailable={showToggleNotice}
-          onChangeText={setInputText}
-          onSend={onSend}
-          onStop={onStop}
-          style={inputBarStyle}
-          messageStarters={messageStarters}
-          column={column}
+          blurTarget={blurTargetRef}
+          style={{ top: headerInset + Spacings.md, ...titleInsets }}
         />
-      </KeyboardStickyView>
-      <Toast
-        visible={webNotice !== null || toggleNotice !== null}
-        message={
-          webNotice
-            ? t(`screens.chat.webSearchNotice.${webNotice.kind}`)
-            : (toggleNotice?.message ?? '')
-        }
-        blurTarget={blurTargetRef}
-        style={{ top: headerInset + Spacings.md, ...titleInsets }}
-      />
-      {embeddingPrompt.open && (
-        <EmbeddingDownloadSheet
-          chatModel={webChatModel}
-          ramGB={ramGB}
-          required={embeddingPrompt.required}
-          onClose={embeddingPrompt.close}
-        />
-      )}
-      {canAttachImage && (
-        <CameraCaptureModal
-          visible={attachments.cameraVisible}
-          onClose={() => attachments.setCameraVisible(false)}
-          onCapture={attachments.handleCapturePhoto}
-        />
-      )}
-    </View>
+        {embeddingPrompt.open && (
+          <EmbeddingDownloadSheet
+            chatModel={webChatModel}
+            ramGB={ramGB}
+            required={embeddingPrompt.required}
+            onClose={embeddingPrompt.close}
+          />
+        )}
+        {canAttachImage && (
+          <CameraCaptureModal
+            visible={attachments.cameraVisible}
+            onClose={() => attachments.setCameraVisible(false)}
+            onCapture={attachments.handleCapturePhoto}
+          />
+        )}
+      </View>
+    </GlassVisibleOnFocus>
   );
 };

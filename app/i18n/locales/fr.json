@@ -28,7 +28,10 @@
     },
     "openMenu": "Menu",
     "showSidebar": "Afficher la barre latérale",
-    "hideSidebar": "Masquer la barre latérale"
+    "hideSidebar": "Masquer la barre latérale",
+    "tabs": {
+      "chat": "Discussion"
+    }
   },
   "components": {
     "messageStarters": {
@@ -143,7 +146,6 @@
       "photo": "Photo",
       "camera": "Appareil photo",
       "audio": "Audio",
-      "voiceAssistant": "Assistant vocal",
       "unselect": "Désélectionner",
       "dictate": "Dicter",
       "stopDictation": "Arrêter la dictée",

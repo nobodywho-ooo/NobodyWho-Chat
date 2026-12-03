@@ -1,4 +1,6 @@
 import { ChatRoot } from './ChatRoot';
+import { ChatTabBar, renderChatTabBar } from './ChatTabBar';
+import { VoiceAssistantRoute } from './VoiceAssistantRoute';
 import {
   renderChatHeaderRight,
   renderChatHeaderTitle,
@@ -16,10 +18,8 @@ import { SidebarContext, useSidebar } from './Sidebar';
 import { useHeaderTitleInsets } from './useHeaderTitleInsets';
 import {
   DrawerCoordinationProvider,
-  DrawerOpenerReporter,
   DrawerStatusReporter,
   buildLeftDrawerGesture,
-  buildRightDrawerGesture,
   useDrawerCoordination,
 } from './DrawerCoordination';
 import {
@@ -31,19 +31,20 @@ import { navigationIntegration } from './sentry';
 
 export {
   ChatRoot,
+  ChatTabBar,
   DRAWER_ROUTE_NAMES,
   DrawerCoordinationProvider,
-  DrawerOpenerReporter,
   DrawerStatusReporter,
   MenuToggleButton,
   OnboardingFinishContext,
   Routes,
   SidebarContext,
   buildLeftDrawerGesture,
-  buildRightDrawerGesture,
   navigationIntegration,
   renderChatHeaderRight,
   renderChatHeaderTitle,
+  renderChatTabBar,
+  VoiceAssistantRoute,
   useChatHeaderOptions,
   useChatToolbar,
   useDrawerCoordination,

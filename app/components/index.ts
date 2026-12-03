@@ -35,7 +35,11 @@ import { SpeechToTextPreferences } from './SpeechToTextPreferences/SpeechToTextP
 import { TextToSpeechPreferences } from './TextToSpeechPreferences/TextToSpeechPreferences';
 import { WebScrapeHost } from './WebScrapeHost/WebScrapeHost';
 
+import { GlassVisibleOnFocus, useGlassEffect } from './GlassEffect/GlassEffect';
+
 export {
+  GlassVisibleOnFocus,
+  useGlassEffect,
   Accordion,
   ActionButton,
   AmbientGlow,

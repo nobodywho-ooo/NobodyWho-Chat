@@ -28,7 +28,10 @@
     },
     "openMenu": "Menu",
     "showSidebar": "Show sidebar",
-    "hideSidebar": "Hide sidebar"
+    "hideSidebar": "Hide sidebar",
+    "tabs": {
+      "chat": "Chat"
+    }
   },
   "components": {
     "messageStarters": {
@@ -143,7 +146,6 @@
       "photo": "Photo",
       "camera": "Camera",
       "audio": "Audio",
-      "voiceAssistant": "Voice Assistant",
       "unselect": "Unselect",
       "dictate": "Dictate",
       "stopDictation": "Stop dictation",

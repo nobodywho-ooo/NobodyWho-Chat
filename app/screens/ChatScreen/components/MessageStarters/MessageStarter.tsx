@@ -6,7 +6,7 @@ import {
 } from '@callstack/liquid-glass';
 import { useTheme } from 'context';
 import { useStyled } from 'hooks';
-import { Text } from 'components';
+import { Text, useGlassEffect } from 'components';
 
 import styles from './MessageStarters.styles';
 
@@ -27,6 +27,7 @@ export const MessageStarter: React.FC<MessageStarterProps> = ({
 }) => {
   const { colors } = useStyled();
   const theme = useTheme();
+  const glassEffect = useGlassEffect();
 
   return (
     <Pressable
@@ -45,7 +46,12 @@ export const MessageStarter: React.FC<MessageStarterProps> = ({
       ]}
     >
       {isLiquidGlassSupported && (
-        <LiquidGlassView interactive colorScheme={theme} style={styles.glass} />
+        <LiquidGlassView
+          interactive
+          effect={glassEffect}
+          colorScheme={theme}
+          style={styles.glass}
+        />
       )}
       <Text variant="body2" bold numberOfLines={1}>
         {title}

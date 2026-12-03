@@ -3,7 +3,7 @@ import { iconButtonSize } from 'components';
 import { Spacings } from 'style';
 
 const TOP_GRADIENT_HEIGHT = 10;
-const BOTTOM_FADE_HEIGHT = 64;
+export const BOTTOM_FADE_HEIGHT = 64;
 const CARD_RADIUS = 16;
 const MARGIN_RIGHT_ICON_BUTTON = Spacings.sm;
 

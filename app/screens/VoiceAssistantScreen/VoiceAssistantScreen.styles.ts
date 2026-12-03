@@ -10,7 +10,7 @@ export default StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacings.xl,
-    paddingTop: Spacings.lg,
+    paddingTop: Spacings.sm,
     paddingBottom: Spacings.md,
   },
   bodyContainer: {
@@ -37,8 +37,15 @@ export default StyleSheet.create({
     textAlign: 'center',
   },
   actionContainer: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingBottom: Spacings.xxxxl,
+    justifyContent: 'center',
+    gap: Spacings.xxl,
+    paddingBottom: Spacings.xxl,
+  },
+  bloomContainer: {
+    ...StyleSheet.absoluteFill,
+    transformOrigin: 'top',
   },
   buttonContainer: {
     width: 76,

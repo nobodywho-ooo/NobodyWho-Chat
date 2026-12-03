@@ -2,6 +2,7 @@ import React, {
   ComponentRef,
   RefObject,
   createContext,
+  use,
   useCallback,
   useContext,
   useEffect,
@@ -11,6 +12,7 @@ import React, {
 } from 'react';
 import { BlurTargetView } from 'expo-blur';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { AppState, AppStateStatus, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SamplerPresets } from 'react-native-nobodywho';
@@ -93,11 +95,18 @@ const ChatRootContext =
 
 type ViewRef = ComponentRef<typeof View>;
 
+// Between the header and the tab bar floating over the bottom of the chat.
 const BelowHeader: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const headerHeight = useHeaderHeight();
+  const tabBarHeight = use(BottomTabBarHeightContext) ?? 0;
 
   return (
-    <View style={[styles.chatRoot, { paddingTop: headerHeight }]}>
+    <View
+      style={[
+        styles.chatRoot,
+        { paddingTop: headerHeight, paddingBottom: tabBarHeight },
+      ]}
+    >
       {children}
     </View>
   );
