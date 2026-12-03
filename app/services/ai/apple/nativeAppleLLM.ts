@@ -77,6 +77,7 @@ export interface AppleModelInfo {
   supportsLocale: boolean;
   supportedLanguages: string[];
   supportsReasoning: boolean;
+  supportsTokenCounting: boolean;
   contextSize?: number;
 }
 
@@ -85,6 +86,7 @@ const UNAVAILABLE: AppleModelInfo = {
   supportsLocale: false,
   supportedLanguages: [],
   supportsReasoning: false,
+  supportsTokenCounting: false,
 };
 
 // The library's name for the model to ask for: 'system' is
@@ -111,21 +113,19 @@ export const getAppleModelInfo = async (
       supportsLocale: info.supportsLocale ?? false,
       supportedLanguages: info.supportedLanguages ?? [],
       supportsReasoning: info.supportsReasoning ?? false,
+      supportsTokenCounting: info.supportsTokenCounting ?? false,
       contextSize:
         typeof info.contextSize === 'number' && info.contextSize > 0
           ? info.contextSize
           : undefined,
     };
   } catch (error) {
-    // Rejects with UNSUPPORTED_OS before iOS 26.
-    const code = (error as { code?: unknown })?.code;
-
-    if (code !== 'UNSUPPORTED_OS') {
-      log('getAppleModelInfo failed', error);
+    // Rejects with UNSUPPORTED_OS before iOS 26: a real answer.
+    if ((error as { code?: unknown })?.code === 'UNSUPPORTED_OS') {
+      return UNAVAILABLE;
     }
 
-    return code === 'UNSUPPORTED_OS'
-      ? UNAVAILABLE
-      : { ...UNAVAILABLE, availability: 'unknown' };
+    log('getAppleModelInfo failed', error);
+    throw error;
   }
 };

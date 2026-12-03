@@ -30,18 +30,22 @@ jest.mock('../ai/apple/appleModelVariant', () => ({
 const mockInsertModel = jest.fn();
 const mockGetModelDownloads = jest.fn();
 const mockGetAllModels = jest.fn();
+const mockGetConversationById = jest.fn();
 jest.mock('repositories', () => ({
   getAllModels: () => mockGetAllModels(),
+  getConversationById: (...args: unknown[]) => mockGetConversationById(...args),
   insertModel: (...args: unknown[]) => mockInsertModel(...args),
   getModelDownloads: () => mockGetModelDownloads(),
 }));
 
 let mockModelIdInUse: number | undefined;
+let mockConversationIdInUse: number | undefined;
 let mockSwitchedFromBonsai4b: boolean | undefined;
 const mockSetAppState = jest.fn();
 jest.mock('database', () => ({
   getAppState: () => ({
     modelIdInUse: mockModelIdInUse,
+    conversationIdInUse: mockConversationIdInUse,
     switchedFromBonsai4b: mockSwitchedFromBonsai4b,
   }),
   setAppState: (...args: unknown[]) => mockSetAppState(...args),
@@ -68,6 +72,8 @@ const info = (availability: string) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockModelIdInUse = undefined;
+  mockConversationIdInUse = undefined;
+  mockGetConversationById.mockResolvedValue(undefined);
   mockSwitchedFromBonsai4b = undefined;
   mockGetAllModels.mockResolvedValue([]);
   mockSelectModel.mockResolvedValue(true);
@@ -325,6 +331,66 @@ describe('watchSystemModels', () => {
     await handler('active');
 
     expect(mockReleaseSlots).toHaveBeenCalledWith([ModelSlot.chat]);
+  });
+});
+
+describe('the conversation open when a system model let go of the slot', () => {
+  const dropWhileOpen = async (availability = 'modelNotReady') => {
+    mockModelIdInUse = APPLE_FOUNDATION_MODEL_ID;
+    mockConversationIdInUse = 7;
+    mockGetAppleModelInfo.mockResolvedValue(info(availability));
+    await syncSystemModels();
+    expect(mockReleaseSlots).toHaveBeenCalledWith([ModelSlot.chat]);
+    mockModelIdInUse = undefined;
+    mockConversationIdInUse = undefined;
+  };
+
+  const comeBack = async () => {
+    mockGetAppleModelInfo.mockResolvedValue(info('available'));
+    await syncSystemModels();
+    return selectSystemModelIfSlotFree();
+  };
+
+  test('reopens with the model once it takes the slot back', async () => {
+    await dropWhileOpen();
+    mockGetConversationById.mockResolvedValue({
+      id: 7,
+      modelId: APPLE_FOUNDATION_MODEL_ID,
+    });
+
+    await expect(comeBack()).resolves.toBe(true);
+
+    expect(mockSetAppState).toHaveBeenCalledWith({
+      modelIdInUse: APPLE_FOUNDATION_MODEL_ID,
+      conversationIdInUse: 7,
+    });
+    expect(mockSelectModelIfSlotFree).not.toHaveBeenCalled();
+  });
+
+  test('is reopened only once', async () => {
+    await dropWhileOpen('appleIntelligenceNotEnabled');
+    mockGetConversationById.mockResolvedValue({
+      id: 7,
+      modelId: APPLE_FOUNDATION_MODEL_ID,
+    });
+    await comeBack();
+    mockSetAppState.mockClear();
+
+    await comeBack();
+
+    expect(mockSetAppState).not.toHaveBeenCalled();
+    expect(mockSelectModelIfSlotFree).toHaveBeenCalled();
+  });
+
+  test('a deleted conversation falls back to a new chat', async () => {
+    await dropWhileOpen();
+
+    await expect(comeBack()).resolves.toBe(true);
+
+    expect(mockSetAppState).not.toHaveBeenCalled();
+    expect(mockSelectModelIfSlotFree).toHaveBeenCalledWith(
+      expect.objectContaining({ id: APPLE_FOUNDATION_MODEL_ID }),
+    );
   });
 });
 

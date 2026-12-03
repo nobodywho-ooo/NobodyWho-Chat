@@ -1,6 +1,11 @@
 import { AppState } from 'react-native';
 import { getAppState, setAppState } from 'database';
-import { getAllModels, getModelDownloads, insertModel } from 'repositories';
+import {
+  getAllModels,
+  getConversationById,
+  getModelDownloads,
+  insertModel,
+} from 'repositories';
 import { log } from 'helpers';
 import {
   Model,
@@ -140,27 +145,65 @@ const updateSystemModel = async (
   }
 };
 
-const releaseUnusableChatModel = async (failed: number[]): Promise<void> => {
-  const { modelIdInUse } = getAppState();
+// The conversation open on a system model when it had to let go of the chat
+// slot. Often the model is only briefly unusable (getting ready after an OS
+// update, switched off and back on), so when it takes the slot back
+// (selectSystemModelIfSlotFree) it reopens there rather than on a new chat.
+// In memory only: after a relaunch the drawer still lists the conversation.
+let parkedConversation: { modelId: number; conversationId: number } | undefined;
 
-  if (
-    modelIdInUse === undefined ||
-    failed.includes(modelIdInUse) ||
-    isModelUsable(modelIdInUse)
-  ) {
+// Lets go of the chat slot held by a system model the OS can't run now: a
+// model in the slot is one the chat tries to load. Never throws.
+export const releaseChatSlotIfUnusable = async (): Promise<void> => {
+  const { modelIdInUse, conversationIdInUse } = getAppState();
+
+  if (modelIdInUse === undefined || isModelUsable(modelIdInUse)) {
     return;
   }
 
   try {
     log(
-      `refreshSystemModels: system model ${modelIdInUse} ${states[modelIdInUse]?.availability}, releasing the chat slot`,
+      `systemModels: system model ${modelIdInUse} ${states[modelIdInUse]?.availability}, releasing the chat slot`,
     );
+
+    parkedConversation =
+      conversationIdInUse === undefined
+        ? undefined
+        : { modelId: modelIdInUse, conversationId: conversationIdInUse };
+
     await releaseSlots([ModelSlot.chat]);
   } catch (error) {
-    log('refreshSystemModels: releasing the chat slot failed', error, {
+    log('systemModels: releasing the chat slot failed', error, {
       capture: true,
     });
   }
+};
+
+const releaseUnusableChatModel = async (failed: number[]): Promise<void> => {
+  const { modelIdInUse } = getAppState();
+
+  // A check that failed says nothing about the model: keep the slot.
+  if (modelIdInUse !== undefined && failed.includes(modelIdInUse)) {
+    return;
+  }
+
+  await releaseChatSlotIfUnusable();
+};
+
+// The parked conversation of `modelId`, if it still exists and is its own.
+const takeParkedConversation = async (
+  modelId: number,
+): Promise<number | undefined> => {
+  const parked = parkedConversation;
+  parkedConversation = undefined;
+
+  if (parked?.modelId !== modelId) {
+    return undefined;
+  }
+
+  const conversation = await getConversationById(parked.conversationId);
+
+  return conversation?.modelId === modelId ? conversation.id : undefined;
 };
 
 const notifyListeners = (): void => {
@@ -299,6 +342,23 @@ export const selectSystemModelIfSlotFree = async (): Promise<boolean> => {
       downloads.some(({ model: queued }) => isChatPipeline(queued.pipeline))
     ) {
       return false;
+    }
+
+    const conversationId = await takeParkedConversation(model.id);
+
+    // Back where the user was: one write, so the chat loads the model and the
+    // conversation together. The slot was checked free above.
+    if (conversationId !== undefined) {
+      if (getAppState().modelIdInUse !== undefined) {
+        return false;
+      }
+
+      await setAppState({
+        modelIdInUse: model.id,
+        conversationIdInUse: conversationId,
+      });
+
+      return true;
     }
 
     return await selectModelIfSlotFree(model);

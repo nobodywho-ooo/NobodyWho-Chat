@@ -43,6 +43,7 @@ import {
   VOICE_SLOTS,
   VoiceSlot,
   isModelUsable,
+  releaseChatSlotIfUnusable,
   settleConversationDigest,
   subscribeConversationSync,
   useAiService,
@@ -216,8 +217,19 @@ export const ChatRoot = () => {
       throw new Error(`ChatRoot: model ${modelId} not found`);
     }
 
-    // A system model the OS can't run
+    // A system model the OS can't run right now: let go of the slot (the
+    // chat falls back to the select-a-model screen, and the conversation is
+    // reopened once the model takes the slot back). Returning false alone
+    // would leave this session on Loading for good, as nothing restarts it.
     if (!isModelUsable(modelId)) {
+      await releaseChatSlotIfUnusable();
+
+      if (getAppState().modelIdInUse === modelId) {
+        throw new Error(
+          `ChatRoot: system model ${modelId} is unusable and still selected`,
+        );
+      }
+
       return false;
     }
 

@@ -1,5 +1,5 @@
 import type { Message, Prompt } from 'react-native-nobodywho';
-import { log } from 'helpers';
+import { log, stripThinkingBlocks } from 'helpers';
 
 import { estimatePromptTokens } from '../../webSearch/constants/context-window';
 import type { ChatToolSpec } from '../../tools';
@@ -13,6 +13,12 @@ import {
   ChatTokenStream,
 } from '../chatEngine';
 import { PushTokenStream } from '../pushTokenStream';
+import {
+  AppleTokenCounter,
+  MessageSize,
+  estimateMessageTokens,
+  totalTokens,
+} from './appleTokenCounter';
 import {
   AppleMessage,
   NativeAppleLLM,
@@ -28,6 +34,10 @@ const ANSWER_RESERVE_TOKENS = 1024;
 
 const REASONING_LEVEL = 'moderate';
 
+// Text Foundation Models' native stream can emit for a snapshot with no
+// content yet; @react-native-ai/apple filters it the same way.
+const NULL_SNAPSHOT = 'null';
+
 const THINK_OPEN = '<think>';
 const THINK_CLOSE = '</think>';
 
@@ -39,6 +49,7 @@ export interface AppleChatEngineOptions {
   canThink: boolean;
   thinking: boolean;
   tools: ChatToolSpec[];
+  countsTokens?: boolean;
 }
 
 type AppleStreamEntry =
@@ -97,6 +108,7 @@ const ERROR_KINDS: Record<string, ChatEngineErrorKind> = {
 
 const toEngineError = (code: string | undefined, message: string) => {
   const kind = code ? ERROR_KINDS[code] : undefined;
+
   return kind
     ? new ChatEngineError(kind, message)
     : Object.assign(new Error(message), { code });
@@ -121,7 +133,9 @@ export const toAppleMessages = (
       continue;
     }
 
-    const content = contentText(message.content);
+    const text = contentText(message.content);
+    const content =
+      message.role === 'assistant' ? stripThinkingBlocks(text) : text;
 
     if (content.length === 0) {
       continue;
@@ -133,22 +147,20 @@ export const toAppleMessages = (
   return messages;
 };
 
-const estimateTokens = (messages: AppleMessage[]): number =>
-  messages.reduce(
-    (total, message) => total + estimatePromptTokens(message.content) + 4,
-    0,
-  );
-
 // Drops the oldest turns until the conversation leaves room for the answer.
 // The system prompt and the message being answered always stay.
 export const trimToFit = (
   messages: AppleMessage[],
   budgetTokens: number,
+  size: MessageSize = estimateMessageTokens,
 ): AppleMessage[] => {
   const head = messages[0]?.role === 'system' ? [messages[0]] : [];
   const body = messages.slice(head.length);
 
-  while (body.length > 1 && estimateTokens([...head, ...body]) > budgetTokens) {
+  while (
+    body.length > 1 &&
+    totalTokens([...head, ...body], size) > budgetTokens
+  ) {
     body.shift();
   }
 
@@ -173,6 +185,10 @@ export class AppleChatEngine implements ChatEngine {
   private templateVariables: Record<string, boolean>;
   private cancelActive: (() => void) | undefined;
   private destroyed = false;
+  private readonly tokenCounter: AppleTokenCounter;
+
+  // tool definitions and transcript formatting, which the engine can't count.
+  private uncountedInputTokens = 0;
 
   constructor(opts: AppleChatEngineOptions) {
     this.native = opts.native;
@@ -182,6 +198,10 @@ export class AppleChatEngine implements ChatEngine {
     this.tools = opts.tools;
     this.systemPrompt = opts.systemPrompt;
     this.templateVariables = { enable_thinking: opts.thinking };
+    this.tokenCounter = new AppleTokenCounter(
+      opts.native,
+      opts.countsTokens ?? false,
+    );
   }
 
   ask(message: string | Prompt): ChatTokenStream {
@@ -242,13 +262,27 @@ export class AppleChatEngine implements ChatEngine {
     this.templateVariables = { ...this.templateVariables, [name]: value };
   }
 
+  // What the next request would take: the history is trimmed to fit before
+  // each request, so counting all of it would report a long conversation as
+  // overflowing the window (and starve the web search of room) when it doesn't.
   async getStats(): Promise<ChatEngineStats> {
+    const messages = toAppleMessages(this.systemPrompt, this.history);
+    const size = await this.tokenCounter.sizer(messages);
+
     return {
       contextSize: this.contextSize,
-      contextUsed: estimateTokens(
-        toAppleMessages(this.systemPrompt, this.history),
-      ),
+      contextUsed:
+        totalTokens(trimToFit(messages, this.requestBudget(), size), size) +
+        this.uncountedInputTokens,
     };
+  }
+
+  // How many tokens the chat messages may use in the next request
+  private requestBudget(): number {
+    return Math.max(
+      256,
+      this.contextSize - ANSWER_RESERVE_TOKENS - this.uncountedInputTokens,
+    );
   }
 
   destroy(): void {
@@ -279,10 +313,35 @@ export class AppleChatEngine implements ChatEngine {
       return stream;
     }
 
-    const budget = Math.max(256, this.contextSize - ANSWER_RESERVE_TOKENS);
-    const fitted = trimToFit(all, budget);
+    if (!this.tokenCounter.countsExactly) {
+      this.run(
+        trimToFit(all, this.requestBudget()),
+        stream,
+        turn,
+        true,
+        estimateMessageTokens,
+      );
+      return stream;
+    }
 
-    this.run(fitted, stream, turn, true);
+    // Counting asks the native tokenizer first. Until the request starts, a
+    // stop (or a newer turn, or destroy) only has to end the stream.
+    const cancelPending = () => stream.end();
+    this.cancelActive = cancelPending;
+
+    this.tokenCounter.sizer(all).then(size => {
+      if (this.cancelActive !== cancelPending || stream.isDone) {
+        return;
+      }
+
+      this.run(
+        trimToFit(all, this.requestBudget(), size),
+        stream,
+        turn,
+        true,
+        size,
+      );
+    });
 
     return stream;
   }
@@ -292,6 +351,7 @@ export class AppleChatEngine implements ChatEngine {
     stream: PushTokenStream,
     turn: Message[],
     mayRetry: boolean,
+    size: MessageSize,
   ): void {
     const streamId = `reffen-apple-${++streamCounter}`;
     const reasoning = this.canThink && this.templateVariables.enable_thinking;
@@ -324,6 +384,20 @@ export class AppleChatEngine implements ChatEngine {
           ? outputTokens
           : estimatePromptTokens(generatedText),
       );
+    };
+
+    // The OS counts the whole request (iOS 26.4+): what it took beyond the
+    // messages' own sizes, the next request must leave room for too.
+    const learnUncountedInputTokens = (usage?: unknown) => {
+      const inputTokens = (usage as { inputTokens?: unknown } | undefined)
+        ?.inputTokens;
+
+      if (typeof inputTokens === 'number' && inputTokens > 0) {
+        this.uncountedInputTokens = Math.max(
+          0,
+          inputTokens - totalTokens(messages, size),
+        );
+      }
     };
 
     const closeThinking = () => {
@@ -409,14 +483,21 @@ export class AppleChatEngine implements ChatEngine {
           }
         }
 
-        // `content` is the answer so far, not a delta.
+        // `content` is the answer so far, not a delta. Converts AFM' snapshots into deltas.
         const content = String(event.content ?? '');
-        if (content.length > answer.length) {
+
+        if (content === NULL_SNAPSHOT || answer.startsWith(content)) {
+          return;
+        }
+
+        const delta = content.startsWith(answer)
+          ? content.slice(answer.length)
+          : content;
+        answer = content;
+
+        if (delta !== NULL_SNAPSHOT) {
           closeThinking();
-          emitGenerated(
-            content.startsWith(answer) ? content.slice(answer.length) : content,
-          );
-          answer = content;
+          emitGenerated(delta);
         }
       }),
       this.native.onStreamComplete(event => {
@@ -427,6 +508,7 @@ export class AppleChatEngine implements ChatEngine {
         closeThinking();
         commit();
         countTokens(event.usage);
+        learnUncountedInputTokens(event.usage);
         stream.end();
       }),
       this.native.onStreamError(event => {
@@ -435,14 +517,13 @@ export class AppleChatEngine implements ChatEngine {
         }
         cleanup();
 
-        // Our estimate came up short: retry once with only what must stay.
         if (
           event.code === 'CONTEXT_WINDOW_EXCEEDED' &&
           mayRetry &&
           !emittedAny
         ) {
           log('AppleChatEngine: context exceeded, retrying with less history');
-          this.run(trimToFit(messages, 0), stream, turn, false);
+          this.run(trimToFit(messages, 0, size), stream, turn, false, size);
           return;
         }
 

@@ -221,6 +221,8 @@ const openAppleChat: ChatOpen = async (model, opts) => {
       canThink,
       thinking: canThink && (opts.thinking ?? true),
       tools: useTools ? chatToolSpecs() : [],
+      countsTokens:
+        info.supportsTokenCounting && key === APPLE_SYSTEM_MODEL_KEY,
     }),
     state: {
       chatPipeline: ModelPipeline.textGeneration,

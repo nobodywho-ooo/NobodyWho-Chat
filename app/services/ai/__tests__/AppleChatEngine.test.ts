@@ -1,3 +1,4 @@
+import type { Message } from 'react-native-nobodywho';
 import type { ChatToolSpec } from '../../tools';
 import { estimatePromptTokens } from '../../webSearch/constants/context-window';
 import {
@@ -37,6 +38,8 @@ const createNative = () => {
   const native = {
     generateStream: jest.fn(),
     cancelStream: jest.fn(),
+    // One token per word: easy to reason about in the trimming tests.
+    countTokens: jest.fn(async (text: string) => text.split(/\s+/).length),
     onStreamUpdate: subscribe(updates),
     onStreamComplete: subscribe(completes),
     onStreamError: subscribe(errors),
@@ -391,6 +394,79 @@ test('getStats reports the window and an estimate of what the conversation fills
   expect((await sized.getStats()).contextSize).toBe(8192);
 });
 
+test('getStats counts only the history a request would send, not the whole conversation', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+  const long = 'word '.repeat(400);
+  await engine.setChatHistory(
+    Array.from({ length: 20 }, (_, index): Message =>
+      index % 2 === 0
+        ? { role: 'user', content: long }
+        : { role: 'assistant', content: long },
+    ),
+  );
+
+  const { contextSize, contextUsed } = await engine.getStats();
+
+  // Room is left for the answer, as for a real request: a long conversation
+  // does not read as overflowing the window.
+  expect(contextUsed).toBeLessThanOrEqual(contextSize - 1024);
+  expect(contextUsed).toBeGreaterThan(0);
+});
+
+test('a reloaded answer is sent without the reasoning saved with it', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+  await engine.setChatHistory([
+    { role: 'user', content: 'Hi' },
+    { role: 'assistant', content: '<think>The user greets me.</think>Hello!' },
+  ]);
+
+  engine.ask('How are you?');
+
+  expect(fake.lastCall().messages).toEqual([
+    { role: 'system', content: 'Be brief.' },
+    { role: 'user', content: 'Hi' },
+    { role: 'assistant', content: 'Hello!' },
+    { role: 'user', content: 'How are you?' },
+  ]);
+});
+
+test('a bogus "null" snapshot never reaches the answer', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+
+  const stream = engine.ask('Hi');
+  fake.update('null');
+  fake.update('Hi');
+  fake.update('Hi there!');
+  fake.complete();
+
+  expect(await collect(stream)).toEqual(['Hi', ' there!']);
+  expect(await stream.completed()).toBe('Hi there!');
+  expect(await engine.getChatHistory()).toEqual([
+    { role: 'user', content: 'Hi' },
+    { role: 'assistant', content: 'Hi there!' },
+  ]);
+});
+
+test('a snapshot that only repeats the start of the answer adds nothing', async () => {
+  const fake = createNative();
+  const engine = createEngine(fake.asNative);
+
+  const stream = engine.ask('Hi');
+  fake.update('Hello there');
+  fake.update('Hello');
+  fake.update('Hello there, friend');
+  fake.complete();
+
+  expect(await collect(stream)).toEqual(['Hello there', ', friend']);
+  expect((await engine.getChatHistory())[1]).toEqual({
+    role: 'assistant',
+    content: 'Hello there, friend',
+  });
+});
+
 test('a destroyed engine refuses to generate', async () => {
   const fake = createNative();
   const engine = createEngine(fake.asNative);
@@ -398,6 +474,105 @@ test('a destroyed engine refuses to generate', async () => {
 
   await expect(engine.ask('Hi').completed()).rejects.toThrow('destroy');
   expect(fake.native.generateStream).not.toHaveBeenCalled();
+});
+
+describe('exact token counts (iOS 26.4+)', () => {
+  const flush = () =>
+    new Promise<void>(resolve => setImmediate(() => resolve()));
+  const words = (count: number) => Array(count).fill('w').join(' ');
+
+  test('trims on the tokenizer counts, once they are in', async () => {
+    const fake = createNative();
+    const engine = createEngine(fake.asNative, { countsTokens: true });
+    await engine.setChatHistory([
+      { role: 'user', content: words(2000) },
+      { role: 'assistant', content: words(2000) },
+      { role: 'user', content: 'short' },
+      { role: 'assistant', content: 'reply' },
+    ]);
+
+    engine.ask('next');
+    expect(fake.native.generateStream).not.toHaveBeenCalled();
+    await flush();
+
+    // 4096 window − 1024 for the answer: the two 2000-token turns can't stay.
+    expect(fake.lastCall().messages).toEqual([
+      { role: 'system', content: 'Be brief.' },
+      { role: 'user', content: 'short' },
+      { role: 'assistant', content: 'reply' },
+      { role: 'user', content: 'next' },
+    ]);
+    expect(fake.native.countTokens).toHaveBeenCalledWith(words(2000));
+  });
+
+  test('a stop before the request starts ends the stream and sends nothing', async () => {
+    const fake = createNative();
+    const engine = createEngine(fake.asNative, { countsTokens: true });
+
+    const stream = engine.ask('Hi');
+    engine.stopGeneration();
+    await flush();
+
+    expect(await collect(stream)).toEqual([]);
+    expect(fake.native.generateStream).not.toHaveBeenCalled();
+  });
+
+  test('a newer turn supersedes one still counting', async () => {
+    const fake = createNative();
+    const engine = createEngine(fake.asNative, { countsTokens: true });
+
+    const first = engine.ask('first');
+    engine.ask('second');
+    await flush();
+
+    expect(await collect(first)).toEqual([]);
+    expect(fake.native.generateStream).toHaveBeenCalledTimes(1);
+    expect(fake.lastCall().messages.at(-1)).toEqual({
+      role: 'user',
+      content: 'second',
+    });
+  });
+
+  test('getStats counts with the tokenizer, plus the input tokens it could not count', async () => {
+    const fake = createNative();
+    const engine = createEngine(fake.asNative, { countsTokens: true });
+
+    const stream = engine.ask('one two three');
+    await flush();
+    fake.update('four five');
+    // System (2) + user (3) words, 4 overhead tokens each = 13: the OS saw
+    // 313, so 300 went to the request itself (instructions, tools).
+    fake.complete({ inputTokens: 313, outputTokens: 2 });
+    await collect(stream);
+
+    const { contextUsed } = await engine.getStats();
+    // System, user and answer (2 + 3 + 2 words, + 4 each) plus the uncounted input tokens.
+    expect(contextUsed).toBe(7 + 3 * 4 + 300);
+  });
+
+  test('uncounted input tokens leave less room for the history', async () => {
+    const fake = createNative();
+    const engine = createEngine(fake.asNative, { countsTokens: true });
+
+    const stream = engine.ask('hello');
+    await flush();
+    fake.update('hi');
+    fake.complete({ inputTokens: 2500, outputTokens: 1 });
+    await collect(stream);
+
+    // 4096 − 1024 − ~2490 uncounted tokens leaves room for under 600 tokens.
+    await engine.setChatHistory([
+      { role: 'user', content: words(800) },
+      { role: 'assistant', content: 'ok' },
+    ]);
+    engine.ask('next');
+    await flush();
+
+    expect(fake.lastCall().messages).toEqual([
+      { role: 'system', content: 'Be brief.' },
+      { role: 'user', content: 'next' },
+    ]);
+  });
 });
 
 describe('token count', () => {

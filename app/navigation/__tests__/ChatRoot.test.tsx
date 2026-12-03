@@ -114,6 +114,8 @@ let mockEnsureVoiceEngine: (slot: string) => Promise<boolean> = async () =>
 // What the OS says about the system models (Apple Intelligence), driven by
 // the tests; downloaded models (id >= 0) are always usable.
 let mockSystemModelStates: Record<number, { status: string }> = {};
+// What systemModels' releaseChatSlotIfUnusable does: empty the chat slot.
+const mockReleaseChatSlotIfUnusable = jest.fn();
 
 jest.mock('services', () => ({
   ...jest.requireActual('services/webSearch'),
@@ -121,6 +123,7 @@ jest.mock('services', () => ({
     id: number,
     states: Record<number, { status: string }> = mockSystemModelStates,
   ) => id >= 0 || states[id]?.status === 'available',
+  releaseChatSlotIfUnusable: () => mockReleaseChatSlotIfUnusable(),
   useAiService: () => {
     const { useEnsureVoiceEngine } = jest.requireActual(
       '../../services/ai/voiceEngines',
@@ -194,6 +197,9 @@ let mockConversationSyncListener: (id: number) => void = () => {};
 
 beforeEach(async () => {
   mockSystemModelStates = {};
+  mockReleaseChatSlotIfUnusable.mockImplementation(() =>
+    setAppState({ modelIdInUse: undefined, conversationIdInUse: undefined }),
+  );
   mockForegroundHeld = false;
   appStateHandler = () => {};
   mockConversationSyncListener = () => {};
@@ -334,18 +340,38 @@ test('mounts the in-use model and shows the empty chat', async () => {
   expect(mockChatInstance.setChatHistory).toHaveBeenCalledWith([]);
 });
 
-test('never loads a system model the OS will not run', async () => {
+test('never loads a system model the OS will not run, and lets go of its slot', async () => {
   const apple = buildModel(-1);
+  mockUseModels.mockReturnValue({ models: [buildModel(0)], loading: false });
   mockGetModelById.mockResolvedValue(apple);
   mockSystemModelStates = { [-1]: { status: 'preparing' } };
   await setAppState({ modelIdInUse: -1 });
 
   const screen = await render(<ChatRoot />);
 
-  // refreshSystemModels lets go of the slot: nothing to load meanwhile.
-  await waitFor(() => expect(mockGetModelById).toHaveBeenCalledWith(-1));
+  // Not stuck loading: the select-a-model screen shows instead.
+  await waitFor(() =>
+    expect(
+      screen.getByText('screens.noModelSelected.pleaseSelectAModel'),
+    ).toBeTruthy(),
+  );
+  expect(mockReleaseChatSlotIfUnusable).toHaveBeenCalled();
   expect(mockCreateChat).not.toHaveBeenCalled();
   expect(screen.queryByText('common.somethingWentWrong')).toBeNull();
+});
+
+test('an unusable system model whose slot could not be released shows the error screen', async () => {
+  mockGetModelById.mockResolvedValue(buildModel(-1));
+  mockSystemModelStates = { [-1]: { status: 'preparing' } };
+  mockReleaseChatSlotIfUnusable.mockResolvedValue(undefined);
+  await setAppState({ modelIdInUse: -1 });
+
+  const screen = await render(<ChatRoot />);
+
+  await waitFor(() =>
+    expect(screen.getByText('common.somethingWentWrong')).toBeTruthy(),
+  );
+  expect(mockCreateChat).not.toHaveBeenCalled();
 });
 
 test('a system model let go of while in use swaps the chat for NoModelSelectedScreen', async () => {
