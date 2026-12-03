@@ -4,16 +4,18 @@ import { log } from 'helpers';
 import { isChatPipeline, isSystemModel } from 'types';
 
 // Onboarding shows when no downloaded chat model is selected, installed or in
-// download, and then:
-// - with a usable system model (Apple Intelligence): once. It offers that
-//   model next to the downloads, and is remembered as seen when left.
-// - without one: every launch, seen or not — there is nothing to chat with.
-// The system model's row is not enough to go by: it stays when Apple
-// Intelligence is switched off, so availability comes from syncSystemModels.
+// download — and never with a usable system model (Apple Intelligence): the
+// app starts on it instead (selectSystemModelIfSlotFree). The system model's
+// row is not enough to go by: it stays when Apple Intelligence is switched
+// off, so availability comes from syncSystemModels.
 export async function needsOnboarding(
   systemModelAvailable: boolean,
 ): Promise<boolean> {
-  const { modelIdInUse, onboardingSeen } = getAppState();
+  if (systemModelAvailable) {
+    return false;
+  }
+
+  const { modelIdInUse } = getAppState();
 
   if (modelIdInUse !== undefined && !isSystemModel({ id: modelIdInUse })) {
     return false;
@@ -30,11 +32,7 @@ export async function needsOnboarding(
         model => isChatPipeline(model.pipeline) && !isSystemModel(model),
       ) || downloads.some(download => isChatPipeline(download.model.pipeline));
 
-    if (hasDownloadedChatModel) {
-      return false;
-    }
-
-    return systemModelAvailable ? onboardingSeen !== true : true;
+    return !hasDownloadedChatModel;
   } catch (error) {
     log('needsOnboarding failed', error, { capture: true });
     return false;

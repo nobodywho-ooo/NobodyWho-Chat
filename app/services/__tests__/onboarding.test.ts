@@ -2,7 +2,7 @@ import { APPLE_FOUNDATION_MODEL_ID, ModelPipeline } from 'types';
 
 import { needsOnboarding } from '../onboarding';
 
-let mockAppState: { modelIdInUse?: number; onboardingSeen?: boolean };
+let mockAppState: { modelIdInUse?: number };
 jest.mock('database', () => ({
   getAppState: () => mockAppState,
 }));
@@ -29,36 +29,28 @@ beforeEach(() => {
 });
 
 describe('with Apple Intelligence available', () => {
-  beforeEach(() => {
-    mockGetAllModels.mockResolvedValue([appleRow]);
-  });
-
-  test('shows once, while not seen', async () => {
-    await expect(needsOnboarding(true)).resolves.toBe(true);
-  });
-
-  test('never again once seen', async () => {
-    mockAppState = { onboardingSeen: true };
+  test('never shows: the app starts on the built-in model', async () => {
+    mockGetAllModels.mockResolvedValue([appleRow, whisper]);
     await expect(needsOnboarding(true)).resolves.toBe(false);
   });
 
-  test('the built-in model being selected does not count as seen', async () => {
-    mockAppState = { modelIdInUse: APPLE_FOUNDATION_MODEL_ID };
-    await expect(needsOnboarding(true)).resolves.toBe(true);
-  });
-
-  test('voice models alone do not skip it', async () => {
-    mockGetAllModels.mockResolvedValue([appleRow, whisper]);
-    await expect(needsOnboarding(true)).resolves.toBe(true);
+  test('skips the lookup', async () => {
+    await needsOnboarding(true);
+    expect(mockGetAllModels).not.toHaveBeenCalled();
   });
 });
 
 describe('without Apple Intelligence', () => {
-  test('shows whenever no chat model is downloaded, even if seen', async () => {
-    mockAppState = { onboardingSeen: true };
+  test('shows whenever no chat model is downloaded', async () => {
     // The row of a built-in model switched off since does not count.
     mockGetAllModels.mockResolvedValue([appleRow, whisper]);
 
+    await expect(needsOnboarding(false)).resolves.toBe(true);
+  });
+
+  test('a built-in model selected but switched off since does not count', async () => {
+    mockAppState = { modelIdInUse: APPLE_FOUNDATION_MODEL_ID };
+    mockGetAllModels.mockResolvedValue([appleRow]);
     await expect(needsOnboarding(false)).resolves.toBe(true);
   });
 });
