@@ -1,6 +1,11 @@
 import { Platform } from 'react-native';
-import { getAppState } from 'database';
-import { getModelById, getModelDownloads, insertModel } from 'repositories';
+import { getAppState, setAppState } from 'database';
+import {
+  getAllModels,
+  getModelById,
+  getModelDownloads,
+  insertModel,
+} from 'repositories';
 import { AGENTIC_TAG, log } from 'helpers';
 import {
   APPLE_FOUNDATION_MODEL_ID,
@@ -8,6 +13,7 @@ import {
   ModelPipeline,
   ModelSlot,
   isChatPipeline,
+  isSystemModel,
 } from 'types';
 
 import {
@@ -16,7 +22,11 @@ import {
   getAppleModelVariant,
 } from './ai/apple/appleModelVariant';
 import { AppleModelInfo, getAppleModelInfo } from './ai/apple/nativeAppleLLM';
-import { releaseSlots, selectModelIfSlotFree } from './modelSelection';
+import {
+  releaseSlots,
+  selectModel,
+  selectModelIfSlotFree,
+} from './modelSelection';
 
 // Models the OS ships. They get a `models` row like a finished download (so
 // conversations can reference them and every model list shows them), written
@@ -114,6 +124,44 @@ export const selectSystemModelIfSlotFree = async (): Promise<boolean> => {
     return await selectModelIfSlotFree(model);
   } catch (error) {
     log('selectSystemModelIfSlotFree failed', error, { capture: true });
+    return false;
+  }
+};
+
+export const BONSAI_4B_MODEL_ID = 15;
+
+//TODO: delete in future version
+export const switchFromBonsai4bOnce = async (): Promise<boolean> => {
+  const model = availableSystemModel;
+  const { modelIdInUse, switchedFromBonsai4b } = getAppState();
+
+  if (
+    !model ||
+    switchedFromBonsai4b === true ||
+    modelIdInUse !== BONSAI_4B_MODEL_ID
+  ) {
+    return false;
+  }
+
+  try {
+    const downloadedChatModels = (await getAllModels()).filter(
+      candidate =>
+        isChatPipeline(candidate.pipeline) && !isSystemModel(candidate),
+    );
+
+    if (
+      downloadedChatModels.length !== 1 ||
+      downloadedChatModels[0].id !== BONSAI_4B_MODEL_ID
+    ) {
+      return false;
+    }
+
+    await selectModel(model);
+    await setAppState({ switchedFromBonsai4b: true });
+    log('switchFromBonsai4bOnce: switched the chat slot to the system model');
+    return true;
+  } catch (error) {
+    log('switchFromBonsai4bOnce failed', error, { capture: true });
     return false;
   }
 };

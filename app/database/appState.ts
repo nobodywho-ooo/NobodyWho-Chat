@@ -34,6 +34,7 @@ export type AppState = {
   conversationIdInUse?: number;
   assistantConfig?: AssistantConfig;
   onboardingSeen?: boolean;
+  switchedFromBonsai4b?: boolean; //TODO: delete in future version
 };
 
 function sameAssistantConfig(
@@ -105,17 +106,22 @@ export function subscribeAppState(listener: AppStateListener): () => void {
 export async function setAppState(patch: Partial<AppState>): Promise<void> {
   const prev = _state;
   const next = { ...prev, ...patch };
+  console.log(next.switchedFromBonsai4b);
+
   if (
     MODEL_SLOTS.every(
       ({ appStateKey }) => next[appStateKey] === prev[appStateKey],
     ) &&
     next.conversationIdInUse === prev.conversationIdInUse &&
     next.onboardingSeen === prev.onboardingSeen &&
+    next.switchedFromBonsai4b === prev.switchedFromBonsai4b &&
     sameAssistantConfig(next.assistantConfig, prev.assistantConfig)
   ) {
     return;
   }
+
   _state = next;
+
   await getStorage().setItem(APP_STATE, JSON.stringify(next));
 
   if (

@@ -36,6 +36,7 @@ import {
   needsOnboarding,
   prefetchModelCatalogue,
   selectSystemModelIfSlotFree,
+  switchFromBonsai4bOnce,
   syncSystemModels,
 } from 'services';
 import {
@@ -183,6 +184,7 @@ function AppLoader() {
       await hydrateAppState();
       await dropStaleIdsInUse();
       const systemModelAvailable = await syncSystemModels();
+      await switchFromBonsai4bOnce();
       const showsOnboarding = await needsOnboarding(systemModelAvailable);
 
       if (!showsOnboarding) {

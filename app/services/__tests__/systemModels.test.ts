@@ -1,9 +1,11 @@
 import { APPLE_FOUNDATION_MODEL_ID, ModelPipeline, ModelSlot } from 'types';
 
 import {
+  BONSAI_4B_MODEL_ID,
   appleFoundationModel,
   getAvailableSystemModel,
   selectSystemModelIfSlotFree,
+  switchFromBonsai4bOnce,
   syncSystemModels,
 } from '../systemModels';
 
@@ -21,20 +23,30 @@ jest.mock('../ai/apple/appleModelVariant', () => ({
 const mockInsertModel = jest.fn();
 const mockGetModelById = jest.fn();
 const mockGetModelDownloads = jest.fn();
+const mockGetAllModels = jest.fn();
 jest.mock('repositories', () => ({
+  getAllModels: () => mockGetAllModels(),
   insertModel: (...args: unknown[]) => mockInsertModel(...args),
   getModelById: (...args: unknown[]) => mockGetModelById(...args),
   getModelDownloads: () => mockGetModelDownloads(),
 }));
 
 let mockModelIdInUse: number | undefined;
+let mockSwitchedFromBonsai4b: boolean | undefined;
+const mockSetAppState = jest.fn();
 jest.mock('database', () => ({
-  getAppState: () => ({ modelIdInUse: mockModelIdInUse }),
+  getAppState: () => ({
+    modelIdInUse: mockModelIdInUse,
+    switchedFromBonsai4b: mockSwitchedFromBonsai4b,
+  }),
+  setAppState: (...args: unknown[]) => mockSetAppState(...args),
 }));
 
 const mockSelectModelIfSlotFree = jest.fn();
 const mockReleaseSlots = jest.fn();
+const mockSelectModel = jest.fn();
 jest.mock('../modelSelection', () => ({
+  selectModel: (...args: unknown[]) => mockSelectModel(...args),
   selectModelIfSlotFree: (...args: unknown[]) =>
     mockSelectModelIfSlotFree(...args),
   releaseSlots: (...args: unknown[]) => mockReleaseSlots(...args),
@@ -51,6 +63,9 @@ const info = (availability: string) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockModelIdInUse = undefined;
+  mockSwitchedFromBonsai4b = undefined;
+  mockGetAllModels.mockResolvedValue([]);
+  mockSelectModel.mockResolvedValue(true);
   mockInsertModel.mockResolvedValue(undefined);
   mockGetModelDownloads.mockResolvedValue([]);
   mockSelectModelIfSlotFree.mockResolvedValue(true);
@@ -164,5 +179,75 @@ describe('selectSystemModelIfSlotFree', () => {
 
     await expect(selectSystemModelIfSlotFree()).resolves.toBe(false);
     expect(mockSelectModelIfSlotFree).not.toHaveBeenCalled();
+  });
+});
+
+describe('switchFromBonsai4bOnce', () => {
+  const bonsai4b = {
+    id: BONSAI_4B_MODEL_ID,
+    pipeline: ModelPipeline.textGeneration,
+  };
+  const qwen = { id: 7, pipeline: ModelPipeline.textGeneration };
+  const whisper = { id: 9, pipeline: ModelPipeline.speechToText };
+  const appleRow = {
+    id: APPLE_FOUNDATION_MODEL_ID,
+    pipeline: ModelPipeline.textGeneration,
+  };
+
+  beforeEach(async () => {
+    mockGetAppleModelInfo.mockResolvedValue(info('available'));
+    await syncSystemModels();
+    mockModelIdInUse = BONSAI_4B_MODEL_ID;
+    mockGetAllModels.mockResolvedValue([appleRow, bonsai4b, whisper]);
+  });
+
+  test('moves a Bonsai-4B-only user to the system model, once', async () => {
+    await expect(switchFromBonsai4bOnce()).resolves.toBe(true);
+
+    expect(mockSelectModel).toHaveBeenCalledWith(
+      expect.objectContaining({ id: APPLE_FOUNDATION_MODEL_ID }),
+    );
+    expect(mockSetAppState).toHaveBeenCalledWith({
+      switchedFromBonsai4b: true,
+    });
+  });
+
+  test('never again once done: picking Bonsai 4B back sticks', async () => {
+    mockSwitchedFromBonsai4b = true;
+
+    await expect(switchFromBonsai4bOnce()).resolves.toBe(false);
+    expect(mockSelectModel).not.toHaveBeenCalled();
+  });
+
+  test('leaves a user with another downloaded chat model alone', async () => {
+    mockGetAllModels.mockResolvedValue([appleRow, bonsai4b, qwen]);
+
+    await expect(switchFromBonsai4bOnce()).resolves.toBe(false);
+    expect(mockSelectModel).not.toHaveBeenCalled();
+    expect(mockSetAppState).not.toHaveBeenCalled();
+  });
+
+  test('only applies while Bonsai 4B is the selected model', async () => {
+    mockModelIdInUse = undefined;
+
+    await expect(switchFromBonsai4bOnce()).resolves.toBe(false);
+    expect(mockGetAllModels).not.toHaveBeenCalled();
+  });
+
+  test('waits for a usable system model, without using up its one go', async () => {
+    mockGetAppleModelInfo.mockResolvedValue(
+      info('appleIntelligenceNotEnabled'),
+    );
+    await syncSystemModels();
+
+    await expect(switchFromBonsai4bOnce()).resolves.toBe(false);
+    expect(mockSetAppState).not.toHaveBeenCalled();
+  });
+
+  test('a failure never escapes into startup', async () => {
+    mockGetAllModels.mockRejectedValue(new Error('db down'));
+
+    await expect(switchFromBonsai4bOnce()).resolves.toBe(false);
+    expect(mockSetAppState).not.toHaveBeenCalled();
   });
 });
