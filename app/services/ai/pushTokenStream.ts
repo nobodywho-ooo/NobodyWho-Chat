@@ -20,8 +20,6 @@ export class PushTokenStream implements ChatTokenStream {
       this.resolveSettled = resolve;
       this.rejectSettled = reject;
     });
-    // A caller that only iterates never reads `settled`; don't let its
-    // rejection surface as unhandled.
     this.settled.catch(() => undefined);
   }
 
@@ -33,6 +31,7 @@ export class PushTokenStream implements ChatTokenStream {
     if (this.isDone || token.length === 0) {
       return;
     }
+
     this.queue.push(token);
     this.text += token;
     this.notify();
@@ -42,6 +41,7 @@ export class PushTokenStream implements ChatTokenStream {
     if (this.isDone) {
       return;
     }
+
     this.finished = true;
     this.resolveSettled(this.text);
     this.notify();
@@ -51,6 +51,7 @@ export class PushTokenStream implements ChatTokenStream {
     if (this.isDone) {
       return;
     }
+
     this.failure = { error };
     this.rejectSettled(error);
     this.notify();

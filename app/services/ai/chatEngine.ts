@@ -1,15 +1,7 @@
 import type { Message, Options, Prompt } from 'react-native-nobodywho';
 
 // The chat backend as the app sees it. Deliberately the subset of nobodywho's
-// `Chat` the app calls, with the same names and shapes, so:
-//  - a nobodywho `Chat` *is* a ChatEngine (no wrapper; CHAT_ENGINE returns it
-//    as-is and the compiler checks it still fits);
-//  - other runtimes (Apple Foundation Models today, Gemini Nano maybe later)
-//    plug in as adapters that mimic it;
-//  - when nobodywho grows a backend for one of those, its adapter is deleted
-//    and CHAT_ENGINE hands back a nobodywho `Chat` again — no call site moves.
-// Message and Prompt stay nobodywho's types for the same reason: they are the
-// history format the database round-trips through (helpers/chatHistory.ts).
+// `Chat` the app calls, with the same names and shapes
 
 /** A streamed answer: iterate it for tokens, or await the whole text. */
 export interface ChatTokenStream extends AsyncIterable<string> {
