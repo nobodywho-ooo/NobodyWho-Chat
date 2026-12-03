@@ -224,7 +224,7 @@ export const chatToolSpecs = (): ChatToolSpec[] => [
 
 // Built lazily per chat (not at module load): constructing a Tool starts a
 // native polling loop, so we only want live tools for a chat that supports
-// tool calling. AiService calls this when `model.toolCalling` is true.
+// tool calling. AiService calls this when `supportsToolCalling(model)`.
 export const buildChatTools = (): Tool[] =>
   chatToolSpecs().map(
     spec =>

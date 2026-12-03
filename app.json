@@ -1,6 +1,6 @@
 {
   "name": "reffen",
-  "displayName": "NobodyWho",
+  "displayName": "Local AI",
   "scheme": "nobodywho",
   "plugins": [
     "expo-audio",

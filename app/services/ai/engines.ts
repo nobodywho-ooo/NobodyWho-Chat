@@ -14,6 +14,7 @@ import {
   modelDirectoryPath,
   multimodalContextSize,
   resolveSttQuantization,
+  supportsToolCalling,
   ttsEngineForModel,
 } from 'helpers';
 import {
@@ -151,7 +152,7 @@ const openNobodyWhoChat: ChatOpen = async (model, opts) => {
   const enableThinking = model.thinking && (opts.thinking ?? true);
 
   const useTools =
-    model.toolCalling &&
+    supportsToolCalling(model) &&
     (opts.toolCalling ?? true) &&
     model.pipeline === ModelPipeline.textGeneration;
 

@@ -124,7 +124,7 @@ export const SettingsScreen: React.FC = () => {
         onPress={() => router.push(Routes.acknowledgements)}
       />
       <Text variant="h3" bold style={styles.appName}>
-        NobodyWho Chat
+        Local AI by NobodyWho
       </Text>
       <Text variant="body2" style={styles.appInfo}>
         {appInfo}

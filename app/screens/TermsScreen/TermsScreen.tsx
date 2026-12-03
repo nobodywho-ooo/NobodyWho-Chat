@@ -3,11 +3,11 @@ import { MarkdownDocument } from 'components';
 
 const TERMS_MARKDOWN = `# Terms & Conditions
 
-These Terms & Conditions ("Terms") govern your use of the **NobodyWho Chat** mobile application (the "App"), provided by **NobodyWho ApS** (CVR-nr. 46025350) ("NobodyWho", "we", "us", or "our"). By downloading, installing, or using the App, you agree to be bound by these Terms. If you do not agree, please do not use the App.
+These Terms & Conditions ("Terms") govern your use of the **Local AI** mobile application (the "App"), provided by **NobodyWho ApS** (CVR-nr. 46025350) ("NobodyWho", "we", "us", or "our"). By downloading, installing, or using the App, you agree to be bound by these Terms. If you do not agree, please do not use the App.
 
 ## 1. The App
 
-NobodyWho Chat lets you download large language models and run them directly on your device to chat with them offline. Model inference and your conversation history are processed and stored locally on your device.
+Local AI lets you download large language models and run them directly on your device to chat with them offline. Model inference and your conversation history are processed and stored locally on your device.
 
 ## 2. Eligibility
 

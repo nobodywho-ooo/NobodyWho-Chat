@@ -5,6 +5,7 @@ import {
   type MarkdownStyle,
 } from 'react-native-enriched-markdown';
 import { StreamdownText } from 'react-native-streamdown';
+import { useIsDrawerMoving } from 'hooks';
 import type { AttributedBlock } from 'services';
 
 import { WebSourceBadge } from './WebSearch';
@@ -26,6 +27,8 @@ export const AnswerBody: React.FC<AnswerBodyProps> = ({
   markdownStyle,
   onLinkPress,
 }) => {
+  const isDrawerMoving = useIsDrawerMoving();
+
   if (text.length === 0) {
     return null;
   }
@@ -52,6 +55,7 @@ export const AnswerBody: React.FC<AnswerBodyProps> = ({
             markdown={block.text}
             markdownStyle={markdownStyle}
             onLinkPress={onLinkPress}
+            selectable={!isDrawerMoving}
           />
           {block.source && <WebSourceBadge source={block.source} />}
         </View>

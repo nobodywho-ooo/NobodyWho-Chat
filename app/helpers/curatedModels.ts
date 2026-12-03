@@ -14,6 +14,12 @@ import { byCatalogueOrder, DeviceCatalogue } from './modelCatalogue';
 
 export const RECOMMENDED_TAG = 'Recommended';
 export const FIRST_PICK_TAG = 'Great First Pick';
+export const AGENTIC_TAG = 'Agentic capabilities';
+
+// Tool calling is only offered to models the catalogue tags as agentic, even
+// when `toolCalling` is set: other models misuse or never emit tool calls.
+export const supportsToolCalling = (model: Model): boolean =>
+  model.toolCalling && model.tags.includes(AGENTIC_TAG);
 
 export interface CuratedModel {
   accepts: (pipeline: ModelPipeline) => boolean;

@@ -3,9 +3,9 @@ import { MarkdownDocument } from 'components';
 
 const PRIVACY_POLICY_MARKDOWN = `# Privacy Policy
 
-This Privacy Policy explains how **NobodyWho ApS** (CVR-nr. 46025350) ("we", "us", or "our") handles information in connection with the **NobodyWho Chat** mobile application (the "App").
+This Privacy Policy explains how **NobodyWho ApS** (CVR-nr. 46025350) ("we", "us", or "our") handles information in connection with the **Local AI** mobile application (the "App").
 
-NobodyWho Chat is designed to be private by default: your conversations run entirely on your device.
+Local AI is designed to be private by default: your conversations run entirely on your device.
 
 ## 1. Data We Process
 

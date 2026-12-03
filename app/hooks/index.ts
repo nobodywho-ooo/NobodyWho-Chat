@@ -4,6 +4,7 @@ export * from './useDrawerFrame';
 export * from './useIsHalfFolded';
 export * from './useIsSplitWindow';
 export * from './useDrawerScrollGesture';
+export * from './useDrawerMotion';
 export * from './useMessages';
 export * from './useCuratedModels';
 export * from './useDeleteConversation';
