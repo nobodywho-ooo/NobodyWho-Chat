@@ -204,7 +204,7 @@ const openAppleChat: ChatOpen = async (model, opts) => {
 
   const canThink = info.supportsReasoning;
 
-  const useTools = model.toolCalling && (opts.toolCalling ?? true);
+  const useTools = supportsToolCalling(model) && (opts.toolCalling ?? true);
 
   return {
     instance: new AppleChatEngine({

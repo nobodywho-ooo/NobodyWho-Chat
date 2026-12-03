@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { getAppState } from 'database';
 import { getModelById, getModelDownloads, insertModel } from 'repositories';
-import { log } from 'helpers';
+import { AGENTIC_TAG, log } from 'helpers';
 import {
   APPLE_FOUNDATION_MODEL_ID,
   Model,
@@ -42,7 +42,7 @@ export const appleFoundationModel = (
   huggingfaceUrl: '',
   parts: [],
   pipeline: ModelPipeline.textGeneration,
-  tags: [],
+  tags: [AGENTIC_TAG],
   languages: info.supportedLanguages,
   supportedFileFormat: [],
 });
