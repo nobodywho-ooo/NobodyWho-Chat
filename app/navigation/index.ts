@@ -26,14 +26,8 @@ import {
   OnboardingFinishContext,
   useOnboardingFinish,
 } from './OnboardingFinish';
-import type {
-  OnboardingFinish,
-  OnboardingFinishOptions,
-} from './OnboardingFinish';
 import { DRAWER_ROUTE_NAMES, Routes } from './routes';
 import { navigationIntegration } from './sentry';
-
-export type { OnboardingFinish, OnboardingFinishOptions };
 
 export {
   ChatRoot,

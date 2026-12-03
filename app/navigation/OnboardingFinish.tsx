@@ -1,12 +1,7 @@
 import { createContext, useContext } from 'react';
 
-export interface OnboardingFinishOptions {
-  unseen?: boolean;
-}
-
-export type OnboardingFinish = (options?: OnboardingFinishOptions) => void;
-
-export const OnboardingFinishContext = createContext<OnboardingFinish>(
+// Ends onboarding: the root layout swaps the onboarding routes for the app's.
+export const OnboardingFinishContext = createContext<() => void>(
   () => undefined,
 );
 

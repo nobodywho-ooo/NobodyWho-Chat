@@ -13,7 +13,6 @@ interface OnboardingCardProps {
   title: string;
   titleDetail?: string;
   sizeGB?: number;
-  sizeNote?: string;
   tags?: React.ReactNode;
   small?: boolean;
   onPress: () => void;
@@ -25,7 +24,6 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
   title,
   titleDetail,
   sizeGB,
-  sizeNote,
   tags,
   small = false,
   onPress,
@@ -71,12 +69,7 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
             </Text>
           )}
         </View>
-        {sizeNote !== undefined && (
-          <Text variant="body2" style={{ color: colors.onSurfaceVariant }}>
-            {sizeNote}
-          </Text>
-        )}
-        {sizeNote === undefined && sizeGB !== undefined && sizeGB > 0 && (
+        {sizeGB !== undefined && sizeGB > 0 && (
           <View style={styles.sizeContainer}>
             <PlatformIcon
               iosIconName="internaldrive"

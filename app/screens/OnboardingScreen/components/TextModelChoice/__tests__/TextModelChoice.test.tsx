@@ -9,7 +9,7 @@ import {
 } from 'helpers';
 import type { CuratedModels } from 'hooks';
 import { buildModel } from 'jest/factories/model';
-import { APPLE_FOUNDATION_MODEL_ID, Model, ModelPipeline } from 'types';
+import { Model, ModelPipeline } from 'types';
 
 import { OnboardingContext } from '../../../hooks/useOnboarding';
 import { mockRouter, mockSetOptions } from 'jest/mock/node-modules';
@@ -98,20 +98,6 @@ test.each<[string, CuratedAvailability]>([
   },
 );
 
-test('a built-in model with no voice models to offer finishes onboarding', async () => {
-  const builtIn = buildModel(APPLE_FOUNDATION_MODEL_ID, { parts: [] });
-  const onFinish = jest.fn();
-  mockAvailabilityOf
-    .mockReturnValueOnce({ kind: 'manual' })
-    .mockReturnValueOnce({ kind: 'ready' });
-  await renderChoice([builtIn, recommended], onFinish);
-
-  await fireEvent.press(screen.getByLabelText(builtIn.name));
-
-  expect(onFinish).toHaveBeenCalledWith();
-  expect(mockRouter.push).not.toHaveBeenCalled();
-});
-
 test('puts Skip in the header and leaves going back alone', async () => {
   const onFinish = jest.fn();
   await renderChoice([firstPick], onFinish);
@@ -119,14 +105,12 @@ test('puts Skip in the header and leaves going back alone', async () => {
   const options = mockSetOptions.mock.lastCall[0];
   expect(options.headerBackVisible).toBe(true);
   expect(options.gestureEnabled).toBe(true);
-  options.headerRight().props.onPress({ nativeEvent: {} });
-  // Wrapped: the press event must not reach onFinish as its options.
-  expect(onFinish).toHaveBeenCalledWith();
+  expect(options.headerRight().props.onPress).toBe(onFinish);
   expect(options.unstable_headerRightItems()).toEqual([
     expect.objectContaining({
       type: 'button',
       label: 'screens.onboarding.skip',
-      onPress: expect.any(Function),
+      onPress: onFinish,
     }),
   ]);
   expect(jest.mocked(usePreventRemove).mock.lastCall?.[0]).toBe(false);

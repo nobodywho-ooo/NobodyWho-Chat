@@ -26,7 +26,6 @@ export const VoiceChoice: React.FC = () => {
   const { colors } = useStyled();
   const {
     chatModels,
-    onFinish,
     curatedModels: { availabilityOf, ramGB },
   } = useOnboarding();
   const modelId = Number(params.modelId);
@@ -77,21 +76,12 @@ export const VoiceChoice: React.FC = () => {
   const offersSearch = offersTextAndSearch || offersAllModels;
 
   const download = useCallback(
-    (setup: ModelSetup) => {
-      // Text only with a built-in chat model: everything is already there.
-      if (
-        availabilityOf(curatedOnboardingModels(modelId, setup)).kind === 'ready'
-      ) {
-        onFinish();
-        return;
-      }
-
+    (setup: ModelSetup) =>
       router.push({
         pathname: Routes.onboardingDownload,
         params: { modelId: String(modelId), setup },
-      });
-    },
-    [router, modelId, availabilityOf, onFinish],
+      }),
+    [router, modelId],
   );
 
   return (

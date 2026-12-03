@@ -39,12 +39,7 @@ import {
   switchFromBonsai4bOnce,
   syncSystemModels,
 } from 'services';
-import {
-  OnboardingFinish,
-  OnboardingFinishContext,
-  OnboardingFinishOptions,
-  navigationIntegration,
-} from 'navigation';
+import { OnboardingFinishContext, navigationIntegration } from 'navigation';
 
 // The app's root: the drawers (chat / models / settings on the left, voice
 // assistant on the right). Each menu screen pushes its own sub-screens in its
@@ -63,7 +58,7 @@ const RootStack = ({ showOnboarding }: { showOnboarding: boolean }) => (
 
 interface AppContentProps {
   showOnboarding: boolean;
-  onOnboardingFinish: OnboardingFinish;
+  onOnboardingFinish: () => void;
 }
 
 function AppContent({ showOnboarding, onOnboardingFinish }: AppContentProps) {
@@ -136,16 +131,6 @@ async function dropStaleIdsInUse(): Promise<void> {
   }
 }
 
-// Only an onboarding the user went through is remembered as seen, not one
-// skipped before it showed (`unseen`). Either way, an empty model slot falls
-// back to the system model.
-async function completeOnboarding(leftByUser: boolean) {
-  if (leftByUser) {
-    await setAppState({ onboardingSeen: true });
-  }
-  await selectSystemModelIfSlotFree();
-}
-
 function AppLoader() {
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState(false);
@@ -156,13 +141,7 @@ function AppLoader() {
 
   const finishIntro = useCallback(() => setIntroDone(true), []);
 
-  const finishOnboarding = useCallback((options?: OnboardingFinishOptions) => {
-    setShowOnboarding(false);
-
-    completeOnboarding(options?.unseen !== true).catch(error =>
-      log('finishOnboarding failed', error),
-    );
-  }, []);
+  const finishOnboarding = useCallback(() => setShowOnboarding(false), []);
 
   const init = useCallback(async () => {
     if (running.current) {

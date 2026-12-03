@@ -33,7 +33,6 @@ export type AppState = {
   embeddingModelIdInUse?: number;
   conversationIdInUse?: number;
   assistantConfig?: AssistantConfig;
-  onboardingSeen?: boolean;
   switchedFromBonsai4b?: boolean; //TODO: delete in future version
 };
 
@@ -113,7 +112,6 @@ export async function setAppState(patch: Partial<AppState>): Promise<void> {
       ({ appStateKey }) => next[appStateKey] === prev[appStateKey],
     ) &&
     next.conversationIdInUse === prev.conversationIdInUse &&
-    next.onboardingSeen === prev.onboardingSeen &&
     next.switchedFromBonsai4b === prev.switchedFromBonsai4b &&
     sameAssistantConfig(next.assistantConfig, prev.assistantConfig)
   ) {

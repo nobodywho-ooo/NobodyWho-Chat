@@ -15,7 +15,6 @@ export const TextModelChoice: React.FC = () => {
   const { t } = useTranslation();
   const {
     chatModels,
-    onFinish,
     curatedModels: { availabilityOf },
   } = useOnboarding();
 
@@ -41,21 +40,12 @@ export const TextModelChoice: React.FC = () => {
         return;
       }
 
-      // A built-in model with no voice models to offer: nothing to download.
-      if (
-        availabilityOf(curatedOnboardingModels(model.id, 'textOnly')).kind ===
-        'ready'
-      ) {
-        onFinish();
-        return;
-      }
-
       router.push({
         pathname: Routes.onboardingDownload,
         params: { modelId: String(model.id), setup: 'textOnly' },
       });
     },
-    [router, availabilityOf, onFinish],
+    [router, availabilityOf],
   );
 
   return (

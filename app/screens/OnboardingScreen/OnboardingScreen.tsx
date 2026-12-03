@@ -1,13 +1,12 @@
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { DeviceCatalogue, log, onboardingChatModels } from 'helpers';
-import type { OnboardingFinish } from 'navigation';
-import { getAvailableSystemModel, getDeviceCatalogue } from 'services';
+import { getDeviceCatalogue } from 'services';
 
 import { LoadingScreen } from '../LoadingScreen/LoadingScreen';
 import { OnboardingProvider } from './components';
 
 interface OnboardingScreenProps {
-  onFinish: OnboardingFinish;
+  onFinish: () => void;
   children: ReactNode;
 }
 
@@ -31,12 +30,9 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
           return;
         }
 
-        if (
-          onboardingChatModels(loaded).length === 0 &&
-          getAvailableSystemModel() === undefined
-        ) {
+        if (onboardingChatModels(loaded).length === 0) {
           // Nothing to set up for the user: no onboarding.
-          onFinishRef.current({ unseen: true });
+          onFinishRef.current();
           return;
         }
 
@@ -44,7 +40,7 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
       } catch (error) {
         log('OnboardingScreen getDeviceCatalogue', error);
         if (isMounted) {
-          onFinishRef.current({ unseen: true });
+          onFinishRef.current();
         }
       }
     };

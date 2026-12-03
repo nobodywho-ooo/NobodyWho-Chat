@@ -135,7 +135,7 @@ export const OnboardingDownload: React.FC = () => {
           <Button
             title={t('screens.onboarding.start')}
             testID="onboarding-start-button"
-            onPress={() => onFinish()}
+            onPress={onFinish}
           />
         </View>
       </View>
