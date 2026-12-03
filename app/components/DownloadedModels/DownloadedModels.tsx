@@ -81,9 +81,11 @@ export const DownloadedModels: React.FC<DownloadedModelsProps> = ({
         // when the directory is removed.
         const held = slotsHolding(model.id, appState);
         held.forEach(slot => slots[slot].dispose());
+
         await releaseSlots(held.filter(slot => slot !== ModelSlot.chat));
 
         const filesDeleted = await deleteModelFiles(model);
+
         if (!filesDeleted) {
           throw new Error('files not deleted');
         }

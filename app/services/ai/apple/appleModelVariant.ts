@@ -9,7 +9,6 @@ export type AppleModelVariantId = 'core3' | 'coreAdvanced3' | 'unknown';
 
 export interface AppleModelVariant {
   id: AppleModelVariantId;
-  /** Apple's own name for it, as the OS reports it. */
   displayName: string;
 }
 

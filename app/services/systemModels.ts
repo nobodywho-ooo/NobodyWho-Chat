@@ -28,12 +28,6 @@ import {
   selectModelIfSlotFree,
 } from './modelSelection';
 
-// Models the OS ships. They get a `models` row like a finished download (so
-// conversations can reference them and every model list shows them), written
-// at launch once the OS says the model is usable. The row is never deleted:
-// ON DELETE CASCADE would take the conversations with it — so a row alone
-// doesn't mean usable; availability is what syncSystemModels found this launch.
-
 export const appleFoundationModel = (
   info: AppleModelInfo,
   variant?: AppleModelVariant,
@@ -41,12 +35,9 @@ export const appleFoundationModel = (
   id: APPLE_FOUNDATION_MODEL_ID,
   name: 'Apple Intelligence',
   sizeGB: 0,
-  // 3B (AFM 3 Core) or 20B (AFM 3 Core Advanced, on Apple's most capable
-  // hardware) as the OS reports it; 0 (label hidden) when it can't say.
   parameterCountBillions: appleParameterCountBillions(variant),
   author: 'Apple',
   family: 'apple',
-  // Reasoning depends on the OS (iOS 27+); the loaded engine reports it.
   thinking: info.supportsReasoning,
   toolCalling: true,
   huggingfaceUrl: '',
@@ -57,7 +48,6 @@ export const appleFoundationModel = (
   supportedFileFormat: [],
 });
 
-// The usable system model found this launch, if any.
 let availableSystemModel: Model | undefined;
 
 export const getAvailableSystemModel = (): Model | undefined =>

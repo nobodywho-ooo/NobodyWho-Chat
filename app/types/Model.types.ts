@@ -156,8 +156,6 @@ export const MODEL_SLOTS: readonly ModelSlotSpec[] = [
   },
 ];
 
-// The slot a model can occupy, or undefined for a pipeline nothing can load
-// yet (textRanking, imageToImage).
 export const slotForPipeline = (
   pipeline: ModelPipeline,
 ): ModelSlot | undefined =>
@@ -165,9 +163,11 @@ export const slotForPipeline = (
 
 export const modelSlotSpec = (slot: ModelSlot): ModelSlotSpec => {
   const spec = MODEL_SLOTS.find(entry => entry.slot === slot);
+
   if (!spec) {
     throw new Error(`modelSlotSpec: unknown slot ${slot}`);
   }
+
   return spec;
 };
 
@@ -179,10 +179,6 @@ export const pipelineIngestsAudio = (pipeline: ChatPipeline): boolean =>
   pipeline === ModelPipeline.audioTextToText ||
   pipeline === ModelPipeline.imageAudioTextToText;
 
-// What runs a model. Downloaded GGUF/ONNX models go through nobodywho; system
-// models ship with the OS and are only ever chat models. A system model still
-// gets a row in `models` (conversations reference it by id), under a reserved
-// negative id no catalogue entry can take.
 export enum ModelRuntime {
   nobodywho = 'nobodywho',
   appleFoundation = 'appleFoundation',
@@ -195,6 +191,5 @@ export const modelRuntime = (model: Pick<Model, 'id'>): ModelRuntime =>
     ? ModelRuntime.appleFoundation
     : ModelRuntime.nobodywho;
 
-/** Ships with the OS: nothing to download, nothing to delete. */
 export const isSystemModel = (model: Pick<Model, 'id'>): boolean =>
   modelRuntime(model) !== ModelRuntime.nobodywho;
