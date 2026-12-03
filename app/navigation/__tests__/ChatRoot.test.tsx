@@ -215,14 +215,15 @@ beforeEach(async () => {
   mockGetMessagesByConversationId.mockReset().mockResolvedValue([]);
   mockInsertConversation.mockReset().mockResolvedValue(9);
   mockInsertMessage.mockReset().mockResolvedValue(1);
-  // Reset the real appState store between tests.
+  // Reset the real appState store between tests. The message starters (off by
+  // default) are on: they are what shows the chat screen is up and empty.
   await setAppState({
     modelIdInUse: undefined,
     ttsModelIdInUse: undefined,
     sttModelIdInUse: undefined,
     vadModelIdInUse: undefined,
     conversationIdInUse: undefined,
-    assistantConfig: undefined,
+    assistantConfig: { ...DEFAULT_ASSISTANT_CONFIG, messageStarters: true },
   });
 });
 
@@ -241,7 +242,8 @@ const getInputBar = (screen: Awaited<ReturnType<typeof render>>) => {
   return bar;
 };
 
-// An empty chat offers the message starters above the input bar; wait for the
+// An empty chat offers the message starters above the input bar (turned on in
+// beforeEach); wait for the
 // chat screen to mount and confirm that empty state is visible.
 const showEmptyChat = async (screen: Awaited<ReturnType<typeof render>>) => {
   await waitFor(() => {
@@ -412,6 +414,7 @@ test('disposes and rebuilds the chat when the assistant config changes', async (
         thinking: false,
         toolCalling: false,
         contextSize: 2000,
+        messageStarters: false,
         ttsVoice: 'M1',
         ttsLanguage: 'en',
       },
@@ -428,6 +431,25 @@ test('disposes and rebuilds the chat when the assistant config changes', async (
     thinking: false,
     toolCalling: false,
   });
+});
+
+test('toggling message starters keeps the loaded chat', async () => {
+  await setAppState({ modelIdInUse: 0 });
+
+  const screen = await render(<ChatRoot />);
+  await showEmptyChat(screen);
+
+  await act(async () => {
+    await setAppState({
+      assistantConfig: { ...DEFAULT_ASSISTANT_CONFIG, messageStarters: false },
+    });
+  });
+
+  expect(
+    screen.queryByText('components.messageStarters.planParisTrip.title'),
+  ).toBeNull();
+  expect(mockDisposeChat).not.toHaveBeenCalled();
+  expect(mockCreateChat).toHaveBeenCalledTimes(1);
 });
 
 // What a first use of the speech engine does (a read-aloud, a dictation, the

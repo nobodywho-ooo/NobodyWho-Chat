@@ -93,6 +93,14 @@ exports[`renders correctly SettingsScreen 1`] = `
         screens.settings.about
       </Text>
       <ListItem
+        androidIconName="code"
+        iconColor="#e27426"
+        iosIconName="chevron.left.forwardslash.chevron.right"
+        onPress={[Function]}
+        subtitle="screens.settings.nobodywhoGithubSubtitle"
+        title="screens.settings.nobodywhoGithub"
+      />
+      <ListItem
         androidIconName="link"
         iconColor="#e27426"
         iosIconName="link"

@@ -6,7 +6,6 @@ import { PlatformIcon, Text, FloatingSheet } from 'components';
 import { openExternalUrl } from 'helpers';
 import { useStyled } from 'hooks';
 import {
-  github as GitHubLogo,
   logo as AppLogo,
   nobodywhoWordmark as NobodyWhoWordmark,
   x as XLogo,
@@ -32,12 +31,6 @@ const LINKS: readonly Link[] = [
     url: 'https://www.nobodywho.ai/',
     Logo: NobodyWhoWordmark,
     wide: true,
-  },
-  {
-    key: 'nobodywho-github',
-    labelKey: 'screens.settings.nobodywhoGithub',
-    url: 'https://github.com/nobodywho-ooo/nobodywho',
-    Logo: GitHubLogo,
   },
   {
     key: 'app-repository',

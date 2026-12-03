@@ -23,6 +23,7 @@ import {
   Toast,
 } from 'components';
 import { useTheme } from 'context';
+import { DEFAULT_ASSISTANT_CONFIG } from 'database';
 import {
   useAppState,
   useKeepAwakeWhile,
@@ -99,7 +100,10 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const titleInsets = useHeaderTitleInsets();
   const { slots, chatPipeline } = useAiService();
   const column = useChatColumn();
-  const { ttsModelIdInUse, sttModelIdInUse } = useAppState();
+  const { ttsModelIdInUse, sttModelIdInUse, assistantConfig } = useAppState();
+  const startersEnabled =
+    assistantConfig?.messageStarters ??
+    DEFAULT_ASSISTANT_CONFIG.messageStarters;
 
   const canPlayAudio = ttsModelIdInUse !== undefined;
   const canDictate = sttModelIdInUse !== undefined;
@@ -384,7 +388,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
 
   const isEmptyChat = !hasMessages && !historyPending;
 
-  const showStarters = isEmptyChat && !attachExpanded;
+  const showStarters = startersEnabled && isEmptyChat && !attachExpanded;
   const messageStarters = useMemo(
     () =>
       showStarters && (

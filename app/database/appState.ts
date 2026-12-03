@@ -12,6 +12,7 @@ export type AssistantConfig = {
   thinking: boolean;
   toolCalling: boolean;
   contextSize: number;
+  messageStarters: boolean;
   ttsVoice?: string;
   ttsLanguage?: string;
   sttLanguage?: string;
@@ -23,6 +24,7 @@ export const DEFAULT_ASSISTANT_CONFIG: AssistantConfig = {
   thinking: true,
   toolCalling: false,
   contextSize: 8000,
+  messageStarters: false,
 };
 
 export type AppState = {
@@ -53,6 +55,7 @@ function sameAssistantConfig(
     a.thinking === b.thinking &&
     a.toolCalling === b.toolCalling &&
     a.contextSize === b.contextSize &&
+    a.messageStarters === b.messageStarters &&
     a.ttsVoice === b.ttsVoice &&
     a.ttsLanguage === b.ttsLanguage &&
     a.sttLanguage === b.sttLanguage

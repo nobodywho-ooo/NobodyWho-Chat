@@ -340,6 +340,64 @@ exports[`renders correctly CustomizeAssistantScreen 1`] = `
             "flexDirection": "row",
             "gap": 12,
             "justifyContent": "space-between",
+            "marginTop": 20,
+          }
+        }
+      >
+        <View
+          style={
+            {
+              "flex": 1,
+            }
+          }
+        >
+          <Text
+            bold={true}
+          >
+            screens.customizeAssistant.messageStarters
+          </Text>
+          <Text
+            style={
+              {
+                "color": "#7c7c7c",
+              }
+            }
+            variant="body2"
+          >
+            screens.customizeAssistant.messageStartersSubtitle
+          </Text>
+        </View>
+        <View
+          style={
+            {
+              "justifyContent": "center",
+            }
+          }
+        >
+          <RCTSwitch
+            accessibilityRole="switch"
+            onChange={[Function]}
+            onResponderTerminationRequest={[Function]}
+            onStartShouldSetResponder={[Function]}
+            onTintColor="#b44618"
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+            testID="message-starters-switch"
+            thumbTintColor="#FFFFFF"
+            value={false}
+          />
+        </View>
+      </View>
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "gap": 12,
+            "justifyContent": "space-between",
             "paddingTop": 20,
           }
         }

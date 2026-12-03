@@ -397,6 +397,7 @@
       "rateAppSubtitle": "Laisser un avis sur le store",
       "website": "Site web",
       "nobodywhoGithub": "NobodyWho GitHub",
+      "nobodywhoGithubSubtitle": "Le moteur open source derrière l'app",
       "appRepository": "Dépôt de l'app",
       "x": "X"
     },
@@ -451,6 +452,8 @@
       "thinkingSubtitle": "Laisser le modèle réfléchir avant de répondre",
       "toolCalling": "Appel d’outils",
       "toolCallingSubtitle": "Disponible uniquement pour les modèles avec le tag Agentic capabilities",
+      "messageStarters": "Suggestions de messages",
+      "messageStartersSubtitle": "Proposer des messages prêts à l’emploi dans une nouvelle conversation",
       "maxTokens": "Tokens max",
       "maxTokensSubtitle": "Taille du contexte de la discussion",
       "decreaseMaxTokens": "Diminuer les tokens max",

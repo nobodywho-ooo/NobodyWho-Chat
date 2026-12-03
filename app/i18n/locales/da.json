@@ -397,6 +397,7 @@
       "rateAppSubtitle": "Skriv en anmeldelse i butikken",
       "website": "Hjemmeside",
       "nobodywhoGithub": "NobodyWho GitHub",
+      "nobodywhoGithubSubtitle": "Open source-motoren bag appen",
       "appRepository": "Appens kildekode",
       "x": "X"
     },
@@ -451,6 +452,8 @@
       "thinkingSubtitle": "Lad modellen ræsonnere, før den svarer",
       "toolCalling": "Værktøjskald",
       "toolCallingSubtitle": "Kun tilgængelig for modeller med tagget Agentic capabilities",
+      "messageStarters": "Beskedforslag",
+      "messageStartersSubtitle": "Foreslå færdige beskeder, når du åbner en ny chat",
       "maxTokens": "Maks. tokens",
       "maxTokensSubtitle": "Samtalens kontekststørrelse",
       "decreaseMaxTokens": "Reducér maks. tokens",

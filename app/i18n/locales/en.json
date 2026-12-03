@@ -397,6 +397,7 @@
       "rateAppSubtitle": "Leave a review on the store",
       "website": "Website",
       "nobodywhoGithub": "NobodyWho GitHub",
+      "nobodywhoGithubSubtitle": "The open-source engine behind the app",
       "appRepository": "App Repository",
       "x": "X"
     },
@@ -451,6 +452,8 @@
       "thinkingSubtitle": "Let the model reason before answering",
       "toolCalling": "Tool calling",
       "toolCallingSubtitle": "Only available for models with the Agentic capabilities tag",
+      "messageStarters": "Message starters",
+      "messageStartersSubtitle": "Suggest ready-made prompts when you open a new chat",
       "maxTokens": "Max tokens",
       "maxTokensSubtitle": "Context size of the conversation",
       "decreaseMaxTokens": "Decrease max tokens",
