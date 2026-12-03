@@ -1,4 +1,5 @@
 import type { ChatToolSpec } from '../../tools';
+import { estimatePromptTokens } from '../../webSearch/constants/context-window';
 import {
   APPLE_DEFAULT_CONTEXT_SIZE,
   AppleChatEngine,
@@ -20,7 +21,7 @@ interface UpdateEvent {
 // test play the native events back for it.
 const createNative = () => {
   const updates: Listener<UpdateEvent>[] = [];
-  const completes: Listener<{ streamId: string }>[] = [];
+  const completes: Listener<{ streamId: string; usage?: object }>[] = [];
   const errors: Listener<{ streamId: string; code?: string; error: string }>[] =
     [];
 
@@ -56,8 +57,8 @@ const createNative = () => {
       [...updates].forEach(l =>
         l({ streamId: lastCall().streamId, content, entries }),
       ),
-    complete: () =>
-      [...completes].forEach(l => l({ streamId: lastCall().streamId })),
+    complete: (usage?: object) =>
+      [...completes].forEach(l => l({ streamId: lastCall().streamId, usage })),
     fail: (code: string, error = 'native failure') =>
       [...errors].forEach(l =>
         l({ streamId: lastCall().streamId, code, error }),
@@ -397,6 +398,60 @@ test('a destroyed engine refuses to generate', async () => {
 
   await expect(engine.ask('Hi').completed()).rejects.toThrow('destroy');
   expect(fake.native.generateStream).not.toHaveBeenCalled();
+});
+
+describe('token count', () => {
+  test('is the native output token count when the OS reports one', async () => {
+    const fake = createNative();
+    const stream = createEngine(fake.asNative).ask('Hi');
+    fake.update('Hello');
+    fake.update('Hello there, how are you?');
+    fake.complete({ inputTokens: 12, outputTokens: 7 });
+
+    expect(await collect(stream)).toHaveLength(2);
+    expect(stream.tokenCount?.()).toBe(7);
+  });
+
+  test('is estimated from the generated text without one, not counted per snapshot', async () => {
+    const fake = createNative();
+    const stream = createEngine(fake.asNative).ask('Hi');
+    const answer = 'word '.repeat(40).trim();
+    fake.update(answer);
+    fake.complete();
+
+    expect(await collect(stream)).toHaveLength(1);
+    expect(stream.tokenCount?.()).toBe(estimatePromptTokens(answer));
+  });
+
+  test('leaves out the <think> markers the engine adds', async () => {
+    const fake = createNative();
+    const stream = createEngine(fake.asNative, {
+      canThink: true,
+      thinking: true,
+    }).ask('Hi');
+    fake.update('', [{ type: 'reasoning', id: 'r1', text: 'Let me see' }]);
+    fake.update('Hello');
+    fake.complete();
+
+    expect(await collect(stream)).toEqual([
+      '<think>',
+      'Let me see',
+      '</think>',
+      'Hello',
+    ]);
+    expect(stream.tokenCount?.()).toBe(estimatePromptTokens('Let me seeHello'));
+  });
+
+  test('is estimated when the generation is stopped', async () => {
+    const fake = createNative();
+    const engine = createEngine(fake.asNative);
+    const stream = engine.ask('Hi');
+    fake.update('Hello there');
+    engine.stopGeneration();
+
+    expect(await collect(stream)).toEqual(['Hello there']);
+    expect(stream.tokenCount?.()).toBe(estimatePromptTokens('Hello there'));
+  });
 });
 
 describe('trimToFit', () => {

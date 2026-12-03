@@ -20,12 +20,6 @@ import {
   unregisterAppleTool,
 } from './nativeAppleLLM';
 
-// Apple Foundation Models behind the ChatEngine interface, through the
-// @react-native-ai/apple TurboModule. Its calls are stateless — every turn
-// sends the whole conversation, rebuilt natively as a transcript — so this
-// class holds what nobodywho's Chat would: the history, the system prompt and
-// the template variables, with the same "a set one stays set" semantics.
-
 /** The system model's window on iOS 26.0–26.3, which can't report its own. */
 export const APPLE_DEFAULT_CONTEXT_SIZE = 4096;
 
@@ -305,6 +299,8 @@ export class AppleChatEngine implements ChatEngine {
     let answer = '';
     let thinkingOpen = false;
     let emittedAny = false;
+    let generatedText = '';
+
     const reasoningSoFar = new Map<string, string>();
     const toolIds = this.tools.map(spec => `${streamId}:${spec.name}`);
 
@@ -313,6 +309,21 @@ export class AppleChatEngine implements ChatEngine {
         emittedAny = true;
         stream.push(token);
       }
+    };
+
+    const emitGenerated = (text: string) => {
+      generatedText += text;
+      emit(text);
+    };
+
+    const countTokens = (usage?: unknown) => {
+      const outputTokens = (usage as { outputTokens?: unknown } | undefined)
+        ?.outputTokens;
+      stream.setTokenCount(
+        typeof outputTokens === 'number' && outputTokens > 0
+          ? outputTokens
+          : estimatePromptTokens(generatedText),
+      );
     };
 
     const closeThinking = () => {
@@ -351,6 +362,7 @@ export class AppleChatEngine implements ChatEngine {
       if (answer.length > 0) {
         commit();
       }
+      countTokens();
       stream.end();
     };
 
@@ -388,7 +400,7 @@ export class AppleChatEngine implements ChatEngine {
               thinkingOpen = true;
               emit(THINK_OPEN);
             }
-            emit(
+            emitGenerated(
               entry.text.startsWith(previous)
                 ? entry.text.slice(previous.length)
                 : entry.text,
@@ -401,7 +413,7 @@ export class AppleChatEngine implements ChatEngine {
         const content = String(event.content ?? '');
         if (content.length > answer.length) {
           closeThinking();
-          emit(
+          emitGenerated(
             content.startsWith(answer) ? content.slice(answer.length) : content,
           );
           answer = content;
@@ -414,6 +426,7 @@ export class AppleChatEngine implements ChatEngine {
         cleanup();
         closeThinking();
         commit();
+        countTokens(event.usage);
         stream.end();
       }),
       this.native.onStreamError(event => {

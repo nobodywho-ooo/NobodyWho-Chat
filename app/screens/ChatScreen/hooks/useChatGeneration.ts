@@ -566,7 +566,11 @@ export function useChatGeneration({
       }
 
       const metrics = {
-        ...computeGenerationMetrics(startedAt, firstTokenAt, tokenCount),
+        ...computeGenerationMetrics(
+          startedAt,
+          firstTokenAt,
+          streamResult.tokenCount?.() ?? tokenCount,
+        ),
         ...(webSearchMs !== undefined ? { webSearchMs } : {}),
       };
 

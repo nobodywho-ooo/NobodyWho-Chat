@@ -9,6 +9,7 @@ export class PushTokenStream implements ChatTokenStream {
   private text = '';
   private finished = false;
   private failure: { error: unknown } | undefined;
+  private generatedTokens: number | undefined;
   private wake: (() => void) | undefined;
   private readonly settled: Promise<string>;
   private resolveSettled!: (text: string) => void;
@@ -57,6 +58,14 @@ export class PushTokenStream implements ChatTokenStream {
 
   completed(): Promise<string> {
     return this.settled;
+  }
+
+  setTokenCount(count: number): void {
+    this.generatedTokens = count;
+  }
+
+  tokenCount(): number | undefined {
+    return this.generatedTokens;
   }
 
   async *[Symbol.asyncIterator](): AsyncIterableIterator<string> {

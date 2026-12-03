@@ -14,6 +14,7 @@ import type { Message, Options, Prompt } from 'react-native-nobodywho';
 /** A streamed answer: iterate it for tokens, or await the whole text. */
 export interface ChatTokenStream extends AsyncIterable<string> {
   completed(): Promise<string>;
+  tokenCount?(): number | undefined;
 }
 
 export interface ChatEngineStats {
