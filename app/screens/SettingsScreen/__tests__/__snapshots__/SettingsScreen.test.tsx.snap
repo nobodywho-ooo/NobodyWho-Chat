@@ -133,7 +133,7 @@ exports[`renders correctly SettingsScreen 1`] = `
         }
         variant="h3"
       >
-        Local AI
+        Local AI by NobodyWho
       </Text>
       <Text
         style={
