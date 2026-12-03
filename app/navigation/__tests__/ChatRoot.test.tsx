@@ -1,8 +1,9 @@
 import React from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus, StyleSheet, ViewStyle } from 'react-native';
 import { render, act, waitFor } from '@testing-library/react-native';
 
 import { mockUseModels } from 'jest/mock/hooks';
+import { mockUseSafeAreaInsets } from 'jest/mock/node-modules';
 import { buildModel } from 'jest/factories/model';
 import { buildConversation } from 'jest/factories/conversation';
 import { ModelPipeline } from 'types';
@@ -110,8 +111,16 @@ const mockSlots = {
 let mockEnsureVoiceEngine: (slot: string) => Promise<boolean> = async () =>
   false;
 
+// What the OS says about the system models (Apple Intelligence), driven by
+// the tests; downloaded models (id >= 0) are always usable.
+let mockSystemModelStates: Record<number, { status: string }> = {};
+
 jest.mock('services', () => ({
   ...jest.requireActual('services/webSearch'),
+  isModelUsable: (
+    id: number,
+    states: Record<number, { status: string }> = mockSystemModelStates,
+  ) => id >= 0 || states[id]?.status === 'available',
   useAiService: () => {
     const { useEnsureVoiceEngine } = jest.requireActual(
       '../../services/ai/voiceEngines',
@@ -184,6 +193,7 @@ let appStateHandler: (state: AppStateStatus) => void = () => {};
 let mockConversationSyncListener: (id: number) => void = () => {};
 
 beforeEach(async () => {
+  mockSystemModelStates = {};
   mockForegroundHeld = false;
   appStateHandler = () => {};
   mockConversationSyncListener = () => {};
@@ -322,6 +332,85 @@ test('mounts the in-use model and shows the empty chat', async () => {
     ...defaultCreateChatOpts,
   });
   expect(mockChatInstance.setChatHistory).toHaveBeenCalledWith([]);
+});
+
+test('never loads a system model the OS will not run', async () => {
+  const apple = buildModel(-1);
+  mockGetModelById.mockResolvedValue(apple);
+  mockSystemModelStates = { [-1]: { status: 'preparing' } };
+  await setAppState({ modelIdInUse: -1 });
+
+  const screen = await render(<ChatRoot />);
+
+  // refreshSystemModels lets go of the slot: nothing to load meanwhile.
+  await waitFor(() => expect(mockGetModelById).toHaveBeenCalledWith(-1));
+  expect(mockCreateChat).not.toHaveBeenCalled();
+  expect(screen.queryByText('common.somethingWentWrong')).toBeNull();
+});
+
+test('a system model let go of while in use swaps the chat for NoModelSelectedScreen', async () => {
+  const apple = buildModel(-1);
+  mockUseModels.mockReturnValue({
+    models: [apple, buildModel(0)],
+    loading: false,
+  });
+  mockGetModelById.mockResolvedValue(apple);
+  mockSystemModelStates = { [-1]: { status: 'available' } };
+  await setAppState({ modelIdInUse: -1 });
+
+  const screen = await render(<ChatRoot />);
+  await showEmptyChat(screen);
+  mockDisposeChat.mockClear();
+
+  // What refreshSystemModels does once Apple Intelligence is switched off.
+  mockSystemModelStates = { [-1]: { status: 'unavailable' } };
+  mockUseModels.mockReturnValue({ models: [buildModel(0)], loading: false });
+  await act(async () => {
+    await setAppState({
+      modelIdInUse: undefined,
+      conversationIdInUse: undefined,
+    });
+  });
+
+  expect(mockDisposeChat).toHaveBeenCalled();
+  expect(
+    screen.getByText('screens.noModelSelected.pleaseSelectAModel'),
+  ).toBeTruthy();
+});
+
+test('placeholder screens keep clear of the side insets (iPhone Duo folded rail)', async () => {
+  mockUseSafeAreaInsets.mockReturnValue({
+    top: 0,
+    right: 84,
+    bottom: 34,
+    left: 0,
+  });
+
+  try {
+    const screen = await render(<ChatRoot />);
+
+    const text = screen.getByText('screens.noModelSelected.pleaseSelectAModel');
+    let node = text.parent;
+    let padded: ViewStyle | undefined;
+
+    while (node && !padded) {
+      const style = StyleSheet.flatten(node.props.style) as
+        ViewStyle | undefined;
+      if (style?.paddingRight !== undefined) {
+        padded = style;
+      }
+      node = node.parent;
+    }
+
+    expect(padded).toMatchObject({ paddingLeft: 0, paddingRight: 84 });
+  } finally {
+    mockUseSafeAreaInsets.mockReturnValue({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+  }
 });
 
 test('shows the error screen when the in-use model cannot be resolved', async () => {

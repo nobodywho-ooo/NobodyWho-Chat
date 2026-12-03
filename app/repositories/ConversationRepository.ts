@@ -158,6 +158,21 @@ export async function deleteConversation(id: number): Promise<void> {
   });
 }
 
+// Every conversation of one model, with their messages — for a system model,
+// whose row (and so the ON DELETE CASCADE) never goes.
+export async function deleteConversationsByModelId(
+  modelId: number,
+): Promise<void> {
+  const db = getDatabase();
+  await db.transaction(async tx => {
+    await tx.execute(
+      'DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations WHERE model_id = ?)',
+      [modelId],
+    );
+    await tx.execute('DELETE FROM conversations WHERE model_id = ?', [modelId]);
+  });
+}
+
 export async function deleteAllConversations(): Promise<void> {
   const db = getDatabase();
   await db.transaction(async tx => {

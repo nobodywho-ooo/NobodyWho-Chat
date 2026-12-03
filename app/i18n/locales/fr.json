@@ -239,7 +239,10 @@
       "renameTitle": "Renommer la discussion",
       "renamePlaceholder": "Nom de la discussion",
       "longPressHint": "Appui long pour plus d’options",
-      "noResults": "Aucune conversation ne correspond à « {{query}} »."
+      "noResults": "Aucune conversation ne correspond à « {{query}} ».",
+      "download": "Télécharger",
+      "deleteAll_one": "Supprimer la conversation",
+      "deleteAll_other": "Supprimer les {{count}} conversations"
     },
     "modelCard": {
       "languageCount_one": "{{count}} langue",
@@ -324,6 +327,17 @@
     "noModelSelected": {
       "pleaseSelectAModel": "Veuillez choisir un modèle",
       "selectModel": "Choisir un modèle"
+    },
+    "systemModelUnavailable": {
+      "titlePreparing": "{{model}} se prépare",
+      "titleDownloadable": "{{model}} n’est pas encore téléchargé",
+      "titleUnavailable": "{{model}} n’est pas disponible",
+      "turnedOff": "Activez {{model}} dans les réglages de l’appareil pour l’utiliser.",
+      "preparing": "Le téléchargement ou l’installation est en cours, ce qui peut prendre un moment après une mise à jour du système. Revenez dans quelques minutes.",
+      "notEligible": "Cet appareil ne prend pas en charge {{model}}.",
+      "unsupportedOS": "La version du système de cet appareil ne prend pas en charge {{model}}.",
+      "downloadable": "Votre appareil peut télécharger {{model}}. Cela peut prendre un moment et se poursuit en arrière-plan.",
+      "other": "Il ne peut pas être utilisé pour le moment."
     },
     "drawerContent": {
       "newChat": "Nouvelle discussion",

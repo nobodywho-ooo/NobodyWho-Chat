@@ -23,12 +23,17 @@ import {
   ModelRuntime,
   ModelSlot,
   modelRuntime,
+  systemModelSpec,
   toChatPipeline,
 } from 'types';
 
 import { buildChatTools, chatToolSpecs } from '../tools';
 import { AppleChatEngine } from './apple/AppleChatEngine';
-import { getAppleModelInfo, nativeAppleLLM } from './apple/nativeAppleLLM';
+import {
+  APPLE_SYSTEM_MODEL_KEY,
+  getAppleModelInfo,
+  nativeAppleLLM,
+} from './apple/nativeAppleLLM';
 import { ChatEngine, ChatEngineError } from './chatEngine';
 import { EngineSpec } from './nativeSlot';
 import {
@@ -193,7 +198,8 @@ const openNobodyWhoChat: ChatOpen = async (model, opts) => {
 // Intelligence can be switched off or still be downloading its assets.
 const openAppleChat: ChatOpen = async (model, opts) => {
   const native = nativeAppleLLM();
-  const info = await getAppleModelInfo();
+  const key = systemModelSpec(model.id)?.key ?? APPLE_SYSTEM_MODEL_KEY;
+  const info = await getAppleModelInfo(key);
 
   if (!native || info.availability !== 'available') {
     throw new ChatEngineError(
@@ -209,6 +215,7 @@ const openAppleChat: ChatOpen = async (model, opts) => {
   return {
     instance: new AppleChatEngine({
       native,
+      modelKey: key,
       systemPrompt: opts.systemPrompt,
       contextSize: info.contextSize,
       canThink,
@@ -223,6 +230,13 @@ const openAppleChat: ChatOpen = async (model, opts) => {
   };
 };
 
+// Exhaustive on purpose: a new runtime doesn't typecheck until it says how
+// its chat opens, rather than falling through to nobodywho.
+const CHAT_OPENERS: Record<ModelRuntime, ChatOpen> = {
+  [ModelRuntime.nobodywho]: openNobodyWhoChat,
+  [ModelRuntime.appleFoundation]: openAppleChat,
+};
+
 export const CHAT_ENGINE: EngineSpec<ChatEngine, ChatOptions> = {
   slot: ModelSlot.chat,
   cleared: {
@@ -231,10 +245,7 @@ export const CHAT_ENGINE: EngineSpec<ChatEngine, ChatOptions> = {
     chatThinkOpen: undefined,
   },
   stop: instance => instance.stopGeneration(),
-  open: (model, opts) =>
-    modelRuntime(model) === ModelRuntime.appleFoundation
-      ? openAppleChat(model, opts)
-      : openNobodyWhoChat(model, opts),
+  open: (model, opts) => CHAT_OPENERS[modelRuntime(model)](model, opts),
 };
 
 export const TTS_ENGINE: EngineSpec<TextToSpeech, TtsOptions> = {

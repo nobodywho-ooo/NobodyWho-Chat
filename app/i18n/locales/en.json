@@ -239,7 +239,10 @@
       "renameTitle": "Rename conversation",
       "renamePlaceholder": "Conversation name",
       "longPressHint": "Long press for more options",
-      "noResults": "No conversation matches “{{query}}”."
+      "noResults": "No conversation matches “{{query}}”.",
+      "download": "Download",
+      "deleteAll_one": "Delete conversation",
+      "deleteAll_other": "Delete all {{count}} conversations"
     },
     "modelCard": {
       "languageCount_one": "{{count}} language",
@@ -324,6 +327,17 @@
     "noModelSelected": {
       "pleaseSelectAModel": "Please select a model",
       "selectModel": "Select a model"
+    },
+    "systemModelUnavailable": {
+      "titlePreparing": "{{model}} is getting ready",
+      "titleDownloadable": "{{model}} isn’t downloaded yet",
+      "titleUnavailable": "{{model}} isn't available",
+      "turnedOff": "Turn on {{model}} in your device settings to use it.",
+      "preparing": "It’s still downloading or setting up, which can take a while after a system update. Come back in a few minutes.",
+      "notEligible": "This device doesn’t support {{model}}.",
+      "unsupportedOS": "This device’s system version doesn’t support {{model}}.",
+      "downloadable": "Your device can download {{model}}. It can take a while, and carries on in the background.",
+      "other": "It can’t be used right now."
     },
     "drawerContent": {
       "newChat": "New Chat",

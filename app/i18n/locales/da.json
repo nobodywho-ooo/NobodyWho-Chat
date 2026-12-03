@@ -239,7 +239,10 @@
       "renameTitle": "Omdøb samtale",
       "renamePlaceholder": "Samtalens navn",
       "longPressHint": "Langt tryk for flere muligheder",
-      "noResults": "Ingen samtaler matcher “{{query}}”."
+      "noResults": "Ingen samtaler matcher “{{query}}”.",
+      "download": "Download",
+      "deleteAll_one": "Slet samtale",
+      "deleteAll_other": "Slet alle {{count}} samtaler"
     },
     "modelCard": {
       "languageCount_one": "{{count}} sprog",
@@ -324,6 +327,17 @@
     "noModelSelected": {
       "pleaseSelectAModel": "Vælg venligst en model",
       "selectModel": "Vælg en model"
+    },
+    "systemModelUnavailable": {
+      "titlePreparing": "{{model}} gøres klar",
+      "titleDownloadable": "{{model}} er ikke downloadet endnu",
+      "titleUnavailable": "{{model}} er ikke tilgængelig",
+      "turnedOff": "Slå {{model}} til i enhedens indstillinger for at bruge den.",
+      "preparing": "Den downloades eller konfigureres stadig, hvilket kan tage et stykke tid efter en systemopdatering. Prøv igen om et par minutter.",
+      "notEligible": "Denne enhed understøtter ikke {{model}}.",
+      "unsupportedOS": "Enhedens systemversion understøtter ikke {{model}}.",
+      "downloadable": "Din enhed kan downloade {{model}}. Det kan tage et stykke tid og fortsætter i baggrunden.",
+      "other": "Den kan ikke bruges lige nu."
     },
     "drawerContent": {
       "newChat": "Ny chat",

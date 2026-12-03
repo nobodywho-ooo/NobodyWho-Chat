@@ -184,12 +184,75 @@ export enum ModelRuntime {
   appleFoundation = 'appleFoundation',
 }
 
+/** The runtimes whose models the OS ships: every one but nobodywho. */
+export type SystemRuntime = Exclude<ModelRuntime, ModelRuntime.nobodywho>;
+
+// A model the OS ships. `key` is what its runtime is asked for — not the model
+// behind it: the OS picks that, so a new OS model arrives under the same key
+// and keeps the row (and the conversations referencing it). A new kind of
+// system model needs its own engine code, and with it a new entry here.
+export interface SystemModelSpec {
+  id: number;
+  runtime: SystemRuntime;
+  key: string;
+  name: string;
+}
+
+// Whether a system model can run here, in terms every runtime maps its own
+// answer into (Apple's SystemLanguageModel.Availability, and so on).
+export type SystemModelAvailability =
+  | 'available'
+  /** The OS is getting it ready (its assets downloading or setting up). */
+  | 'preparing'
+  /** The OS couldn't say. Treated as preparing. */
+  | 'unknown'
+  /**
+   * The device can run it, but the OS leaves its download to the app
+   * (downloadSystemModel starts it).
+   */
+  | 'downloadable'
+  /** Switched off by the user, in the system settings. */
+  | 'turnedOff'
+  | 'deviceNotEligible'
+  | 'unsupportedOS'
+  /** Can't run here for another reason (a missing entitlement, say). */
+  | 'other';
+
+export interface SystemModelCheck {
+  availability: SystemModelAvailability;
+  model?: Model;
+}
+
+// What systemModels needs from a runtime that ships system models.
+export interface SystemModelRuntime {
+  /** Whether the model can run here, with its row when it can. */
+  check: (spec: SystemModelSpec) => Promise<SystemModelCheck>;
+  /**
+   * Downloads a 'downloadable' model, resolving once it is done. Only for a
+   * runtime whose OS leaves the download to the app.
+   */
+  download?: (spec: SystemModelSpec) => Promise<void>;
+}
+
 export const APPLE_FOUNDATION_MODEL_ID = -1;
 
+// Append only, and never reuse an id: conversations reference these rows.
+// The Apple key is @react-native-ai/apple's model name ('system' for
+// SystemLanguageModel.default; 'private-cloud-compute' would be the next one).
+export const SYSTEM_MODELS: readonly SystemModelSpec[] = [
+  {
+    id: APPLE_FOUNDATION_MODEL_ID,
+    runtime: ModelRuntime.appleFoundation,
+    key: 'system',
+    name: 'Apple Intelligence',
+  },
+];
+
+export const systemModelSpec = (id: number): SystemModelSpec | undefined =>
+  SYSTEM_MODELS.find(spec => spec.id === id);
+
 export const modelRuntime = (model: Pick<Model, 'id'>): ModelRuntime =>
-  model.id === APPLE_FOUNDATION_MODEL_ID
-    ? ModelRuntime.appleFoundation
-    : ModelRuntime.nobodywho;
+  systemModelSpec(model.id)?.runtime ?? ModelRuntime.nobodywho;
 
 export const isSystemModel = (model: Pick<Model, 'id'>): boolean =>
-  modelRuntime(model) !== ModelRuntime.nobodywho;
+  systemModelSpec(model.id) !== undefined;

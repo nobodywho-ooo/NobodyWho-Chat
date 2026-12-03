@@ -39,11 +39,10 @@ const THINK_CLOSE = '</think>';
 
 export interface AppleChatEngineOptions {
   native: NativeAppleLLM;
+  modelKey?: string;
   systemPrompt?: string;
   contextSize?: number;
-  /** Whether the model can reason here (iOS 27+). */
   canThink: boolean;
-  /** Initial `enable_thinking`, as nobodywho takes it from templateVariables. */
   thinking: boolean;
   tools: ChatToolSpec[];
 }
@@ -171,6 +170,7 @@ let streamCounter = 0;
 
 export class AppleChatEngine implements ChatEngine {
   private readonly native: NativeAppleLLM;
+  private readonly modelKey: string | undefined;
   private readonly contextSize: number;
   private readonly canThink: boolean;
   private readonly tools: ChatToolSpec[];
@@ -182,6 +182,7 @@ export class AppleChatEngine implements ChatEngine {
 
   constructor(opts: AppleChatEngineOptions) {
     this.native = opts.native;
+    this.modelKey = opts.modelKey;
     this.contextSize = opts.contextSize ?? APPLE_DEFAULT_CONTEXT_SIZE;
     this.canThink = opts.canThink;
     this.tools = opts.tools;
@@ -450,9 +451,13 @@ export class AppleChatEngine implements ChatEngine {
                 inputSchema: toolParametersSchema(spec),
               }))
             : undefined,
-        providerOptions: reasoning
-          ? { reasoningLevel: REASONING_LEVEL }
-          : undefined,
+        providerOptions:
+          this.modelKey || reasoning
+            ? {
+                ...(this.modelKey ? { model: this.modelKey } : {}),
+                ...(reasoning ? { reasoningLevel: REASONING_LEVEL } : {}),
+              }
+            : undefined,
       });
     } catch (error) {
       cleanup();

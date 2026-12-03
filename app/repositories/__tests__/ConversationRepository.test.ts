@@ -11,6 +11,7 @@ import {
   pinConversation,
   unpinConversation,
   deleteConversation,
+  deleteConversationsByModelId,
   deleteAllConversations,
 } from '../ConversationRepository';
 
@@ -216,6 +217,23 @@ describe('deleteConversation', () => {
       'DELETE FROM conversations WHERE id = ?',
       [8],
     );
+  });
+});
+
+describe('deleteConversationsByModelId', () => {
+  test("deletes the model's messages then its conversations, in one transaction", async () => {
+    db.transaction.mockClear();
+
+    await deleteConversationsByModelId(3);
+
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(db.execute.mock.calls).toEqual([
+      [
+        'DELETE FROM messages WHERE conversation_id IN (SELECT id FROM conversations WHERE model_id = ?)',
+        [3],
+      ],
+      ['DELETE FROM conversations WHERE model_id = ?', [3]],
+    ]);
   });
 });
 

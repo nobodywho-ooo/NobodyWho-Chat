@@ -351,6 +351,20 @@ test('reasoning is not requested once enable_thinking is switched off, or where 
   expect(unsupported.lastCall().options.providerOptions).toBeUndefined();
 });
 
+test('asks the library for the model it was opened on, alongside reasoning', () => {
+  const fake = createNative();
+  createEngine(fake.asNative, {
+    modelKey: 'system',
+    canThink: true,
+    thinking: true,
+  }).ask('Why?');
+
+  expect(fake.lastCall().options.providerOptions).toEqual({
+    model: 'system',
+    reasoningLevel: 'moderate',
+  });
+});
+
 test('a new turn cancels the one still streaming', () => {
   const fake = createNative();
   const engine = createEngine(fake.asNative);

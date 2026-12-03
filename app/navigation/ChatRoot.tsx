@@ -12,6 +12,7 @@ import React, {
 import { BlurTargetView } from 'expo-blur';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { AppState, AppStateStatus, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { SamplerPresets } from 'react-native-nobodywho';
 import {
@@ -36,10 +37,12 @@ import { log, isForegroundHeld, toChatHistory, toModelHistory } from 'helpers';
 import { Toast } from 'components';
 import { Spacings } from 'style';
 import { useHeaderTitleInsets } from './useHeaderTitleInsets';
+import { useSidebar } from './Sidebar';
 import { useAppState, useModels } from 'hooks';
 import {
   VOICE_SLOTS,
   VoiceSlot,
+  isModelUsable,
   settleConversationDigest,
   subscribeConversationSync,
   useAiService,
@@ -95,9 +98,17 @@ type ViewRef = ComponentRef<typeof View>;
 
 const BelowHeader: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
+  const { isSidebarShown } = useSidebar();
+  const paddingLeft = isSidebarShown ? 0 : insets.left;
 
   return (
-    <View style={[styles.chatRoot, { paddingTop: headerHeight }]}>
+    <View
+      style={[
+        styles.chatRoot,
+        { paddingTop: headerHeight, paddingLeft, paddingRight: insets.right },
+      ]}
+    >
       {children}
     </View>
   );
@@ -203,6 +214,11 @@ export const ChatRoot = () => {
 
     if (model === undefined) {
       throw new Error(`ChatRoot: model ${modelId} not found`);
+    }
+
+    // A system model the OS can't run
+    if (!isModelUsable(modelId)) {
+      return false;
     }
 
     // Every write site keeps non-chat models out of modelIdInUse; this is the

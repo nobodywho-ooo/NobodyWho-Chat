@@ -38,6 +38,7 @@ import {
   selectSystemModelIfSlotFree,
   switchFromBonsai4bOnce,
   syncSystemModels,
+  watchSystemModels,
 } from 'services';
 import { OnboardingFinishContext, navigationIntegration } from 'navigation';
 
@@ -203,6 +204,14 @@ function AppLoader() {
   useEffect(() => {
     init();
   }, [init]);
+
+  useEffect(
+    () =>
+      dbReady
+        ? watchSystemModels({ takeFreeSlot: !showOnboarding })
+        : undefined,
+    [dbReady, showOnboarding],
+  );
 
   if (dbError) {
     return <ErrorScreen onRetry={init} onReset={reset} />;

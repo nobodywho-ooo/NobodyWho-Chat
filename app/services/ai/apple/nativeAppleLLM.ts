@@ -77,7 +77,6 @@ export interface AppleModelInfo {
   supportsLocale: boolean;
   supportedLanguages: string[];
   supportsReasoning: boolean;
-  /** Tokens the model can hold, prompt and answer together (iOS 26.4+). */
   contextSize?: number;
 }
 
@@ -88,9 +87,12 @@ const UNAVAILABLE: AppleModelInfo = {
   supportsReasoning: false,
 };
 
-// What the on-device system model can do here. Never throws: anything short
-// of a usable answer from the module reads as not available.
+// The library's name for the model to ask for: 'system' is
+// SystemLanguageModel.default (the on-device model, whichever the OS ships).
+export const APPLE_SYSTEM_MODEL_KEY = 'system';
+
 export const getAppleModelInfo = async (
+  model: string = APPLE_SYSTEM_MODEL_KEY,
   locale?: string,
 ): Promise<AppleModelInfo> => {
   const native = nativeAppleLLM();
@@ -100,7 +102,7 @@ export const getAppleModelInfo = async (
   }
 
   try {
-    const info = (await native.getModelInfo(locale, 'system')) as Partial<
+    const info = (await native.getModelInfo(locale, model)) as Partial<
       AppleModelInfo & { availability: string }
     >;
 
@@ -117,9 +119,11 @@ export const getAppleModelInfo = async (
   } catch (error) {
     // Rejects with UNSUPPORTED_OS before iOS 26.
     const code = (error as { code?: unknown })?.code;
+
     if (code !== 'UNSUPPORTED_OS') {
       log('getAppleModelInfo failed', error);
     }
+
     return code === 'UNSUPPORTED_OS'
       ? UNAVAILABLE
       : { ...UNAVAILABLE, availability: 'unknown' };

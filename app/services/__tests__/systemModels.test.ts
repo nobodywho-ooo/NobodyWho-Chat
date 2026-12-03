@@ -1,17 +1,24 @@
+import { AppState, AppStateStatus } from 'react-native';
 import { APPLE_FOUNDATION_MODEL_ID, ModelPipeline, ModelSlot } from 'types';
 
 import {
   BONSAI_4B_MODEL_ID,
-  appleFoundationModel,
   getAvailableSystemModel,
+  getSystemModelStates,
+  isModelUsable,
+  refreshSystemModels,
   selectSystemModelIfSlotFree,
+  subscribeSystemModelStates,
   switchFromBonsai4bOnce,
   syncSystemModels,
+  systemModelStatus,
+  watchSystemModels,
 } from '../systemModels';
+import { appleSystemModelAvailability } from '../ai/apple/appleSystemModel';
 
 const mockGetAppleModelInfo = jest.fn();
 jest.mock('../ai/apple/nativeAppleLLM', () => ({
-  getAppleModelInfo: () => mockGetAppleModelInfo(),
+  getAppleModelInfo: (...args: unknown[]) => mockGetAppleModelInfo(...args),
 }));
 
 const mockGetAppleModelVariant = jest.fn();
@@ -21,13 +28,11 @@ jest.mock('../ai/apple/appleModelVariant', () => ({
 }));
 
 const mockInsertModel = jest.fn();
-const mockGetModelById = jest.fn();
 const mockGetModelDownloads = jest.fn();
 const mockGetAllModels = jest.fn();
 jest.mock('repositories', () => ({
   getAllModels: () => mockGetAllModels(),
   insertModel: (...args: unknown[]) => mockInsertModel(...args),
-  getModelById: (...args: unknown[]) => mockGetModelById(...args),
   getModelDownloads: () => mockGetModelDownloads(),
 }));
 
@@ -101,9 +106,6 @@ describe('syncSystemModels', () => {
       info('appleIntelligenceNotEnabled'),
     );
     mockModelIdInUse = APPLE_FOUNDATION_MODEL_ID;
-    mockGetModelById.mockResolvedValue(
-      appleFoundationModel(info('available') as never),
-    );
 
     await expect(syncSystemModels()).resolves.toBe(false);
 
@@ -122,12 +124,207 @@ describe('syncSystemModels', () => {
     expect(mockInsertModel).not.toHaveBeenCalled();
   });
 
-  test('a failure never escapes into startup', async () => {
+  test('a failure never escapes into startup, and keeps what was known', async () => {
     mockGetAppleModelInfo.mockResolvedValue(info('available'));
+    await syncSystemModels();
+    const model = getAvailableSystemModel();
+    mockModelIdInUse = APPLE_FOUNDATION_MODEL_ID;
     mockInsertModel.mockRejectedValue(new Error('db down'));
 
+    await expect(syncSystemModels()).resolves.toBe(true);
+
+    expect(getAvailableSystemModel()).toEqual(model);
+    expect(getSystemModelStates()[APPLE_FOUNDATION_MODEL_ID].status).toBe(
+      'available',
+    );
+    expect(mockReleaseSlots).not.toHaveBeenCalled();
+  });
+
+  test('a failed check never lets go of the chat slot', async () => {
+    mockGetAppleModelInfo.mockResolvedValue(info('modelNotReady'));
+    await syncSystemModels();
+    mockModelIdInUse = APPLE_FOUNDATION_MODEL_ID;
+    mockGetAppleModelInfo.mockRejectedValue(new Error('module gone'));
+
     await expect(syncSystemModels()).resolves.toBe(false);
-    expect(getAvailableSystemModel()).toBeUndefined();
+
+    expect(getSystemModelStates()[APPLE_FOUNDATION_MODEL_ID]).toEqual({
+      status: 'preparing',
+      availability: 'preparing',
+    });
+    expect(mockReleaseSlots).not.toHaveBeenCalled();
+  });
+
+  test('asks the library for the registry key of the model', async () => {
+    mockGetAppleModelInfo.mockResolvedValue(info('available'));
+
+    await syncSystemModels();
+
+    expect(mockGetAppleModelInfo).toHaveBeenCalledWith('system');
+  });
+
+  test.each([
+    ['modelNotReady', 'preparing'],
+    ['systemNotReady', 'preparing'],
+    ['unknown', 'unknown'],
+  ])(
+    'an Apple model getting ready (%s) lets go of the chat slot too',
+    async (appleAvailability, availability) => {
+      mockGetAppleModelInfo.mockResolvedValue(info(appleAvailability));
+      mockModelIdInUse = APPLE_FOUNDATION_MODEL_ID;
+
+      await expect(syncSystemModels()).resolves.toBe(false);
+
+      expect(mockReleaseSlots).toHaveBeenCalledWith([ModelSlot.chat]);
+      expect(getSystemModelStates()[APPLE_FOUNDATION_MODEL_ID]).toEqual({
+        status: 'preparing',
+        availability,
+      });
+    },
+  );
+});
+
+describe('systemModelStatus', () => {
+  test.each([
+    ['available', 'available'],
+    ['preparing', 'preparing'],
+    ['unknown', 'preparing'],
+    ['downloadable', 'unavailable'],
+    ['turnedOff', 'unavailable'],
+    ['deviceNotEligible', 'unavailable'],
+    ['unsupportedOS', 'unavailable'],
+    ['other', 'unavailable'],
+  ] as const)('%s is %s', (availability, status) => {
+    expect(systemModelStatus(availability)).toBe(status);
+  });
+});
+
+describe('appleSystemModelAvailability', () => {
+  test.each([
+    ['available', 'available'],
+    ['modelNotReady', 'preparing'],
+    ['systemNotReady', 'preparing'],
+    ['unknown', 'unknown'],
+    ['appleIntelligenceNotEnabled', 'turnedOff'],
+    ['deviceNotEligible', 'deviceNotEligible'],
+    ['unsupportedOS', 'unsupportedOS'],
+    ['missingEntitlement', 'other'],
+  ] as const)('%s reads as %s', (apple, availability) => {
+    expect(appleSystemModelAvailability(apple)).toBe(availability);
+  });
+});
+
+describe('isModelUsable', () => {
+  test('a downloaded model always is', () => {
+    expect(isModelUsable(7, {})).toBe(true);
+  });
+
+  test('a system model only while the OS runs it', () => {
+    const id = APPLE_FOUNDATION_MODEL_ID;
+    expect(isModelUsable(id, {})).toBe(false);
+    expect(
+      isModelUsable(id, {
+        [id]: { status: 'preparing', availability: 'preparing' },
+      }),
+    ).toBe(false);
+    expect(
+      isModelUsable(id, {
+        [id]: { status: 'available', availability: 'available' },
+      }),
+    ).toBe(true);
+  });
+});
+
+describe('refreshSystemModels', () => {
+  test('tells listeners only when a status changed', async () => {
+    mockGetAppleModelInfo.mockResolvedValue(info('modelNotReady'));
+    await refreshSystemModels();
+
+    const listener = jest.fn();
+    const unsubscribe = subscribeSystemModelStates(listener);
+
+    await refreshSystemModels();
+    expect(listener).not.toHaveBeenCalled();
+
+    mockGetAppleModelInfo.mockResolvedValue(info('available'));
+    await refreshSystemModels();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(getSystemModelStates()[APPLE_FOUNDATION_MODEL_ID].status).toBe(
+      'available',
+    );
+
+    unsubscribe();
+  });
+
+  test('overlapping calls share one run', async () => {
+    mockGetAppleModelInfo.mockResolvedValue(info('available'));
+
+    await Promise.all([refreshSystemModels(), refreshSystemModels()]);
+
+    expect(mockGetAppleModelInfo).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('watchSystemModels', () => {
+  let handler: (state: AppStateStatus) => Promise<void>;
+  const remove = jest.fn();
+
+  beforeEach(() => {
+    handler = async () => {};
+    jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((_event, listener) => {
+        handler = listener as (state: AppStateStatus) => Promise<void>;
+        return { remove } as never;
+      });
+  });
+
+  test('asks the OS again on every return to the foreground', async () => {
+    mockGetAppleModelInfo.mockResolvedValue(info('available'));
+
+    const stop = watchSystemModels({ takeFreeSlot: true });
+
+    await handler('background');
+    expect(mockGetAppleModelInfo).not.toHaveBeenCalled();
+
+    await handler('active');
+    expect(mockGetAppleModelInfo).toHaveBeenCalled();
+
+    stop();
+    expect(remove).toHaveBeenCalled();
+  });
+
+  test('a system model that became usable takes an empty chat slot back', async () => {
+    mockGetAppleModelInfo.mockResolvedValue(info('available'));
+
+    watchSystemModels({ takeFreeSlot: true });
+    await handler('active');
+
+    expect(mockSelectModelIfSlotFree).toHaveBeenCalledWith(
+      expect.objectContaining({ id: APPLE_FOUNDATION_MODEL_ID }),
+    );
+  });
+
+  test('leaves the slot alone while onboarding picks the model', async () => {
+    mockGetAppleModelInfo.mockResolvedValue(info('available'));
+
+    watchSystemModels({ takeFreeSlot: false });
+    await handler('active');
+
+    expect(mockGetAppleModelInfo).toHaveBeenCalled();
+    expect(mockSelectModelIfSlotFree).not.toHaveBeenCalled();
+  });
+
+  test('lets go of the chat slot when switched off while away', async () => {
+    mockGetAppleModelInfo.mockResolvedValue(
+      info('appleIntelligenceNotEnabled'),
+    );
+    mockModelIdInUse = APPLE_FOUNDATION_MODEL_ID;
+
+    watchSystemModels({ takeFreeSlot: true });
+    await handler('active');
+
+    expect(mockReleaseSlots).toHaveBeenCalledWith([ModelSlot.chat]);
   });
 });
 
