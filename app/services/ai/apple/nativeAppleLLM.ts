@@ -48,6 +48,7 @@ const toolRegistry = (): Record<string, AppleToolFunction> => {
     __APPLE_LLM_TOOLS__?: Record<string, AppleToolFunction>;
   };
   global.__APPLE_LLM_TOOLS__ ??= {};
+
   return global.__APPLE_LLM_TOOLS__;
 };
 

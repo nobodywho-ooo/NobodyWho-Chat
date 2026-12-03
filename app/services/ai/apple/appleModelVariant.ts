@@ -62,8 +62,6 @@ const iosMajorVersion = (): number =>
 const isVariantId = (id: string): id is AppleModelVariantId =>
   id === 'core3' || id === 'coreAdvanced3' || id === 'unknown';
 
-// Which system model this device runs, or undefined where the OS doesn't say
-// (before iOS 27) or it couldn't be asked. Never throws.
 export const getAppleModelVariant = async (): Promise<
   AppleModelVariant | undefined
 > => {

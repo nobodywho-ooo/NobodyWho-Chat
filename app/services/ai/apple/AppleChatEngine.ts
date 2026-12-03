@@ -431,11 +431,14 @@ export class AppleChatEngine implements ChatEngine {
       } catch (error) {
         log('AppleChatEngine cancelStream failed', error);
       }
+
       cleanup();
       closeThinking();
+
       if (answer.length > 0) {
         commit();
       }
+
       countTokens();
       stream.end();
     };
@@ -443,8 +446,10 @@ export class AppleChatEngine implements ChatEngine {
     this.tools.forEach((spec, index) =>
       registerAppleTool(toolIds[index]!, async (argumentsJson: string) => {
         let args: Record<string, unknown> = {};
+
         try {
           const parsed = JSON.parse(argumentsJson);
+
           if (parsed && typeof parsed === 'object') {
             args = parsed as Record<string, unknown>;
           }
@@ -468,12 +473,15 @@ export class AppleChatEngine implements ChatEngine {
           if (entry.type !== 'reasoning' || !('text' in entry)) {
             continue;
           }
+
           const previous = reasoningSoFar.get(entry.id) ?? '';
+
           if (entry.text.length > previous.length) {
             if (!thinkingOpen) {
               thinkingOpen = true;
               emit(THINK_OPEN);
             }
+
             emitGenerated(
               entry.text.startsWith(previous)
                 ? entry.text.slice(previous.length)
@@ -504,6 +512,7 @@ export class AppleChatEngine implements ChatEngine {
         if (event.streamId !== streamId || stream.isDone) {
           return;
         }
+
         cleanup();
         closeThinking();
         commit();
@@ -515,6 +524,7 @@ export class AppleChatEngine implements ChatEngine {
         if (event.streamId !== streamId || stream.isDone) {
           return;
         }
+
         cleanup();
 
         if (
@@ -524,6 +534,7 @@ export class AppleChatEngine implements ChatEngine {
         ) {
           log('AppleChatEngine: context exceeded, retrying with less history');
           this.run(trimToFit(messages, 0, size), stream, turn, false, size);
+
           return;
         }
 
