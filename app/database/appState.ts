@@ -108,7 +108,6 @@ export function subscribeAppState(listener: AppStateListener): () => void {
 export async function setAppState(patch: Partial<AppState>): Promise<void> {
   const prev = _state;
   const next = { ...prev, ...patch };
-  console.log(next.switchedFromBonsai4b);
 
   if (
     MODEL_SLOTS.every(
