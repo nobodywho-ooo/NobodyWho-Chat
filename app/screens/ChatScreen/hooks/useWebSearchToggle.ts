@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Keyboard } from 'react-native';
 import { deviceRamGB, log } from 'helpers';
 import { useModels, useSlotModel } from 'hooks';
 import {
@@ -87,6 +88,7 @@ export const useWebSearchToggle = (conversationId: number | undefined) => {
     const required = isHighMemoryDevice(chatModel, ramGB);
 
     if (required || !promptDismissedRef.current) {
+      Keyboard.dismiss();
       setPromptRequired(required);
       setPromptOpen(true);
     }
