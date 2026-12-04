@@ -3,18 +3,25 @@ import { log } from 'helpers';
 import type { WebEmbeddings } from './embeddings';
 import { foldForMatching } from './text/queryTerms';
 import type {
+  ExtractedArticle,
+  WebPageTiming,
   WebSearchProvider,
   WebSearchResult,
   WebSourceDocument,
+  WebTimings,
 } from './types';
 import {
   anchorRescueQuery,
   isSmallTalk,
   planWebSearch,
   dedupeQueries,
+  toKeywordQuery,
   verbatimQueryFor,
   type QueryRewriteFn,
 } from './buildSearchQuery';
+import { partQueriesFor } from './questionParts';
+import { fastPlanWebSearch, isNoSearchRequest } from './fastPlan';
+import { capWebSources, isShortHistory } from './firstTurnSourceCap';
 import type { ModelProfile } from './modelProfile';
 import {
   resolveCurrencyQuote,
@@ -76,6 +83,7 @@ import {
   WEB_RETRIEVAL_FETCH_TOP_N,
   WEB_SEARCH_MAX_RESULTS,
   WEB_PAGE_CACHE_MIN_COST,
+  WEB_QUERY_REWRITE,
   SEARCH_REGION_BY_LANGUAGE,
 } from './constants/web';
 import { detectQuestionLanguage } from './text/questionLanguage';
@@ -147,7 +155,8 @@ export interface WebRoundTelemetry {
 export interface WebSearchTelemetry {
   needsSearch: boolean;
   unnamedSubjects?: string[];
-  skippedReason?: 'gated' | 'provider-not-ready' | 'offline';
+  skippedReason?:
+    'gated' | 'no-search-request' | 'provider-not-ready' | 'offline';
   aborted?: 'timeout' | 'stopped';
   intent: string;
   intentKind?: WebIntentKind;
@@ -160,6 +169,8 @@ export interface WebSearchTelemetry {
   agreement: SourceAgreement;
   fetchFailures: FetchFailure[];
   recovery: RecoveryStrategy[];
+  timings?: WebTimings;
+  droppedByCap?: number;
 }
 
 export interface RunWebSearchResult {
@@ -219,27 +230,58 @@ const searchWithCleanup = async (
 
   const useCache = input.useCache ?? false;
   const baseFetchArticle = input.fetchArticle ?? extractArticle;
-  const fetchArticle: ArticleFetcher = useCache
-    ? async (url, timeoutMs, abort) => {
-        const hit = pageCache.get(url);
+  const timings: WebTimings = { searches: [], pages: [], embedRankMs: 0 };
 
-        if (hit) {
-          return hit;
-        }
+  const fetchTimed = async (
+    url: string,
+    timeoutMs: number,
+    abort: AbortSignal | undefined,
+    page: WebPageTiming,
+  ): Promise<ExtractedArticle> => {
+    const recordExtract = (ms: number): void => {
+      page.extractMs = ms;
+    };
 
-        const article = await baseFetchArticle(url, timeoutMs, abort);
+    if (!useCache) {
+      return baseFetchArticle(url, timeoutMs, abort, recordExtract);
+    }
 
-        if (article.text.trim()) {
-          pageCache.set(
-            url,
-            article,
-            Math.max(article.text.length, WEB_PAGE_CACHE_MIN_COST),
-          );
-        }
+    const hit = pageCache.get(url);
 
-        return article;
-      }
-    : baseFetchArticle;
+    if (hit) {
+      page.cached = true;
+      return hit;
+    }
+
+    const article = await baseFetchArticle(
+      url,
+      timeoutMs,
+      abort,
+      recordExtract,
+    );
+
+    if (article.text.trim()) {
+      pageCache.set(
+        url,
+        article,
+        Math.max(article.text.length, WEB_PAGE_CACHE_MIN_COST),
+      );
+    }
+
+    return article;
+  };
+
+  const fetchArticle: ArticleFetcher = async (url, timeoutMs, abort) => {
+    const page: WebPageTiming = { host: hostname(url), ms: 0 };
+    const fetchStartedAt = Date.now();
+
+    try {
+      return await fetchTimed(url, timeoutMs, abort, page);
+    } finally {
+      page.ms = Date.now() - fetchStartedAt;
+      timings.pages.push(page);
+    }
+  };
 
   const telemetry: WebSearchTelemetry = {
     needsSearch: true,
@@ -253,6 +295,7 @@ const searchWithCleanup = async (
     agreement: NO_AGREEMENT,
     fetchFailures: [],
     recovery: [],
+    timings,
   };
   const empty = (reason: WebSearchTelemetry['skippedReason']) => ({
     context: [] as string[],
@@ -309,17 +352,53 @@ const searchWithCleanup = async (
     };
   }
 
+  if (isNoSearchRequest(query)) {
+    telemetry.needsSearch = false;
+    emit({ type: 'skipped' });
+
+    return empty('no-search-request');
+  }
+
   emit({ type: 'objectives' });
 
   const asksAboutThePresent = !namesATimePeriod(query);
   const presentYear = (input.today ?? '').slice(0, 4);
 
-  const plan = await planWebSearch(query, history, generate, {
-    ...(input.today ? { today: input.today } : {}),
-    ...(input.profile ? { rewrite: input.profile.webPlanner === 'llm' } : {}),
-    ...(input.digest ? { digest: input.digest } : {}),
-  });
+  const plannerStartedAt = Date.now();
+  const plannerRewrites = input.profile
+    ? input.profile.webPlanner === 'llm'
+    : WEB_QUERY_REWRITE;
+  // A standalone question is searched on its own keywords; only follow-ups
+  // and questions the lexicons can't read borrow the chat for an LLM plan
+  // (which costs a generation and a re-prefill of the conversation).
+  const fastPlan = plannerRewrites
+    ? fastPlanWebSearch(query, history, { digest: input.digest })
+    : null;
+  const plan =
+    fastPlan ??
+    (await planWebSearch(query, history, generate, {
+      ...(input.today ? { today: input.today } : {}),
+      ...(input.profile ? { rewrite: input.profile.webPlanner === 'llm' } : {}),
+      ...(input.digest ? { digest: input.digest } : {}),
+    }));
+  timings.plannerMs = Date.now() - plannerStartedAt;
+
+  if (plannerRewrites) {
+    timings.planner = fastPlan ? 'fast' : 'llm';
+  }
+
+  const candidatePages =
+    input.profile?.webCandidatePages ?? WEB_SEARCH_MAX_RESULTS;
   let baseQueries = dedupeQueries(plan.queries);
+  const splitsIntoParts =
+    (input.profile?.webSplitQuestionParts ?? true) && baseQueries.length === 1;
+  const partQueries = splitsIntoParts
+    ? partQueriesFor(query, baseQueries[0]!, toKeywordQuery)
+    : [];
+
+  if (partQueries.length >= 2) {
+    baseQueries = dedupeQueries([...partQueries, ...baseQueries]);
+  }
   telemetry.needsSearch = plan.needsSearch;
   telemetry.intent = plan.intent;
   telemetry.intentKind = plan.kind;
@@ -412,11 +491,13 @@ const searchWithCleanup = async (
       emit({ type: 'searching', query: q, round });
 
       try {
+        const searchStartedAt = Date.now();
         const cached = useCache ? serpCache.get(q) : undefined;
         let found: WebSearchResult[];
 
         if (cached) {
           found = cached;
+          timings.searches.push({ query: q, ms: 0, cached: true });
         } else {
           providerCalls += 1;
           const region =
@@ -425,12 +506,14 @@ const searchWithCleanup = async (
           found = await provider.search(q, {
             ...(signal ? { signal } : {}),
             ...(region ? { region } : {}),
+            maxResults: candidatePages,
             onEngine: engine => {
               if (!telemetry.enginesTried.includes(engine.id)) {
                 telemetry.enginesTried.push(engine.id);
               }
             },
           });
+          timings.searches.push({ query: q, ms: Date.now() - searchStartedAt });
 
           if (useCache && found.length > 0) {
             serpCache.set(q, found);
@@ -477,7 +560,7 @@ const searchWithCleanup = async (
   };
 
   const maxEnrich = useEmbeddings
-    ? WEB_RETRIEVAL_FETCH_TOP_N
+    ? (input.profile?.webRetrievalFetchTopN ?? WEB_RETRIEVAL_FETCH_TOP_N)
     : (input.profile?.webFetchTopNContent ?? WEB_FETCH_TOP_N_CONTENT);
   const embeddingCache = createWebEmbeddingCache();
 
@@ -516,6 +599,7 @@ const searchWithCleanup = async (
     emit({ type: 'ranking' });
 
     if (embed) {
+      const scoreStartedAt = Date.now();
       const retrievalQuery: WebRetrievalQuery = {
         semanticQuery: plan.intent ? `${plan.intent}. ${query}` : query,
         keywordQuery: baseQueries.join(' '),
@@ -541,6 +625,7 @@ const searchWithCleanup = async (
         : runRetrieval());
       grounded = retrieval.results;
       signals = retrieval.signals;
+      timings.embedRankMs += Date.now() - scoreStartedAt;
     }
 
     const contentCount = contentCountOf(grounded);
@@ -561,7 +646,11 @@ const searchWithCleanup = async (
   const groundAndEvaluate = async (
     groups: WebSearchResult[][],
     cap: number,
-    { singleWave = false, embed = useEmbeddings } = {},
+    {
+      singleWave = false,
+      embed = useEmbeddings,
+      firstWave = WEB_ENRICH_WAVE_FIRST,
+    } = {},
   ): Promise<{
     grounded: WebSearchResult[];
     evaluation: RetrievalEvaluation;
@@ -579,7 +668,7 @@ const searchWithCleanup = async (
 
     let enriched = capped;
     let target = WEB_ADAPTIVE_ENRICH
-      ? Math.min(Math.max(1, WEB_ENRICH_WAVE_FIRST), maxEnrich)
+      ? Math.min(Math.max(1, firstWave), maxEnrich)
       : maxEnrich;
     let waves = 0;
     let spent = 0;
@@ -705,7 +794,10 @@ const searchWithCleanup = async (
   }
 
   const found = foundGroups.flat();
-  const outcome = await groundAndEvaluate(foundGroups, WEB_SEARCH_MAX_RESULTS);
+  // Each part of a split question gets a page read in the first wave.
+  const outcome = await groundAndEvaluate(foundGroups, candidatePages, {
+    firstWave: Math.max(WEB_ENRICH_WAVE_FIRST, partQueries.length),
+  });
 
   let finalResults = outcome.grounded;
   let evaluation = outcome.evaluation;
@@ -821,6 +913,7 @@ const searchWithCleanup = async (
     fetchFailures: telemetry.fetchFailures.map(
       failure => `${failure.host}:${failure.reason}`,
     ),
+    timings,
   });
 
   const extractedByUrl = (): Record<string, string> => {
@@ -883,7 +976,7 @@ const searchWithCleanup = async (
 
   const label =
     baseQueries.length > 1 ? baseQueries.join(' + ') : baseQueries[0];
-  const web = webResultsToContext(
+  const builtWeb = webResultsToContext(
     finalResults,
     label,
     input.contextOffset ?? 0,
@@ -895,6 +988,12 @@ const searchWithCleanup = async (
       intent: plan.kind,
     },
   );
+  const capped = isShortHistory(history) ? capWebSources(builtWeb) : null;
+  const web = capped ?? builtWeb;
+
+  if (capped) {
+    telemetry.droppedByCap = capped.dropped;
+  }
 
   recordWebSearchTrace({
     question: query,
