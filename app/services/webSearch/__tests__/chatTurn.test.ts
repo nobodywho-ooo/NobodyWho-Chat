@@ -1,4 +1,4 @@
-import type { Chat } from 'react-native-nobodywho';
+import type { ChatEngine as Chat } from '../../ai/chatEngine';
 import type { Model } from 'types';
 
 import {
@@ -79,6 +79,7 @@ const makeChat = (overrides: Record<string, unknown> = {}) =>
     setSystemPrompt: jest.fn(async () => undefined),
     setChatHistory: jest.fn(async () => undefined),
     setTemplateVariable: jest.fn(async () => undefined),
+    setToolsEnabled: jest.fn(async () => undefined),
     stopGeneration: jest.fn(),
     ...overrides,
   }) as unknown as Chat & Record<string, jest.Mock>;

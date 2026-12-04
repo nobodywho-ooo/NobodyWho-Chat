@@ -1,6 +1,7 @@
 import {
   Chat,
   Encoder,
+  Tool,
   Model as NobodyWhoModel,
   SamplerConfig,
   SpeechToText,
@@ -118,6 +119,27 @@ const modelDirectoryWithAllParts = (model: Model): string => {
 
 type ChatOpen = EngineSpec<ChatEngine, ChatOptions>['open'];
 
+// nobodywho's Chat has setTools but no on/off switch: keep the tools it was
+// opened with so a turn can withhold them and the next one offer them again.
+// Only flipping between some and none re-selects the template (and re-prefills),
+// so repeated calls with the same value are skipped.
+const withToolSwitch = (chat: Chat, tools: Tool[]): ChatEngine => {
+  let offered = tools.length > 0;
+
+  return Object.assign(chat, {
+    async setToolsEnabled(enabled: boolean): Promise<void> {
+      const next = enabled && tools.length > 0;
+
+      if (next === offered) {
+        return;
+      }
+
+      await chat.setTools(next ? tools : []);
+      offered = next;
+    },
+  });
+};
+
 const openNobodyWhoChat: ChatOpen = async (model, opts) => {
   const modelPath = requiredPartPath(model, 'chat-model');
 
@@ -160,18 +182,20 @@ const openNobodyWhoChat: ChatOpen = async (model, opts) => {
     supportsToolCalling(model) &&
     (opts.toolCalling ?? true) &&
     model.pipeline === ModelPipeline.textGeneration;
+  const tools = useTools ? buildChatTools() : [];
 
-  let instance: Chat;
+  let instance: ChatEngine;
 
   try {
-    instance = new Chat({
+    const chat = new Chat({
       model: loaded,
-      tools: useTools ? buildChatTools() : undefined,
+      tools: tools.length > 0 ? tools : undefined,
       systemPrompt: opts.systemPrompt,
       sampler: opts.sampler,
       contextSize,
       templateVariables: { enable_thinking: enableThinking },
     });
+    instance = withToolSwitch(chat, tools);
   } catch (error) {
     loaded.destroy();
     throw error;

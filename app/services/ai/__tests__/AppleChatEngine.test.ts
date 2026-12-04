@@ -309,6 +309,36 @@ test('no tools are sent when the engine has none', () => {
   expect(fake.lastCall().options.tools).toBeUndefined();
 });
 
+test('withheld tools are neither sent nor registered, until offered again', async () => {
+  const fake = createNative();
+  const tool: ChatToolSpec = {
+    name: 'convert',
+    description: 'Convert a value',
+    parameters: [],
+    call: jest.fn(async () => ''),
+  };
+  const engine = createEngine(fake.asNative, { tools: [tool] });
+
+  await engine.setToolsEnabled(false);
+  const withheld = engine.ask('Hi');
+
+  expect(fake.lastCall().options.tools).toBeUndefined();
+  expect(
+    Object.keys(
+      (globalThis as unknown as { __APPLE_LLM_TOOLS__?: object })
+        .__APPLE_LLM_TOOLS__ ?? {},
+    ),
+  ).toHaveLength(0);
+
+  fake.complete();
+  await withheld.completed();
+
+  await engine.setToolsEnabled(true);
+  engine.ask('Hi again');
+
+  expect(fake.lastCall().options.tools).toHaveLength(1);
+});
+
 test('reasoning is requested and wrapped in think tags when enabled', async () => {
   const fake = createNative();
   const engine = createEngine(fake.asNative, {

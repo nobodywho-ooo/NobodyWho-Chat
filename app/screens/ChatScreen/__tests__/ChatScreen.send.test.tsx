@@ -62,6 +62,7 @@ const mockChat = {
   getChatHistory: jest.fn().mockResolvedValue([]),
   getTemplateVariables: jest.fn().mockResolvedValue({ enable_thinking: true }),
   setTemplateVariable: jest.fn(),
+  setToolsEnabled: jest.fn(),
 };
 // Stable ref (like the real AiService) so a test can swap chat.current mid-stream.
 const mockChatRef: { current: typeof mockChat | undefined } = {
@@ -1501,6 +1502,21 @@ test('thinking on sets enable_thinking before asking', async () => {
   );
 });
 
+test('a turn without web search offers the tools', async () => {
+  mockChat.setToolsEnabled.mockClear();
+  const screen = await render(
+    <ChatScreen
+      conversationId={7}
+      messages={[]}
+      onConversationCreated={jest.fn()}
+    />,
+  );
+
+  await send(screen, 'hi');
+
+  expect(mockChat.setToolsEnabled).toHaveBeenLastCalledWith(true);
+});
+
 test('the thinking switch flips the saved preference', async () => {
   const screen = await render(
     <ChatScreen
@@ -1687,6 +1703,31 @@ describe('web search', () => {
       'SOURCES… weather in Paris?',
       'weather in Paris?',
       undefined,
+    );
+  });
+
+  test('withholds the tools for the whole turn, search included', async () => {
+    mockChat.setToolsEnabled.mockClear();
+    mockPrepareWebSearchTurn.mockResolvedValue({
+      prompt: 'SOURCES… weather in Paris?',
+      sources,
+      snapshot,
+      chatWasBorrowed: false,
+    });
+    const screen = await render(
+      <ChatScreen
+        conversationId={7}
+        messages={[]}
+        onConversationCreated={jest.fn()}
+      />,
+    );
+
+    await send(screen, 'weather in Paris?');
+
+    expect(mockChat.setToolsEnabled).toHaveBeenCalledTimes(1);
+    expect(mockChat.setToolsEnabled).toHaveBeenCalledWith(false);
+    expect(mockChat.setToolsEnabled.mock.invocationCallOrder[0]).toBeLessThan(
+      mockPrepareWebSearchTurn.mock.invocationCallOrder[0]!,
     );
   });
 

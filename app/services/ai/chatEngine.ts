@@ -27,6 +27,7 @@ export interface ChatEngine {
   setSystemPrompt(systemPrompt: string | undefined): Promise<void>;
   getTemplateVariables(): Promise<Record<string, boolean>>;
   setTemplateVariable(name: string, value: boolean): Promise<void>;
+  setToolsEnabled(enabled: boolean): Promise<void>;
   getStats(): Promise<ChatEngineStats>;
   destroy(): void;
 }

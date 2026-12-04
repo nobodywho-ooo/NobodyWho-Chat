@@ -9,6 +9,7 @@ import { File, Paths } from 'expo-file-system';
 import {
   acquireRecordingMode,
   applyThinking,
+  applyToolCalling,
   cleanTranscript,
   computeGenerationMetrics,
   concatPcm,
@@ -474,6 +475,8 @@ export const useVoiceConversation = ({
       chatCanThink &&
       (getAppState().assistantConfig ?? DEFAULT_ASSISTANT_CONFIG).thinking;
     await applyThinking(chatInstance, thinkingOn);
+    // A typed web-search turn may have withheld the tools on this same chat.
+    await applyToolCalling(chatInstance, true);
 
     const thinkOpenWriter = createThinkOpenWriter(
       thinkingOn ? chatThinkOpen : undefined,

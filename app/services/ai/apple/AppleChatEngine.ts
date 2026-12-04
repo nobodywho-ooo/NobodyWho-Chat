@@ -180,6 +180,7 @@ export class AppleChatEngine implements ChatEngine {
   private readonly contextSize: number;
   private readonly canThink: boolean;
   private readonly tools: ChatToolSpec[];
+  private toolsEnabled = true;
   private history: Message[] = [];
   private systemPrompt: string | undefined;
   private templateVariables: Record<string, boolean>;
@@ -260,6 +261,10 @@ export class AppleChatEngine implements ChatEngine {
 
   async setTemplateVariable(name: string, value: boolean): Promise<void> {
     this.templateVariables = { ...this.templateVariables, [name]: value };
+  }
+
+  async setToolsEnabled(enabled: boolean): Promise<void> {
+    this.toolsEnabled = enabled;
   }
 
   // What the next request would take: the history is trimmed to fit before
@@ -354,6 +359,7 @@ export class AppleChatEngine implements ChatEngine {
     size: MessageSize,
   ): void {
     const streamId = `reffen-apple-${++streamCounter}`;
+    const tools = this.toolsEnabled ? this.tools : [];
     const reasoning = this.canThink && this.templateVariables.enable_thinking;
 
     let answer = '';
@@ -362,7 +368,7 @@ export class AppleChatEngine implements ChatEngine {
     let generatedText = '';
 
     const reasoningSoFar = new Map<string, string>();
-    const toolIds = this.tools.map(spec => `${streamId}:${spec.name}`);
+    const toolIds = tools.map(spec => `${streamId}:${spec.name}`);
 
     const emit = (token: string) => {
       if (token.length > 0) {
@@ -443,7 +449,7 @@ export class AppleChatEngine implements ChatEngine {
       stream.end();
     };
 
-    this.tools.forEach((spec, index) =>
+    tools.forEach((spec, index) =>
       registerAppleTool(toolIds[index]!, async (argumentsJson: string) => {
         let args: Record<string, unknown> = {};
 
@@ -548,8 +554,8 @@ export class AppleChatEngine implements ChatEngine {
     try {
       this.native.generateStream(streamId, messages, {
         tools:
-          this.tools.length > 0
-            ? this.tools.map((spec, index) => ({
+          tools.length > 0
+            ? tools.map((spec, index) => ({
                 id: toolIds[index],
                 name: spec.name,
                 description: spec.description,

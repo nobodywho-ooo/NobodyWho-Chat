@@ -38,6 +38,7 @@ import {
 } from 'services';
 import {
   applyThinking,
+  applyToolCalling,
   computeGenerationMetrics,
   createThinkOpenWriter,
   hasMessageContent,
@@ -470,6 +471,8 @@ export function useChatGeneration({
     }
 
     await applyThinking(activeChat, thinking.enabled);
+
+    await applyToolCalling(activeChat, !webSearch.enabled);
 
     digest = await getConversationDigest(id).catch(error => {
       log('ChatScreen reading the conversation digest failed', error);

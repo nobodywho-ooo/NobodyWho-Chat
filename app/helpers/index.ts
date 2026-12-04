@@ -17,6 +17,7 @@ import {
   parseThinking,
   stripThinkingBlocks,
 } from './thinking';
+import { applyToolCalling } from './toolCalling';
 import { haptics } from './haptics';
 import { getFamilyIcon } from './familyIcon';
 import { ALL_PIPELINES_ICON, getPipelineIcon } from './pipelineIcon';
@@ -198,6 +199,7 @@ export {
   safeJsonParse,
   getMarkdownStyle,
   applyThinking,
+  applyToolCalling,
   createThinkOpenWriter,
   hasMessageContent,
   implicitThinkOpen,

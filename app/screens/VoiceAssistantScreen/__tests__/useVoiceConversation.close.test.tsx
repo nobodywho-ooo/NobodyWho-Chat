@@ -19,6 +19,7 @@ const mockChat = {
   ask: jest.fn(),
   stopGeneration: jest.fn(),
   setTemplateVariable: jest.fn(() => Promise.resolve()),
+  setToolsEnabled: jest.fn(() => Promise.resolve()),
 };
 const mockChatRef: { current: typeof mockChat | undefined } = {
   current: mockChat,

@@ -1,5 +1,6 @@
 import { buildModel } from 'jest/factories/model';
-import { mockChatConstruct } from 'jest/mock/node-modules';
+import { mockChatConstruct, mockFromPath } from 'jest/mock/node-modules';
+import { AGENTIC_TAG } from 'helpers';
 import { APPLE_FOUNDATION_MODEL_ID, ModelPipeline } from 'types';
 
 import { AppleChatEngine } from '../apple/AppleChatEngine';
@@ -69,4 +70,55 @@ test('without the native module the Apple model fails the load', async () => {
   await expect(CHAT_ENGINE.open(appleModel, {})).rejects.toBeInstanceOf(
     ChatEngineError,
   );
+});
+
+describe('nobodywho tool switch', () => {
+  const model = buildModel(1, {
+    pipeline: ModelPipeline.textGeneration,
+    toolCalling: true,
+    tags: [AGENTIC_TAG],
+    parts: [
+      {
+        url: 'https://example.com/model.gguf',
+        fileName: 'model.gguf',
+        type: 'chat-model',
+        path: '/models/model.gguf',
+        sizeGB: 1,
+      },
+    ],
+  });
+
+  const nobodyWhoChat = () => {
+    const chat = { destroy: jest.fn(), setTools: jest.fn(async () => {}) };
+    mockFromPath.mockResolvedValue(chat);
+    return chat;
+  };
+
+  test('withholds the tools it was opened with and offers them again', async () => {
+    const chat = nobodyWhoChat();
+
+    const { instance } = await CHAT_ENGINE.open(model, {});
+    const tools = mockChatConstruct.mock.calls[0][0].tools;
+    expect(tools.length).toBeGreaterThan(0);
+
+    await instance.setToolsEnabled(false);
+    await instance.setToolsEnabled(false);
+    expect(chat.setTools).toHaveBeenCalledTimes(1);
+    expect(chat.setTools).toHaveBeenLastCalledWith([]);
+
+    await instance.setToolsEnabled(true);
+    expect(chat.setTools).toHaveBeenCalledTimes(2);
+    expect(chat.setTools).toHaveBeenLastCalledWith(tools);
+  });
+
+  test('a chat opened without tools has none to offer', async () => {
+    const chat = nobodyWhoChat();
+
+    const { instance } = await CHAT_ENGINE.open(model, { toolCalling: false });
+    expect(mockChatConstruct.mock.calls[0][0].tools).toBeUndefined();
+
+    await instance.setToolsEnabled(true);
+    await instance.setToolsEnabled(false);
+    expect(chat.setTools).not.toHaveBeenCalled();
+  });
 });
