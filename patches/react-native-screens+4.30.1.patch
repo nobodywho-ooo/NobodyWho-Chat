@@ -1,8 +1,22 @@
 diff --git a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
-index 12f2272..6f2e32e 100644
 --- a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
 +++ b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
-@@ -615,6 +615,29 @@ + (void)updateViewController:(UIViewController *)vc
+@@ -160,6 +160,14 @@
+     // returned by the `onHeaderHeightChange` event is correct.
+     [self.screenView.controller calculateAndNotifyHeaderHeightChangeIsModal:NO];
+ 
++    // Reffen patch: the line above measures the bar before UIKit has laid out its new items, and nothing measures it
++    // again. Swapping a screen's header (the chat tabs drop the title and More menu on the voice tab) then leaves
++    // `useHeaderHeight` at the old, shorter bar once the title comes back, and whatever sits below the header ends up
++    // over it. Measure again once the bar has been laid out.
++    __weak RNSScreen *weakController = self.screenView.controller;
++    dispatch_async(dispatch_get_main_queue(), ^{
++      [weakController calculateAndNotifyHeaderHeightChangeIsModal:NO];
++    });
+   }
+ }
+ 
+@@ -616,6 +624,29 @@
    if (shouldHide) {
      navitem.title = config.title;
  

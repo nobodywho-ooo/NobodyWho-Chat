@@ -43,9 +43,8 @@ export default StyleSheet.create({
     gap: Spacings.xxl,
     paddingBottom: Spacings.xxl,
   },
-  bloomContainer: {
+  glowContainer: {
     ...StyleSheet.absoluteFill,
-    transformOrigin: 'top',
   },
   buttonContainer: {
     width: 76,

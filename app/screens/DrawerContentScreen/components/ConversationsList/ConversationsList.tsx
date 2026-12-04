@@ -93,26 +93,13 @@ export const ConversationsList: FC<ConversationsListProps> = ({
     setHighlightedId(undefined);
   }, []);
 
-  const confirmDelete = useCallback(
-    (conversation: Conversation) => {
-      Alert.alert(
-        t('components.conversationsList.deleteTitle'),
-        t('components.conversationsList.deleteMessage'),
-        [
-          { text: t('common.cancel'), style: 'cancel', onPress: release },
-          {
-            text: t('components.conversationsList.delete'),
-            style: 'destructive',
-            onPress: async () => {
-              await deleteConversation(conversation.id);
-              release();
-            },
-          },
-        ],
-        { cancelable: true, onDismiss: release },
-      );
+  // Picking Delete in the menu is the confirmation: no alert asks again.
+  const removeConversation = useCallback(
+    async (conversation: Conversation) => {
+      await deleteConversation(conversation.id);
+      release();
     },
-    [t, release, deleteConversation],
+    [release, deleteConversation],
   );
 
   const explainUnusable = useCallback(
@@ -230,7 +217,7 @@ export const ConversationsList: FC<ConversationsListProps> = ({
     ({ conversation, action }: PendingAction) => {
       switch (action) {
         case 'delete':
-          confirmDelete(conversation);
+          removeConversation(conversation);
           break;
         case 'rename':
           promptRename(conversation);
@@ -243,7 +230,7 @@ export const ConversationsList: FC<ConversationsListProps> = ({
           break;
       }
     },
-    [confirmDelete, promptRename, updatePin],
+    [removeConversation, promptRename, updatePin],
   );
 
   const handleMenuOpen = useCallback((conversation: Conversation) => {

@@ -10,7 +10,6 @@ import { useTheme } from 'context';
 import { useStyled } from 'hooks';
 
 import { PlatformIcon } from '../PlatformIcon/PlatformIcon';
-import { useGlassEffect } from '../GlassEffect/GlassEffect';
 
 import styles from './ScrollToBottomButton.styles';
 import { isIOS } from 'helpers';
@@ -36,7 +35,6 @@ export const ScrollToBottomButton: React.FC<ScrollToBottomButtonProps> = ({
   const { t } = useTranslation();
   const { colors } = useStyled();
   const theme = useTheme();
-  const glassEffect = useGlassEffect();
 
   if (!visible) {
     return null;
@@ -63,7 +61,6 @@ export const ScrollToBottomButton: React.FC<ScrollToBottomButtonProps> = ({
         {isLiquidGlassSupported ? (
           <LiquidGlassView
             interactive
-            effect={glassEffect}
             colorScheme={theme}
             style={styles.glass}
           />

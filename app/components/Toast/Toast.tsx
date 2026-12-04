@@ -14,7 +14,6 @@ import { useTheme } from 'context';
 import { useStyled } from 'hooks';
 
 import { Text } from '../Text/Text';
-import { useGlassEffect } from '../GlassEffect/GlassEffect';
 
 import styles from './Toast.styles';
 
@@ -40,7 +39,6 @@ export const Toast: React.FC<ToastProps> = ({
 }) => {
   const { colors } = useStyled();
   const theme = useTheme();
-  const isGlassVisible = useGlassEffect() !== 'none';
   const progress = useSharedValue(0);
   const [glassEffect, setGlassEffect] = useState<'none' | 'regular'>('none');
   const isGlassPending = isLiquidGlassSupported && glassEffect !== 'regular';
@@ -94,7 +92,7 @@ export const Toast: React.FC<ToastProps> = ({
           accessibilityLiveRegion="polite"
         >
           <LiquidGlassView
-            effect={isGlassVisible ? glassEffect : 'none'}
+            effect={glassEffect}
             animationDuration={ENTER_DURATION}
             onLayout={() => setGlassEffect('regular')}
             colorScheme={theme}

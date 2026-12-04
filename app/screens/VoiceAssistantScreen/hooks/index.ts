@@ -11,4 +11,3 @@ export type {
   VoiceModelDownloads,
   VoiceSetupState,
 } from './useVoiceModelDownloads';
-export { useFocusBloom } from './useFocusBloom';

@@ -236,8 +236,6 @@
       "rename": "Rename",
       "delete": "Delete",
       "pinned": "Pinned",
-      "deleteTitle": "Delete conversation?",
-      "deleteMessage": "This conversation and its messages will be deleted. This can’t be undone.",
       "renameTitle": "Rename conversation",
       "renamePlaceholder": "Conversation name",
       "longPressHint": "Long press for more options",
@@ -511,7 +509,7 @@
       "generationStopped": "Generation stopped.",
       "attachmentFailedMessage": "The attachment couldn’t be added. {{error}}",
       "embeddingDownload": {
-        "title": "Download the search model",
+        "title": "Downloading",
         "optional": "Web search gives better answers with the on-device search model ({{size}}): it ranks pages by what they mean instead of matching keywords alone. It's downloaded once.",
         "required": "Your phone can comfortably run the on-device search model ({{size}}), so web search uses it to pick the pages that really answer you. It's downloaded once.",
         "downloading": "You can close this, the download keeps going in the background.",

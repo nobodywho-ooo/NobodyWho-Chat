@@ -12,7 +12,6 @@ import {
   isLiquidGlassSupported,
 } from '@callstack/liquid-glass';
 import { PlatformIcon } from '../PlatformIcon/PlatformIcon';
-import { useGlassEffect } from '../GlassEffect/GlassEffect';
 import { useStyled } from 'hooks';
 import { useTheme } from 'context';
 
@@ -45,7 +44,6 @@ export const IconButton: React.FC<IconButtonProps> = ({
 }) => {
   const { colors } = useStyled();
   const theme = useTheme();
-  const glassEffect = useGlassEffect();
   const buttonSize = iconButtonSize(compact);
   const shape = {
     width: buttonSize,
@@ -70,7 +68,6 @@ export const IconButton: React.FC<IconButtonProps> = ({
       {isLiquidGlassSupported && (
         <LiquidGlassView
           interactive
-          effect={glassEffect}
           colorScheme={theme}
           tintColor={glassTint}
           style={[styles.glass, { borderRadius: shape.borderRadius }]}

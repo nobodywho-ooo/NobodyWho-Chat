@@ -11,13 +11,7 @@ import { useIsFocused } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  interpolate,
-  useAnimatedStyle,
-  useReducedMotion,
-} from 'react-native-reanimated';
 import {
-  GlassVisibleOnFocus,
   IconButton,
   iconButtonSize,
   PlatformIcon,
@@ -25,6 +19,7 @@ import {
   Text,
   TextToSpeechPreferences,
   EdgeGlow,
+  useSharedGlow,
 } from 'components';
 import {
   AssistantConfig,
@@ -37,7 +32,6 @@ import { haptics } from 'helpers';
 
 import { VoiceSetup } from './components';
 import {
-  useFocusBloom,
   useVoiceConversation,
   useVoiceLevels,
   type VoiceStatus,
@@ -48,14 +42,6 @@ import styles from './VoiceAssistantScreen.styles';
 interface VoiceAssistantScreenProps {
   onOpenModels: () => void;
 }
-
-// How far down the glow starts as the tab comes in, as a fraction of its
-// height: it then blooms down from the top of the screen.
-const BLOOM_START_SCALE = 0.35;
-
-// The tab's fade in (bottom tabs' FadeSpec): glass only shows if it's set up
-// once the screen is opaque.
-const TAB_FADE_MS = 150;
 
 const STOPPABLE_STATUSES: VoiceStatus[] = ['listening', 'speaking'];
 
@@ -74,22 +60,13 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   const headerHeight = useHeaderHeight();
   // The tab bar floats over the bottom of the screen.
   const bottomInset = use(BottomTabBarHeightContext) ?? insets.bottom;
-  const reducedMotion = useReducedMotion();
 
   // The voice tab: listening, the mic and the voice engines only run while it's
   // the one on screen.
   const isFocused = useIsFocused();
-  const bloom = useFocusBloom(isFocused);
-
-  const bloomStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        scaleY: reducedMotion
-          ? 1
-          : interpolate(bloom.get(), [0, 1], [BLOOM_START_SCALE, 1]),
-      },
-    ],
-  }));
+  // Shared with the chat tab, which shows it while it's empty: it fades in
+  // only when coming from a chat that hid it.
+  const glow = useSharedGlow(true, isFocused);
 
   const [showPreferences, setShowPreferences] = useState(false);
 
@@ -153,120 +130,111 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   );
 
   return (
-    <GlassVisibleOnFocus delay={TAB_FADE_MS}>
-      <View
-        style={[
-          styles.container,
-          {
-            backgroundColor: colors.surface,
-            paddingTop: headerHeight,
-            paddingBottom: bottomInset,
-            paddingLeft: insets.left,
-            paddingRight: insets.right,
-          },
-        ]}
-      >
-        {!showPreferences && (
-          <Animated.View
-            pointerEvents="none"
-            style={[styles.bloomContainer, bloomStyle]}
-          >
-            <EdgeGlow
-              levels={voiceLevels.levels}
-              edge="top"
-              paused={!isReady || !isFocused}
-              opacity={bloom}
-            />
-          </Animated.View>
-        )}
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.surface,
+          paddingTop: headerHeight,
+          paddingBottom: bottomInset,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
+      {!showPreferences && (
+        <View pointerEvents="none" style={styles.glowContainer}>
+          <EdgeGlow
+            levels={voiceLevels.levels}
+            edge="top"
+            paused={!isReady || !isFocused}
+            opacity={glow.opacity}
+            phase={glow.phase}
+          />
+        </View>
+      )}
 
-        {showPreferences && (
-          <View style={styles.headerContainer}>
-            <IconButton
-              icon={{ iosIconName: 'xmark', androidIconName: 'close' }}
-              accessibilityLabel={t('screens.voiceAssistant.close')}
-              onPress={() => setShowPreferences(false)}
-            />
-            <Text
-              variant="h3"
-              bold
-              numberOfLines={1}
-              style={styles.headerTitle}
-            >
-              {t('screens.voiceAssistant.preferences')}
-            </Text>
-            <View style={{ width: iconButtonSize() }} />
+      {showPreferences && (
+        <View style={styles.headerContainer}>
+          <IconButton
+            icon={{ iosIconName: 'xmark', androidIconName: 'close' }}
+            accessibilityLabel={t('screens.voiceAssistant.close')}
+            onPress={() => setShowPreferences(false)}
+          />
+          <Text variant="h3" bold numberOfLines={1} style={styles.headerTitle}>
+            {t('screens.voiceAssistant.preferences')}
+          </Text>
+          <View style={{ width: iconButtonSize() }} />
+        </View>
+      )}
+
+      {showPreferences ? (
+        <ScrollView
+          style={styles.preferencesContainer}
+          contentContainerStyle={styles.preferencesContent}
+        >
+          <TextToSpeechPreferences
+            voice={assistantConfig.ttsVoice}
+            language={assistantConfig.ttsLanguage}
+            onChange={savePreference}
+          />
+
+          <SpeechToTextPreferences
+            language={assistantConfig.sttLanguage}
+            onChange={savePreference}
+          />
+        </ScrollView>
+      ) : (
+        <>
+          <View style={styles.bodyContainer}>
+            {isReady ? (
+              <View style={styles.captionsContainer}>
+                <Text variant="body1" bold style={styles.statusText}>
+                  {t(`screens.voiceAssistant.status.${status}`)}
+                </Text>
+              </View>
+            ) : (
+              <VoiceSetup
+                status={voiceAssistantStatus}
+                onOpenModels={onOpenModels}
+              />
+            )}
           </View>
-        )}
 
-        {showPreferences ? (
-          <ScrollView
-            style={styles.preferencesContainer}
-            contentContainerStyle={styles.preferencesContent}
-          >
-            <TextToSpeechPreferences
-              voice={assistantConfig.ttsVoice}
-              language={assistantConfig.ttsLanguage}
-              onChange={savePreference}
-            />
-
-            <SpeechToTextPreferences
-              language={assistantConfig.sttLanguage}
-              onChange={savePreference}
-            />
-          </ScrollView>
-        ) : (
-          <>
-            <View style={styles.bodyContainer}>
-              {isReady ? (
-                <View style={styles.captionsContainer}>
-                  <Text variant="body1" bold style={styles.statusText}>
-                    {t(`screens.voiceAssistant.status.${status}`)}
-                  </Text>
+          {isReady && (
+            <View style={styles.actionContainer}>
+              {preferencesButton}
+              {isProcessing ? (
+                <View style={styles.buttonContainer}>
+                  <ActivityIndicator size="large" />
                 </View>
               ) : (
-                <VoiceSetup
-                  status={voiceAssistantStatus}
-                  onOpenModels={onOpenModels}
-                />
+                <Pressable
+                  onPress={() => {
+                    haptics.medium();
+                    toggle();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ busy: isBusy }}
+                  accessibilityLabel={accessibilityLabel}
+                  style={[
+                    styles.buttonContainer,
+                    micButtonBackgroundColorStyle,
+                  ]}
+                >
+                  <PlatformIcon
+                    iosIconName={isStoppable ? 'stop.fill' : 'mic.fill'}
+                    androidIconName={isStoppable ? 'stop' : 'mic'}
+                    size={30}
+                    color={micButtonColor}
+                  />
+                </Pressable>
               )}
+              <View style={{ width: iconButtonSize() }} />
             </View>
-
-            {isReady && (
-              <View style={styles.actionContainer}>
-                {preferencesButton}
-                {isProcessing ? (
-                  <View style={styles.buttonContainer}>
-                    <ActivityIndicator size="large" />
-                  </View>
-                ) : (
-                  <Pressable
-                    onPress={() => {
-                      haptics.medium();
-                      toggle();
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ busy: isBusy }}
-                    accessibilityLabel={accessibilityLabel}
-                    style={[
-                      styles.buttonContainer,
-                      micButtonBackgroundColorStyle,
-                    ]}
-                  >
-                    <PlatformIcon
-                      iosIconName={isStoppable ? 'stop.fill' : 'mic.fill'}
-                      androidIconName={isStoppable ? 'stop' : 'mic'}
-                      size={30}
-                      color={micButtonColor}
-                    />
-                  </Pressable>
-                )}
-                <View style={{ width: iconButtonSize() }} />
-              </View>
-            )}
-          </>
-        )}
-      </View>
-    </GlassVisibleOnFocus>
+          )}
+        </>
+      )}
+    </View>
   );
 };

@@ -1,16 +1,10 @@
-import React, { use, useCallback, useEffect } from 'react';
+import React, { use, useCallback } from 'react';
 import {
   Pressable,
   StyleSheet,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import {
   BottomTabBarHeightCallbackContext,
@@ -22,15 +16,12 @@ import { useStyled } from 'hooks';
 import { Spacings } from 'style';
 import type { AndroidIconName, IosIconName } from 'types';
 
-const ICON_SIZE = 22;
-const TAB_WIDTH = 56;
+const ICON_SIZE = 24;
+const TAB_WIDTH = 64;
 const TAB_HEIGHT = 36;
-
-const PILL_SPRING = { damping: 22, stiffness: 260, mass: 0.8 };
 
 interface TabIcon {
   ios: IosIconName;
-  iosSelected: IosIconName;
   android: AndroidIconName;
   labelKey: string;
 }
@@ -38,21 +29,19 @@ interface TabIcon {
 // Keyed by the tab's route name under app/routes/(drawers)/(main)/(chat)/(tabs).
 const TAB_ICONS: Record<string, TabIcon> = {
   index: {
-    ios: 'bubble.left',
-    iosSelected: 'bubble.left.fill',
+    ios: 'bubble.left.fill',
     android: 'chat_bubble',
     labelKey: 'navigation.tabs.chat',
   },
   voice: {
     ios: 'waveform',
-    iosSelected: 'waveform',
     android: 'graphic_eq',
     labelKey: 'screens.voiceAssistant.title',
   },
 };
 
-// The bar under the chat's input bar: a row of icons, the selected one sitting
-// on a pill that slides over from the previous tab.
+// The bar under the chat's input bar: a row of filled icons, the selected one
+// in the text colour and the others greyed out.
 //
 // It floats over the bottom of the screens, with no background of its own, so
 // the tabs reach the bottom edge and the input bar's glass shadow isn't
@@ -67,19 +56,7 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
 }) => {
   const { t } = useTranslation();
   const { colors } = useStyled();
-  const reducedMotion = useReducedMotion();
   const reportHeight = use(BottomTabBarHeightCallbackContext);
-
-  const pillX = useSharedValue(state.index * TAB_WIDTH);
-
-  useEffect(() => {
-    const x = state.index * TAB_WIDTH;
-    pillX.set(reducedMotion ? x : withSpring(x, PILL_SPRING));
-  }, [state.index, pillX, reducedMotion]);
-
-  const pillStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: pillX.get() }],
-  }));
 
   const handleLayout = useCallback(
     ({ nativeEvent }: LayoutChangeEvent) => {
@@ -102,14 +79,6 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
       ]}
     >
       <View style={styles.row}>
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.pill,
-            { backgroundColor: colors.surfaceContainer },
-            pillStyle,
-          ]}
-        />
         {state.routes.map((route, index) => {
           const icon = TAB_ICONS[route.name];
           if (!icon) {
@@ -142,10 +111,10 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
               style={styles.tab}
             >
               <PlatformIcon
-                iosIconName={focused ? icon.iosSelected : icon.ios}
+                iosIconName={icon.ios}
                 androidIconName={icon.android}
                 size={ICON_SIZE}
-                color={focused ? colors.onSurface : colors.onSurfaceVariant}
+                color={focused ? colors.onSurface : colors.onSurfaceDisabled}
               />
             </Pressable>
           );
@@ -176,13 +145,5 @@ const styles = StyleSheet.create({
     height: TAB_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pill: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: TAB_WIDTH,
-    height: TAB_HEIGHT,
-    borderRadius: TAB_HEIGHT / 2,
   },
 });

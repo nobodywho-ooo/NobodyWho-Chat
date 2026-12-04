@@ -236,8 +236,6 @@
       "rename": "Omdøb",
       "delete": "Slet",
       "pinned": "Fastgjort",
-      "deleteTitle": "Slet samtale?",
-      "deleteMessage": "Denne samtale og dens beskeder bliver slettet. Det kan ikke fortrydes.",
       "renameTitle": "Omdøb samtale",
       "renamePlaceholder": "Samtalens navn",
       "longPressHint": "Langt tryk for flere muligheder",
@@ -511,7 +509,7 @@
       "generationStopped": "Generering stoppet.",
       "attachmentFailedMessage": "Vedhæftningen kunne ikke tilføjes. {{error}}",
       "embeddingDownload": {
-        "title": "Download søgemodellen",
+        "title": "Downloader",
         "optional": "Websøgning giver bedre svar med søgemodellen på enheden ({{size}}): den rangerer sider efter, hvad de betyder, i stedet for kun at matche nøgleord. Den downloades én gang.",
         "required": "Din telefon kan sagtens køre søgemodellen på enheden ({{size}}), så websøgning bruger den til at finde de sider, der virkelig besvarer dig. Den downloades én gang.",
         "downloading": "Du kan lukke dette, downloadet fortsætter i baggrunden.",
