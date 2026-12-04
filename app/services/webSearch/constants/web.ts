@@ -53,6 +53,7 @@ export const WEB_QUERY_REWRITE = true;
 export const WEB_QUERY_CONTEXT_TURNS = 3;
 export const WEB_QUERY_CONTEXT_TURN_MAX_CHARS = 160;
 export const WEB_QUERY_MAX_CHARS = 160;
+export const WEB_FAST_PLAN_MIN_TERMS = 2;
 export const WEB_QUERY_GATE = true;
 export const WEB_QUERY_MAX_SUBQUERIES = 3;
 export const WEB_QUERY_CONCISE_MAX_WORDS = 6;
