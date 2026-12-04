@@ -128,7 +128,9 @@ export const CustomizeAssistantScreen: React.FC = () => {
         <View style={styles.switchLabel}>
           <Text bold>{t('screens.customizeAssistant.toolCalling')}</Text>
           <Text variant="body2" style={{ color: colors.onSurfaceVariant }}>
-            {t('screens.customizeAssistant.toolCallingSubtitle')}
+            {t('screens.customizeAssistant.toolCallingSubtitle', {
+              tag: t('components.modelCard.tags.agentic'),
+            })}
           </Text>
         </View>
         <View style={styles.switchContainer}>

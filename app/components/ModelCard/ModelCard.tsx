@@ -18,6 +18,7 @@ import { ProgressBar } from '../ProgressBar/ProgressBar';
 import { Tag } from '../Tag/Tag';
 
 import { ModelFeatureTags } from './ModelFeatureTags';
+import { catalogueTagLabel } from './catalogueTagLabel';
 import styles, { getContainerStyle } from './ModelCard.styles';
 
 const HEAVY_PROCESSING_SIZE_GB = 2;
@@ -182,7 +183,7 @@ const ModelCardView: React.FC<ModelCardProps> = ({
               />
             )}
             {tags.map(tag => (
-              <Tag key={tag} label={tag} />
+              <Tag key={tag} label={catalogueTagLabel(tag, t)} />
             ))}
           </View>
         )}

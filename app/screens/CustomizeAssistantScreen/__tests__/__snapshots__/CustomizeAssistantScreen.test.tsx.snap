@@ -329,7 +329,7 @@ exports[`renders correctly CustomizeAssistantScreen 1`] = `
               }
             }
             thumbTintColor="#FFFFFF"
-            value={false}
+            value={true}
           />
         </View>
       </View>

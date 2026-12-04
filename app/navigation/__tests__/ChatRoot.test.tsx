@@ -249,7 +249,7 @@ const defaultCreateChatOpts = {
   sampler: { preset: 'temperature', temperature: 0.8 },
   contextSize: DEFAULT_ASSISTANT_CONFIG.contextSize,
   thinking: true,
-  toolCalling: false,
+  toolCalling: DEFAULT_ASSISTANT_CONFIG.toolCalling,
 };
 
 // InputBar is host-mocked ('InputBar'), so it's found by host type.

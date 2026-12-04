@@ -249,7 +249,23 @@
       "languageCount_other": "{{count}} sprog",
       "thinking": "Ræsonnement",
       "heavyProcessing": "Krævende",
-      "builtIn": "Indbygget"
+      "builtIn": "Indbygget",
+      "tags": {
+        "agentic": "Agentiske evner",
+        "anyLanguage": "Alle sprog",
+        "best": "Bedst",
+        "clever": "Klog",
+        "danish": "Dansk",
+        "european": "Europæisk",
+        "experimental": "Eksperimentel",
+        "greatFirstPick": "Godt første valg",
+        "handsFree": "Håndfri",
+        "needsBigContext": "Kræver stor kontekst",
+        "powerful": "Kraftfuld",
+        "recommended": "Anbefalet",
+        "simpleTasks": "Simple opgaver",
+        "sota": "SOTA"
+      }
     },
     "webScrapeHost": {
       "title": "Søger på nettet for dig",
@@ -465,7 +481,7 @@
       "thinking": "Ræsonnement",
       "thinkingSubtitle": "Lad modellen ræsonnere, før den svarer",
       "toolCalling": "Værktøjskald",
-      "toolCallingSubtitle": "Kun tilgængelig for modeller med tagget Agentic capabilities",
+      "toolCallingSubtitle": "Kun tilgængelig for modeller med tagget {{tag}}",
       "messageStarters": "Beskedforslag",
       "messageStartersSubtitle": "Foreslå færdige beskeder, når du åbner en ny chat",
       "maxTokens": "Maks. tokens",
@@ -494,8 +510,8 @@
       "attachmentFailedMessage": "Vedhæftningen kunne ikke tilføjes. {{error}}",
       "embeddingDownload": {
         "title": "Download søgemodellen",
-        "optional": "Websøgning giver bedre svar med søgemodellen på enheden (~{{size}}): den rangerer sider efter, hvad de betyder, i stedet for kun at matche nøgleord. Den downloades én gang.",
-        "required": "Din telefon kan sagtens køre søgemodellen på enheden (~{{size}}), så websøgning bruger den til at finde de sider, der virkelig besvarer dig. Den downloades én gang.",
+        "optional": "Websøgning giver bedre svar med søgemodellen på enheden ({{size}}): den rangerer sider efter, hvad de betyder, i stedet for kun at matche nøgleord. Den downloades én gang.",
+        "required": "Din telefon kan sagtens køre søgemodellen på enheden ({{size}}), så websøgning bruger den til at finde de sider, der virkelig besvarer dig. Den downloades én gang.",
         "downloading": "Du kan lukke dette, downloadet fortsætter i baggrunden.",
         "failed": "Søgemodellen kunne ikke downloades. Tjek din forbindelse, og prøv igen.",
         "download": "Download",

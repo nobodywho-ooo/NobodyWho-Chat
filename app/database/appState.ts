@@ -22,7 +22,7 @@ export const DEFAULT_ASSISTANT_CONFIG: AssistantConfig = {
   temperature: 0.8,
   systemPrompt: 'You are a helpful assistant running on a smartphone.',
   thinking: true,
-  toolCalling: false,
+  toolCalling: true,
   contextSize: 8000,
   messageStarters: false,
 };

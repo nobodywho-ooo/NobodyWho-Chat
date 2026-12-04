@@ -248,8 +248,24 @@
       "languageCount_one": "{{count}} langue",
       "languageCount_other": "{{count}} langues",
       "thinking": "Réflexion",
-      "heavyProcessing": "Traitement intensif",
-      "builtIn": "Intégré"
+      "heavyProcessing": "Gourmand en ressources",
+      "builtIn": "Intégré",
+      "tags": {
+        "agentic": "Capacités agentiques",
+        "anyLanguage": "Toutes les langues",
+        "best": "Le meilleur",
+        "clever": "Intelligent",
+        "danish": "Danois",
+        "european": "Européen",
+        "experimental": "Expérimental",
+        "greatFirstPick": "Idéal pour commencer",
+        "handsFree": "Mains libres",
+        "needsBigContext": "Nécessite un grand contexte",
+        "powerful": "Puissant",
+        "recommended": "Recommandé",
+        "simpleTasks": "Tâches simples",
+        "sota": "SOTA"
+      }
     },
     "webScrapeHost": {
       "title": "Recherche sur le web pour vous",
@@ -465,7 +481,7 @@
       "thinking": "Réflexion",
       "thinkingSubtitle": "Laisser le modèle réfléchir avant de répondre",
       "toolCalling": "Appel d’outils",
-      "toolCallingSubtitle": "Disponible uniquement pour les modèles avec le tag Agentic capabilities",
+      "toolCallingSubtitle": "Disponible uniquement pour les modèles avec le tag « {{tag}} »",
       "messageStarters": "Suggestions de messages",
       "messageStartersSubtitle": "Proposer des messages prêts à l’emploi dans une nouvelle conversation",
       "maxTokens": "Tokens max",
@@ -494,8 +510,8 @@
       "attachmentFailedMessage": "La pièce jointe n’a pas pu être ajoutée. {{error}}",
       "embeddingDownload": {
         "title": "Télécharger le modèle de recherche",
-        "optional": "La recherche web donne de meilleures réponses avec le modèle de recherche local (~{{size}}) : il classe les pages selon leur sens plutôt que par simples mots-clés. Il n’est téléchargé qu’une fois.",
-        "required": "Votre téléphone peut faire tourner sans peine le modèle de recherche local (~{{size}}) : la recherche web l’utilise donc pour choisir les pages qui répondent vraiment à votre question. Il n’est téléchargé qu’une fois.",
+        "optional": "La recherche web donne de meilleures réponses avec le modèle de recherche local ({{size}}) : il classe les pages selon leur sens plutôt que par simples mots-clés. Il n’est téléchargé qu’une fois.",
+        "required": "Votre téléphone peut faire tourner sans peine le modèle de recherche local ({{size}}) : la recherche web l’utilise donc pour choisir les pages qui répondent vraiment à votre question. Il n’est téléchargé qu’une fois.",
         "downloading": "Vous pouvez fermer ceci, le téléchargement continue en arrière-plan.",
         "failed": "Le modèle de recherche n’a pas pu être téléchargé. Vérifiez votre connexion et réessayez.",
         "download": "Télécharger",
