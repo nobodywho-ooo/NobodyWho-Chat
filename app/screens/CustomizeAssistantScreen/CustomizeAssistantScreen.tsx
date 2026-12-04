@@ -66,10 +66,7 @@ export const CustomizeAssistantScreen: React.FC = () => {
   return (
     <HeaderScrollView
       style={[styles.container, { backgroundColor: colors.surface }]}
-      contentContainerStyle={[
-        styles.content,
-        { paddingBottom: Spacings.xl },
-      ]}
+      contentContainerStyle={[styles.content, { paddingBottom: Spacings.xl }]}
       keyboardShouldPersistTaps="handled"
     >
       <Text bold>{t('screens.customizeAssistant.temperature')}</Text>
@@ -131,7 +128,9 @@ export const CustomizeAssistantScreen: React.FC = () => {
         <View style={styles.switchLabel}>
           <Text bold>{t('screens.customizeAssistant.toolCalling')}</Text>
           <Text variant="body2" style={{ color: colors.onSurfaceVariant }}>
-            {t('screens.customizeAssistant.toolCallingSubtitle')}
+            {t('screens.customizeAssistant.toolCallingSubtitle', {
+              tag: t('components.modelCard.tags.agentic'),
+            })}
           </Text>
         </View>
         <View style={styles.switchContainer}>
@@ -139,6 +138,25 @@ export const CustomizeAssistantScreen: React.FC = () => {
             {...switchColors}
             value={config.toolCalling}
             onValueChange={toolCalling => savePreference({ toolCalling })}
+          />
+        </View>
+      </View>
+
+      <View style={styles.switchRowContainer}>
+        <View style={styles.switchLabel}>
+          <Text bold>{t('screens.customizeAssistant.messageStarters')}</Text>
+          <Text variant="body2" style={{ color: colors.onSurfaceVariant }}>
+            {t('screens.customizeAssistant.messageStartersSubtitle')}
+          </Text>
+        </View>
+        <View style={styles.switchContainer}>
+          <Switch
+            {...switchColors}
+            value={config.messageStarters}
+            onValueChange={messageStarters =>
+              savePreference({ messageStarters })
+            }
+            testID="message-starters-switch"
           />
         </View>
       </View>

@@ -13,6 +13,7 @@ import openbmb from 'svg/open-bmb.svg';
 import ai9stars from 'svg/ai9stars.svg';
 import tokenrhythm from 'svg/tokenrhythm.svg';
 import dfm from 'svg/dfm.svg';
+import apple from 'svg/apple.svg';
 import loaderDot from 'svg/o.svg';
 import logo from 'svg/logo.svg';
 import logoDot from 'svg/dot.svg';
@@ -21,6 +22,7 @@ import x from 'svg/x.svg';
 import nobodywhoWordmark from 'svg/nw.svg';
 
 export {
+  apple,
   qwen,
   qwen4,
   bonsai,

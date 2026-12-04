@@ -93,6 +93,14 @@ exports[`renders correctly SettingsScreen 1`] = `
         screens.settings.about
       </Text>
       <ListItem
+        androidIconName="code"
+        iconColor="#e27426"
+        iosIconName="chevron.left.forwardslash.chevron.right"
+        onPress={[Function]}
+        subtitle="screens.settings.nobodywhoGithubSubtitle"
+        title="screens.settings.nobodywhoGithub"
+      />
+      <ListItem
         androidIconName="link"
         iconColor="#e27426"
         iosIconName="link"
@@ -103,7 +111,7 @@ exports[`renders correctly SettingsScreen 1`] = `
       <ListItem
         androidIconName="description"
         iconColor="#e27426"
-        iosIconName="doc.text.fill"
+        iosIconName="doc.text"
         onPress={[Function]}
         subtitle="screens.settings.termsSubtitle"
         title="screens.settings.terms"
@@ -111,7 +119,7 @@ exports[`renders correctly SettingsScreen 1`] = `
       <ListItem
         androidIconName="privacy_tip"
         iconColor="#e27426"
-        iosIconName="lock.shield.fill"
+        iosIconName="lock.shield"
         onPress={[Function]}
         subtitle="screens.settings.privacyPolicySubtitle"
         title="screens.settings.privacyPolicy"
@@ -133,7 +141,7 @@ exports[`renders correctly SettingsScreen 1`] = `
         }
         variant="h3"
       >
-        Local AI
+        Local AI by NobodyWho
       </Text>
       <Text
         style={

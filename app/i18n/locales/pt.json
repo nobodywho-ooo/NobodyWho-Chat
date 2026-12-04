@@ -1,0 +1,552 @@
+{
+  "common": {
+    "ok": "OK",
+    "cancel": "Cancelar",
+    "retry": "Tentar novamente",
+    "loading": "Carregando…",
+    "error": "Erro",
+    "somethingWentWrong": "Algo deu errado",
+    "cancelDownload": "Cancelar download"
+  },
+  "navigation": {
+    "models": "Modelos",
+    "settings": "Ajustes",
+    "customizeAssistant": "Personalizar",
+    "language": "Idioma",
+    "downloadModels": "Modelos baixados",
+    "terms": "Termos e condições",
+    "privacyPolicy": "Política de privacidade",
+    "acknowledgements": "Agradecimentos",
+    "close": "Fechar",
+    "chatMenu": {
+      "newChat": "Novo chat",
+      "pinChat": "Fixar chat",
+      "unpinChat": "Desafixar chat",
+      "renameChat": "Renomear chat",
+      "deleteChat": "Apagar chat",
+      "more": "Mais"
+    },
+    "openMenu": "Menu",
+    "showSidebar": "Mostrar barra lateral",
+    "hideSidebar": "Ocultar barra lateral"
+  },
+  "components": {
+    "messageStarters": {
+      "planParisTrip": {
+        "title": "Planejar",
+        "subtitle": "uma viagem a Paris",
+        "body": "Quero planejar uma viagem de 5 dias a Paris. Sugira monumentos e museus imperdíveis, recomende bons bairros para me hospedar e crie um roteiro diário."
+      },
+      "beginMeditating": {
+        "title": "Começar",
+        "subtitle": "a meditar",
+        "body": "Tenho interesse em começar a meditar. Me guie pelas técnicas básicas de meditação e sugira uma rotina diária."
+      },
+      "designWorkoutRoutine": {
+        "title": "Criar",
+        "subtitle": "uma rotina de treino",
+        "body": "Crie para mim uma rotina de treino em casa sem equipamentos. Monte um plano equilibrado que trabalhe todos os principais grupos musculares, começando com aquecimento e terminando com alongamentos."
+      },
+      "packLight": {
+        "title": "Fazer",
+        "subtitle": "uma mala leve para o fim de semana",
+        "body": "Separe o essencial para uma viagem de 3 dias, com roupas versáteis, itens de higiene e os aparelhos necessários, mantendo a bagagem mínima."
+      },
+      "organizeFinances": {
+        "title": "Organizar",
+        "subtitle": "minhas finanças",
+        "body": "Me ajude a organizar minhas finanças pessoais. Crie um orçamento mensal, acompanhe os gastos e sugira ideias para economizar dinheiro."
+      },
+      "tellMeSomethingFascinating": {
+        "title": "Me conte",
+        "subtitle": "algo fascinante",
+        "body": "Me conte uma descoberta científica ou um fato histórico interessante que a maioria das pessoas não conhece. Explique por que é importante e o impacto que teve na nossa compreensão."
+      },
+      "prepareJobInterview": {
+        "title": "Preparar",
+        "subtitle": "uma entrevista de emprego",
+        "body": "Tenho uma entrevista marcada para uma vaga de designer. Pesquise as perguntas mais comuns, prepare respostas e dê dicas para causar uma boa impressão."
+      },
+      "writeProfessionally": {
+        "title": "Escrever",
+        "subtitle": "de forma profissional",
+        "body": "Preciso escrever um e-mail formal recusando uma proposta comercial, mantendo um bom relacionamento. Escreva uma mensagem educada e profissional para mim."
+      },
+      "startLearningFrench": {
+        "title": "Começar a aprender",
+        "subtitle": "francês",
+        "body": "Me ajude a começar a aprender francês. Crie um plano de estudos para iniciantes com exercícios diários e recursos recomendados, e me dê algumas frases do dia a dia com tradução."
+      },
+      "planVacationTrip": {
+        "title": "Planejar",
+        "subtitle": "umas férias",
+        "body": "Planeje umas férias de 4 dias em Copenhague. Quero fazer passeios turísticos, me exercitar um pouco e provar a comida local."
+      },
+      "explainComplexTopic": {
+        "title": "Explicar",
+        "subtitle": "um tema complexo de forma simples",
+        "body": "Explique de forma simples como funciona a computação quântica."
+      },
+      "summarizeText": {
+        "title": "Resumir",
+        "subtitle": "este texto",
+        "body": "Você pode fazer um resumo conciso deste texto e me dar os pontos principais?"
+      },
+      "decideDinner": {
+        "title": "Decidir",
+        "subtitle": "o que cozinhar no almoço",
+        "body": "Na geladeira tem carne moída, tomates, macarrão e temperos comuns. Crie uma refeição rápida e deliciosa com esses ingredientes."
+      },
+      "discoverNextBook": {
+        "title": "Descobrir",
+        "subtitle": "meu próximo livro",
+        "body": "Gosto de ler romances de fantasia e ficção científica do autor Brandon Sanderson. Recomende alguns livros e autores."
+      },
+      "boostProductivity": {
+        "title": "Aumentar",
+        "subtitle": "minha produtividade",
+        "body": "Crie uma rotina diária que maximize minha produtividade sem perder o equilíbrio entre trabalho e vida pessoal. Inclua dicas de gestão do tempo e pausas sugeridas."
+      },
+      "describeImage": {
+        "title": "Descrever",
+        "subtitle": "esta imagem",
+        "body": "Descreva esta imagem, por favor"
+      },
+      "identifyPlant": {
+        "title": "Identificar",
+        "subtitle": "esta planta",
+        "body": "Que planta é esta?"
+      },
+      "analyzeArtwork": {
+        "title": "Analisar",
+        "subtitle": "esta obra de arte",
+        "body": "Você pode analisar esta obra de arte?"
+      },
+      "identifyAnimal": {
+        "title": "Identificar",
+        "subtitle": "este animal",
+        "body": "Que animal é este?"
+      },
+      "describeAudio": {
+        "title": "Descrever",
+        "subtitle": "este arquivo de áudio",
+        "body": "Me diga o que você ouve neste arquivo de áudio"
+      }
+    },
+    "inputBar": {
+      "placeholder": "Pergunte o que quiser...",
+      "attach": "Anexar arquivos",
+      "closeAttach": "Fechar anexos",
+      "attachImage": "Anexar imagem",
+      "attachAudio": "Anexar áudio",
+      "attachCamera": "Tirar uma foto",
+      "photo": "Foto",
+      "camera": "Câmera",
+      "audio": "Áudio",
+      "voiceAssistant": "Assistente de voz",
+      "unselect": "Desmarcar",
+      "dictate": "Ditar",
+      "stopDictation": "Parar ditado",
+      "microphoneDeniedTitle": "Acesso ao microfone necessário",
+      "microphoneDeniedMessage": "Permita o acesso ao microfone nos Ajustes para ditar suas mensagens.",
+      "webSearch": "Pesquisar na web",
+      "thinking": "Pensar antes de responder",
+      "attachUnavailable": "O modelo atual não consegue ler imagens nem áudio",
+      "imageUnavailable": "O modelo atual não consegue ler imagens",
+      "audioUnavailable": "O modelo atual não consegue ouvir áudio",
+      "dictationUnavailable": "Escolha um modelo de fala para texto para ditar",
+      "thinkingUnavailable": "O modelo atual não consegue pensar antes de responder"
+    },
+    "cameraCapture": {
+      "permission": "É preciso acesso à câmera para tirar uma foto.",
+      "grant": "Permitir acesso à câmera",
+      "openSettings": "Abrir ajustes",
+      "close": "Fechar"
+    },
+    "scrollToBottomButton": {
+      "label": "Ir para a mensagem mais recente"
+    },
+    "messageListItem": {
+      "copy": "Copiar",
+      "playAudio": "Reproduzir áudio",
+      "pauseAudio": "Pausar áudio",
+      "stopAudio": "Parar áudio",
+      "viewImage": "Ver imagem",
+      "closeImage": "Fechar imagem",
+      "thinking": "Pensando…",
+      "thought": "Raciocínio",
+      "viewThinking": "Ver raciocínio",
+      "closeThinking": "Fechar",
+      "thinkingTitle": "Raciocínio",
+      "viewToolCalls": "Ver chamada de ferramenta",
+      "closeToolCalls": "Fechar",
+      "toolArguments": "Argumentos",
+      "toolResult": "Resultado",
+      "system": "Sistema",
+      "showSources": "Mostrar fontes",
+      "closeSources": "Fechar fontes",
+      "sourcesTitle_one": "Fonte",
+      "sourcesTitle_other": "Fontes",
+      "snippetOnly": "Apenas resultado de pesquisa",
+      "sourceBadge": "Fonte: {{name}}",
+      "searchTime": "Pesquisa {{time}}",
+      "elapsed": "{{seconds}} s",
+      "searching": "Pesquisando na web…",
+      "planning": "Verificando se é preciso pesquisar…",
+      "offline": "Sem conexão com a internet",
+      "skipped": "Respondido sem pesquisar",
+      "searched": "Pesquisa na web",
+      "challengeRow": "Toque para confirmar que você não é um robô",
+      "challengeRowLabel": "O site quer verificar que você não é um robô, toque para continuar",
+      "refining": "Conferindo a resposta com as fontes…",
+      "searchTrace": {
+        "objectives": "Decidindo o que pesquisar",
+        "recovering": "Não foi possível ler, procurando outra fonte",
+        "query": "Pesquisando “{{query}}”",
+        "web": "Pesquisando na web",
+        "reading": "Lendo as páginas",
+        "done": "Pronto",
+        "nothingFound": "Nada encontrado",
+        "offline": "Sem internet, respondido sem a web",
+        "timeout": "A pesquisa demorou demais e parou antes",
+        "skipped": "Não era preciso pesquisar, respondido direto",
+        "weak": "Pouca coisa encontrada, a resposta pode estar incompleta",
+        "failures_one": "Não foi possível ler {{count}} página, {{reason}}",
+        "failures_other": "Não foi possível ler {{count}} páginas, {{reason}}",
+        "fetchFailure": {
+          "blocked": "bloqueou o leitor",
+          "notFound": "a página não existe mais",
+          "serverError": "o site está fora do ar",
+          "timeout": "demorou demais",
+          "unsupported": "não é texto legível",
+          "tooLarge": "página grande demais",
+          "empty": "sem texto legível",
+          "network": "não foi possível acessar",
+          "aborted": "interrompido"
+        }
+      }
+    },
+    "conversationsList": {
+      "recent": "Recentes",
+      "noConversations": "Nenhuma conversa ainda.",
+      "pin": "Fixar",
+      "unpin": "Desafixar",
+      "rename": "Renomear",
+      "delete": "Apagar",
+      "pinned": "Fixadas",
+      "deleteTitle": "Apagar a conversa?",
+      "deleteMessage": "Esta conversa e suas mensagens serão apagadas. Não é possível desfazer.",
+      "renameTitle": "Renomear conversa",
+      "renamePlaceholder": "Nome da conversa",
+      "longPressHint": "Toque e segure para ver mais opções",
+      "noResults": "Nenhuma conversa corresponde a “{{query}}”.",
+      "download": "Baixar",
+      "deleteAll_one": "Apagar conversa",
+      "deleteAll_other": "Apagar todas as {{count}} conversas"
+    },
+    "modelCard": {
+      "languageCount_one": "{{count}} idioma",
+      "languageCount_other": "{{count}} idiomas",
+      "thinking": "Raciocínio",
+      "heavyProcessing": "Exigente",
+      "builtIn": "Integrado",
+      "tags": {
+        "agentic": "Capacidades agênticas",
+        "anyLanguage": "Qualquer idioma",
+        "best": "O melhor",
+        "clever": "Inteligente",
+        "danish": "Dinamarquês",
+        "european": "Europeu",
+        "experimental": "Experimental",
+        "greatFirstPick": "Ótima primeira escolha",
+        "handsFree": "Mãos livres",
+        "needsBigContext": "Requer contexto grande",
+        "powerful": "Poderoso",
+        "recommended": "Recomendado",
+        "simpleTasks": "Tarefas simples",
+        "sota": "SOTA"
+      }
+    },
+    "webScrapeHost": {
+      "title": "Pesquisando na web para você",
+      "hint": "Confirme que você é humano para continuar",
+      "skip": "Pular pesquisa",
+      "done": "Pronto"
+    },
+    "webChallenge": {
+      "title": "Uma verificação rápida antes de pesquisar",
+      "why": "Este app pesquisa na web direto do seu celular, sem nenhum servidor no meio. Por isso, às vezes um buscador pede para confirmar que quem está pesquisando é uma pessoa de verdade.",
+      "privacy": "Na próxima tela, conclua a verificação do buscador. Depois, sua pesquisa continua automaticamente.",
+      "continue": "Continuar",
+      "skip": "Pular este buscador"
+    }
+  },
+  "screens": {
+    "onboarding": {
+      "welcome": {
+        "title": "Boas-vindas ao",
+        "assistant": {
+          "title": "Assistente de IA",
+          "subtitle": "Um assistente inteligente que roda inteiramente no seu celular. Sem conta e sem precisar de internet."
+        },
+        "private": {
+          "title": "Privado e seguro",
+          "subtitle": "Suas conversas nunca saem do seu dispositivo. Sem processamento na nuvem e sem rastreamento."
+        },
+        "fast": {
+          "title": "Rápido",
+          "subtitle": "Modelos poderosos de linguagem, áudio e visão rodando com fluidez no seu dispositivo."
+        },
+        "webSearch": {
+          "title": "Pesquisa na web",
+          "subtitle": "Pesquise na web respostas atualizadas direto do seu dispositivo. Sem servidores no meio."
+        },
+        "continue": "Continuar"
+      },
+      "header": "Primeiros passos",
+      "voiceHeader": "Um extra",
+      "title": "Escolha seu modelo de texto",
+      "subtitle": "Escolha um modelo de texto para conversar. Você pode baixar outros quando quiser.",
+      "modalityTitle": "Adicionar voz?",
+      "modalitySubtitle": "Os modelos de voz permitem falar com o assistente e ouvir as respostas em voz alta.",
+      "modalityWithSearchTitle": "Adicionar voz e pesquisa na web?",
+      "modalityWithSearchSubtitle": "Os modelos de voz permitem falar com o assistente e ouvir as respostas em voz alta. O modelo de pesquisa ajuda o assistente a escolher as partes mais relevantes das páginas quando você pesquisa na web.",
+      "textOnly": "Só modelo de texto",
+      "textAndVoice": "Modelos de texto e voz",
+      "textAndSearch": "Modelos de texto e pesquisa",
+      "allModels": "Todos os modelos",
+      "skip": "Pular",
+      "downloadingHeader": "Aguarde",
+      "downloadingTitle": "Baixando seus modelos",
+      "downloadingSubtitle": "Isso pode levar alguns minutos. O download continua se você sair do app.",
+      "downloadProgress": "{{percent}}%",
+      "downloadUnavailable": "Não foi possível baixar agora, tente novamente mais tarde.",
+      "voiceUnavailable": "Não foi possível baixar os modelos de voz. Você pode retomar o download depois pelo chat de voz.",
+      "doneTitle": "Tudo pronto!",
+      "doneSubtitle": "Sua IA roda inteiramente no seu dispositivo, então suas conversas ficam privadas.",
+      "start": "Começar a conversar"
+    },
+    "noModelDownloaded": {
+      "noModelAvailable": "Nenhum modelo disponível",
+      "downloadModel": "Baixar um modelo",
+      "downloadingTitle_one": "Seu modelo de chat está sendo baixado",
+      "downloadingTitle_other": "Seus modelos de chat estão sendo baixados",
+      "interruptedTitle_one": "Download interrompido",
+      "interruptedTitle_other": "Downloads interrompidos",
+      "downloadProgress": "{{percent}}%",
+      "downloadingHint_one": "Você poderá começar a conversar assim que terminar. O download continua se você sair do app.",
+      "downloadingHint_other": "Você poderá começar a conversar assim que um terminar. Os downloads continuam se você sair do app.",
+      "interruptedHint_one": "Toque em Retomar para continuar de onde parou.",
+      "interruptedHint_other": "Toque em Retomar para continuar de onde pararam.",
+      "resume": "Retomar"
+    },
+    "noModelSelected": {
+      "pleaseSelectAModel": "Selecione um modelo",
+      "selectModel": "Selecionar um modelo"
+    },
+    "systemModelUnavailable": {
+      "titlePreparing": "{{model}} está sendo preparado",
+      "titleDownloadable": "{{model}} ainda não foi baixado",
+      "titleUnavailable": "{{model}} não está disponível",
+      "turnedOff": "Ative o {{model}} nos ajustes do dispositivo para usá-lo.",
+      "preparing": "Ainda está sendo baixado ou configurado, o que pode levar um tempo depois de uma atualização do sistema. Volte em alguns minutos.",
+      "notEligible": "Este dispositivo não é compatível com o {{model}}.",
+      "unsupportedOS": "A versão do sistema deste dispositivo não é compatível com o {{model}}.",
+      "downloadable": "Seu dispositivo pode baixar o {{model}}. Pode levar um tempo e continua em segundo plano.",
+      "other": "Não pode ser usado agora."
+    },
+    "drawerContent": {
+      "newChat": "Novo chat",
+      "settings": "Ajustes",
+      "models": "Modelos",
+      "changeModel": "Trocar de modelo",
+      "search": "Pesquisar",
+      "searchPlaceholder": "Pesquisar conversas",
+      "closeSearch": "Fechar pesquisa"
+    },
+    "voiceAssistant": {
+      "title": "Assistente de voz",
+      "start": "Começar a ouvir",
+      "close": "Fechar",
+      "preferences": "Preferências de voz",
+      "stop": "Parar",
+      "status": {
+        "idle": "Toque para falar",
+        "listening": "Ouvindo…",
+        "transcribing": "Transcrevendo",
+        "thinking": "Pensando",
+        "synthesizing": "Gerando a fala…",
+        "speaking": "Falando…",
+        "error": "Algo deu errado, toque para tentar novamente"
+      },
+      "setup": {
+        "title": "Configurar o chat de voz",
+        "description": "São necessários quatro modelos carregados ao mesmo tempo.",
+        "downloadInProgress": "Download em andamento. Continua se você sair do app.",
+        "downloadInterrupted": "Download interrompido",
+        "chat": "Modelo de chat",
+        "stt": "Modelo de fala para texto",
+        "tts": "Modelo de texto para fala",
+        "vad": "Modelo de detecção de atividade de voz",
+        "downloadMissing": "Baixar os modelos que faltam",
+        "resumeDownload": "Retomar download",
+        "browseModels": "Ver modelos",
+        "loadingModels": "Carregando modelos…",
+        "downloadProgress": "{{percent}}%"
+      }
+    },
+    "acknowledgements": {
+      "models": "Modelos",
+      "others": "Outros",
+      "searchProviders": "Provedores de pesquisa na web",
+      "searchResults": "Resultados de pesquisa",
+      "searchResultsAndIcons": "Resultados de pesquisa e ícones de sites",
+      "webSearch": "Pesquisa na web (Private Mind)",
+      "loadFailed": "Não foi possível carregar as licenças dos modelos."
+    },
+    "settings": {
+      "app": "App",
+      "customize": "Personalizar",
+      "customizeSubtitle": "Configure seu assistente",
+      "language": "Idioma",
+      "languageSubtitle": "O idioma do app",
+      "about": "Sobre",
+      "links": "Links",
+      "linksSubtitle": "Site, código-fonte e X",
+      "terms": "Termos e condições",
+      "termsSubtitle": "Leia nossos termos de uso",
+      "privacyPolicy": "Política de privacidade",
+      "privacyPolicySubtitle": "Como tratamos seus dados",
+      "acknowledgements": "Agradecimentos",
+      "acknowledgementsSubtitle": "Modelos, código e pesquisa na web",
+      "feedback": "Feedback",
+      "feedbackSubtitle": "Relate um bug ou sugira uma melhoria",
+      "feedbackUnavailableTitle": "Nenhum app de e-mail",
+      "feedbackUnavailableMessage": "Escreva para {{email}}",
+      "rateApp": "Avaliar o app",
+      "rateAppSubtitle": "Deixe uma avaliação na loja",
+      "website": "Site",
+      "nobodywhoGithub": "GitHub do NobodyWho",
+      "nobodywhoGithubSubtitle": "O motor de código aberto por trás do app",
+      "appRepository": "Repositório do app",
+      "x": "X"
+    },
+    "language": {
+      "system": "Idioma do dispositivo",
+      "systemSubtitle": "Atual: {{language}}"
+    },
+    "models": {
+      "recommended": "Recomendados",
+      "discover": "Descobrir",
+      "inUse": "Em uso",
+      "noModelInUse": "Nenhum modelo em uso",
+      "downloaded": "Baixados",
+      "downloading": "Baixando...",
+      "availableToDownload": "Disponíveis para baixar",
+      "filterModels": "Filtrar modelos",
+      "allPipelines": "Todos os modelos",
+      "errorCannotGetModelsAtTheMoment": "Não é possível obter os modelos no momento",
+      "youHaveDownloadedAllTheModels": "Você baixou todos os modelos.",
+      "modelInfo": "Informações do modelo",
+      "chooseModelTitle": "Como escolher o modelo certo",
+      "chooseModelMessage": "O tamanho de um modelo é definido pelo número de parâmetros (ex.: 0,6B, 1,2B...). Modelos maiores costumam ser mais inteligentes, mas exigem mais recursos e são mais lentos. Por isso, se o seu celular não for recente, comece com um modelo menor para garantir um bom desempenho.",
+      "stopDownloadTitle_one": "Parar este download?",
+      "stopDownloadTitle_other": "Parar estes downloads?",
+      "stopDownloadMessage_one": "O download será cancelado e o progresso será perdido. Você pode começar de novo a qualquer momento.",
+      "stopDownloadMessage_other": "Os downloads serão cancelados e o progresso será perdido. Você pode começar de novo a qualquer momento.",
+      "stopDownload_one": "Parar download",
+      "stopDownload_other": "Parar downloads",
+      "downloadFailedTitle": "Falha no download",
+      "downloadFailedMessage": "Verifique sua conexão e tente novamente.",
+      "downloadFailedModelMessage": "Não foi possível baixar {{name}}. Verifique sua conexão e tente novamente.",
+      "notEnoughSpaceTitle": "Espaço insuficiente",
+      "notEnoughSpaceMessage_one": "{{name}} precisa de {{required}} de espaço livre, mas só há {{available}} disponíveis neste dispositivo. Libere espaço e tente novamente.",
+      "notEnoughSpaceMessage_other": "Os modelos que você está tentando baixar precisam de {{required}} de espaço livre, mas só há {{available}} disponíveis neste dispositivo. Libere espaço e tente novamente.",
+      "confirmDownloadTitle": "Baixar {{name}}?",
+      "confirmDownloadMessage": "{{name}} precisa de {{size}} de espaço livre no seu dispositivo. Recomendamos baixar pelo Wi-Fi.",
+      "confirmDownload": "Baixar"
+    },
+    "downloadedModels": {
+      "noModelDownloaded": "Nenhum modelo baixado",
+      "deleteConfirmTitle": "Apagar o modelo?",
+      "deleteConfirmMessage": "“{{model}}” e todas as suas conversas serão apagados permanentemente. Não é possível desfazer.",
+      "delete": "Apagar"
+    },
+    "customizeAssistant": {
+      "temperature": "Temperatura",
+      "temperatureSubtitle": "Valores mais altos deixam as respostas mais criativas",
+      "systemPrompt": "Prompt do sistema",
+      "systemPromptSubtitle": "Instruções que o assistente sempre segue",
+      "systemPromptPlaceholder": "ex.: Você é um assistente prestativo.",
+      "thinking": "Raciocínio",
+      "thinkingSubtitle": "Deixe o modelo raciocinar antes de responder",
+      "toolCalling": "Uso de ferramentas",
+      "toolCallingSubtitle": "Disponível apenas para modelos com a tag “{{tag}}”",
+      "messageStarters": "Sugestões de mensagens",
+      "messageStartersSubtitle": "Sugere prompts prontos ao abrir um novo chat",
+      "maxTokens": "Máximo de tokens",
+      "maxTokensSubtitle": "Tamanho do contexto da conversa",
+      "decreaseMaxTokens": "Diminuir o máximo de tokens",
+      "increaseMaxTokens": "Aumentar o máximo de tokens",
+      "textToSpeech": "Texto para fala",
+      "voice": "Voz",
+      "voiceSubtitle": "A voz usada para ler as mensagens em voz alta",
+      "voiceMale": "Masculina {{index}}",
+      "voiceFemale": "Feminina {{index}}",
+      "language": "Idioma",
+      "languageSubtitle": "O idioma que a voz fala",
+      "speechToText": "Fala para texto",
+      "sttLanguage": "Idioma",
+      "sttLanguageSubtitle": "O idioma que você fala. Escolher um evita a detecção e transcreve mais rápido.",
+      "sttLanguageAutomatic": "Automático"
+    },
+    "chat": {
+      "generationFailed": "Algo deu errado ao gerar a resposta.",
+      "generationRefused": "O modelo integrado se recusou a responder. Tente reformular sua mensagem.",
+      "generationContextExceeded": "Esta conversa ficou longa demais para o modelo. Comece um novo chat para continuar.",
+      "generationRateLimited": "O modelo está ocupado agora. Tente novamente em instantes.",
+      "generationUnavailable": "O modelo não está disponível agora. Verifique se a Apple Intelligence está ativada nos Ajustes.",
+      "generationStopped": "Geração interrompida.",
+      "attachmentFailedMessage": "Não foi possível adicionar o anexo. {{error}}",
+      "embeddingDownload": {
+        "title": "Baixar o modelo de pesquisa",
+        "optional": "A pesquisa na web dá respostas melhores com o modelo de pesquisa no dispositivo (~{{size}}): ele ordena as páginas pelo significado, em vez de só comparar palavras-chave. É baixado uma única vez.",
+        "required": "Seu celular consegue rodar tranquilamente o modelo de pesquisa no dispositivo (~{{size}}), então a pesquisa na web o usa para escolher as páginas que realmente respondem à sua pergunta. É baixado uma única vez.",
+        "downloading": "Você pode fechar isto, o download continua em segundo plano.",
+        "failed": "Não foi possível baixar o modelo de pesquisa. Verifique sua conexão e tente novamente.",
+        "download": "Baixar",
+        "retry": "Tentar novamente",
+        "cancel": "Agora não"
+      },
+      "webSearchOn": "Pesquisa na web ativada",
+      "webSearchOff": "Pesquisa na web desativada",
+      "thinkingOn": "Raciocínio ativado",
+      "thinkingOff": "Raciocínio desativado",
+      "webSearchNotice": {
+        "nothingFound": "Nada útil encontrado na internet, respondendo sem a web.",
+        "noRoom": "Este chat está longo demais para adicionar resultados da web, comece um novo chat para pesquisar.",
+        "unavailable": "A pesquisa na web ainda não está pronta, respondendo sem a web.",
+        "modelTooSmall": "Este modelo não consegue usar resultados da web de forma confiável, escolha um maior.",
+        "notEnoughMemory": "Este modelo já ocupa a memória do celular, e pesquisar ao mesmo tempo pode fechar o app. Escolha um modelo menor.",
+        "attachment": "A pesquisa na web é ignorada quando há uma foto ou gravação anexada."
+      }
+    },
+    "loadingScreen": {
+      "loadingModel": "Carregando {{model}}",
+      "loadingApp": "Carregando o app..."
+    },
+    "errorScreen": {
+      "resetData": "Redefinir dados do app",
+      "resetConfirmTitle": "Redefinir os dados do app?",
+      "resetConfirmMessage": "Isso apaga permanentemente seu histórico de chats e a lista de modelos baixados, e depois reinicia o app. Não é possível desfazer.",
+      "resetConfirm": "Redefinir"
+    }
+  },
+  "liveActivity": {
+    "models_one": "{{count}} modelo",
+    "models_other": "{{count}} modelos",
+    "downloading": "Baixando",
+    "downloaded": "Pronto para usar",
+    "waiting": "Abra o Local AI para continuar"
+  }
+}

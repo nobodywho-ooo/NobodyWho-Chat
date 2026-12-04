@@ -16,6 +16,7 @@ import {
   ModelPipeline,
   ModelSlot,
   isChatPipeline,
+  isSystemModel,
   pipelineLabel,
 } from 'types';
 
@@ -80,9 +81,11 @@ export const DownloadedModels: React.FC<DownloadedModelsProps> = ({
         // when the directory is removed.
         const held = slotsHolding(model.id, appState);
         held.forEach(slot => slots[slot].dispose());
+
         await releaseSlots(held.filter(slot => slot !== ModelSlot.chat));
 
         const filesDeleted = await deleteModelFiles(model);
+
         if (!filesDeleted) {
           throw new Error('files not deleted');
         }
@@ -130,7 +133,10 @@ export const DownloadedModels: React.FC<DownloadedModelsProps> = ({
   const handleModelPress = useCallback(
     (model: Model) => {
       if (deleteMode) {
-        confirmDeleteModel(model);
+        if (!isSystemModel(model)) {
+          confirmDeleteModel(model);
+        }
+
         return;
       }
 
@@ -168,7 +174,7 @@ export const DownloadedModels: React.FC<DownloadedModelsProps> = ({
             <ModelCard
               key={model.id}
               isDownloaded
-              deleteMode={deleteMode}
+              deleteMode={deleteMode && !isSystemModel(model)}
               isSelected={inUseIdFor(model.pipeline) === model.id}
               model={model}
               onPress={handleModelPress}

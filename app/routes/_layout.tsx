@@ -25,18 +25,21 @@ import {
   getAppState,
   setAppState,
 } from 'database';
-import {
-  getAllModels,
-  getConversationById,
-  getModelById,
-  getModelDownloads,
-} from 'repositories';
+import { getConversationById, getModelById } from 'repositories';
 import { log } from 'helpers';
-import { isChatPipeline, MODEL_SLOTS } from 'types';
+import { MODEL_SLOTS } from 'types';
 import { useIsSplitWindow, useResumeModelDownloads, useStyled } from 'hooks';
 import { ErrorScreen, LogoLoadingScreen } from 'screens';
 import { WebScrapeHost } from 'components';
-import { AiServiceProvider, prefetchModelCatalogue } from 'services';
+import {
+  AiServiceProvider,
+  needsOnboarding,
+  prefetchModelCatalogue,
+  selectSystemModelIfSlotFree,
+  switchFromBonsai4bOnce,
+  syncSystemModels,
+  watchSystemModels,
+} from 'services';
 import { OnboardingFinishContext, navigationIntegration } from 'navigation';
 
 // The app's root: the drawers (chat / models / settings on the left, voice
@@ -129,28 +132,6 @@ async function dropStaleIdsInUse(): Promise<void> {
   }
 }
 
-// Onboarding shows when no chat model is downloaded or in download.
-async function needsOnboarding(): Promise<boolean> {
-  if (getAppState().modelIdInUse !== undefined) {
-    return false;
-  }
-
-  try {
-    const [models, downloads] = await Promise.all([
-      getAllModels(),
-      getModelDownloads(),
-    ]);
-
-    return (
-      !models.some(model => isChatPipeline(model.pipeline)) &&
-      !downloads.some(download => isChatPipeline(download.model.pipeline))
-    );
-  } catch (error) {
-    log('needsOnboarding failed', error, { capture: true });
-    return false;
-  }
-}
-
 function AppLoader() {
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState(false);
@@ -182,7 +163,15 @@ function AppLoader() {
       await initDatabase();
       await hydrateAppState();
       await dropStaleIdsInUse();
-      setShowOnboarding(await needsOnboarding());
+      const systemModelAvailable = await syncSystemModels();
+      await switchFromBonsai4bOnce();
+      const showsOnboarding = await needsOnboarding(systemModelAvailable);
+
+      if (!showsOnboarding) {
+        await selectSystemModelIfSlotFree();
+      }
+
+      setShowOnboarding(showsOnboarding);
 
       Sentry.appLoaded();
       setDbReady(true);
@@ -215,6 +204,14 @@ function AppLoader() {
   useEffect(() => {
     init();
   }, [init]);
+
+  useEffect(
+    () =>
+      dbReady
+        ? watchSystemModels({ takeFreeSlot: !showOnboarding })
+        : undefined,
+    [dbReady, showOnboarding],
+  );
 
   if (dbError) {
     return <ErrorScreen onRetry={init} onReset={reset} />;

@@ -88,7 +88,6 @@ test('the Links row opens the links sheet, closed by its close icon', async () =
 
 test.each([
   ['website', 'https://www.nobodywho.ai/'],
-  ['nobodywho-github', 'https://github.com/nobodywho-ooo/nobodywho'],
   ['app-repository', 'https://github.com/nobodywho-ooo/NobodyWho-Chat'],
   ['x', 'https://x.com/nobodywho_ai'],
 ])('the %s link opens %s', async (key, url) => {
@@ -100,6 +99,32 @@ test.each([
 
   expect(openURL).toHaveBeenCalledWith(url);
   openURL.mockRestore();
+});
+
+test('NobodyWho GitHub, first under About and before Links, opens the repository', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const screen = await render(<SettingsScreen />);
+  const titles = screen.container
+    .queryAll(node => typeof node.props.title === 'string')
+    .map(node => node.props.title);
+  const github = titles.indexOf('screens.settings.nobodywhoGithub');
+
+  expect(titles[github + 1]).toBe('screens.settings.links');
+
+  await fireEvent.press(getRow(screen, 'screens.settings.nobodywhoGithub'));
+
+  expect(openURL).toHaveBeenCalledWith(
+    'https://github.com/nobodywho-ooo/nobodywho',
+  );
+  openURL.mockRestore();
+});
+
+test('the links sheet no longer lists NobodyWho GitHub', async () => {
+  const screen = await render(<SettingsScreen />);
+
+  await fireEvent.press(getRow(screen, 'screens.settings.links'));
+
+  expect(screen.queryByTestId('link-nobodywho-github')).toBeNull();
 });
 
 test('Feedback, just before Rate the app, opens an email to us about this platform', async () => {

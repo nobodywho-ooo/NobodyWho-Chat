@@ -55,6 +55,20 @@ test('toggling tool calling persists the config', async () => {
   });
 });
 
+test('message starters are off by default, and toggling persists the config', async () => {
+  const screen = await renderScreen();
+
+  const startersSwitch = screen.getByTestId('message-starters-switch');
+  expect(startersSwitch.props.value).toBe(false);
+
+  await fireEvent(startersSwitch, 'valueChange', true);
+
+  expect(getAppState().assistantConfig).toEqual({
+    ...DEFAULT_ASSISTANT_CONFIG,
+    messageStarters: true,
+  });
+});
+
 test('the stepper changes max tokens by 500 and clamps at both ends', async () => {
   const screen = await renderScreen();
 

@@ -18,9 +18,9 @@ import { LinksSheet } from './components/LinksSheet/LinksSheet';
 import styles from './SettingsScreen.styles';
 
 const ACKNOWLEDGEMENTS_IOS_ICON =
-  getIOSVersion() >= 18
-    ? 'checkmark.seal.text.page.fill'
-    : 'checkmark.seal.fill';
+  getIOSVersion() >= 18 ? 'checkmark.seal.text.page' : 'checkmark.seal.fill';
+
+const NOBODYWHO_GITHUB_URL = 'https://github.com/nobodywho-ooo/nobodywho';
 
 const RATE_APP_URL = Platform.select({
   ios: 'https://apps.apple.com/app/id6781001350?action=write-review',
@@ -92,6 +92,14 @@ export const SettingsScreen: React.FC = () => {
       />
       <Text style={styles.sectionHeader}>{t('screens.settings.about')}</Text>
       <ListItem
+        title={t('screens.settings.nobodywhoGithub')}
+        subtitle={t('screens.settings.nobodywhoGithubSubtitle')}
+        iosIconName="chevron.left.forwardslash.chevron.right"
+        androidIconName="code"
+        iconColor={colors.secondary}
+        onPress={() => openExternalUrl(NOBODYWHO_GITHUB_URL)}
+      />
+      <ListItem
         title={t('screens.settings.links')}
         subtitle={t('screens.settings.linksSubtitle')}
         iosIconName="link"
@@ -102,7 +110,7 @@ export const SettingsScreen: React.FC = () => {
       <ListItem
         title={t('screens.settings.terms')}
         subtitle={t('screens.settings.termsSubtitle')}
-        iosIconName="doc.text.fill"
+        iosIconName="doc.text"
         androidIconName="description"
         iconColor={colors.secondary}
         onPress={() => router.push(Routes.terms)}
@@ -110,7 +118,7 @@ export const SettingsScreen: React.FC = () => {
       <ListItem
         title={t('screens.settings.privacyPolicy')}
         subtitle={t('screens.settings.privacyPolicySubtitle')}
-        iosIconName="lock.shield.fill"
+        iosIconName="lock.shield"
         androidIconName="privacy_tip"
         iconColor={colors.secondary}
         onPress={() => router.push(Routes.privacyPolicy)}

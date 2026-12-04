@@ -12,6 +12,7 @@ export type AssistantConfig = {
   thinking: boolean;
   toolCalling: boolean;
   contextSize: number;
+  messageStarters: boolean;
   ttsVoice?: string;
   ttsLanguage?: string;
   sttLanguage?: string;
@@ -21,8 +22,9 @@ export const DEFAULT_ASSISTANT_CONFIG: AssistantConfig = {
   temperature: 0.8,
   systemPrompt: 'You are a helpful assistant running on a smartphone.',
   thinking: true,
-  toolCalling: false,
+  toolCalling: true,
   contextSize: 8000,
+  messageStarters: false,
 };
 
 export type AppState = {
@@ -33,6 +35,7 @@ export type AppState = {
   embeddingModelIdInUse?: number;
   conversationIdInUse?: number;
   assistantConfig?: AssistantConfig;
+  switchedFromBonsai4b?: boolean; //TODO: delete in future version
 };
 
 function sameAssistantConfig(
@@ -52,6 +55,7 @@ function sameAssistantConfig(
     a.thinking === b.thinking &&
     a.toolCalling === b.toolCalling &&
     a.contextSize === b.contextSize &&
+    a.messageStarters === b.messageStarters &&
     a.ttsVoice === b.ttsVoice &&
     a.ttsLanguage === b.ttsLanguage &&
     a.sttLanguage === b.sttLanguage
@@ -104,16 +108,20 @@ export function subscribeAppState(listener: AppStateListener): () => void {
 export async function setAppState(patch: Partial<AppState>): Promise<void> {
   const prev = _state;
   const next = { ...prev, ...patch };
+
   if (
     MODEL_SLOTS.every(
       ({ appStateKey }) => next[appStateKey] === prev[appStateKey],
     ) &&
     next.conversationIdInUse === prev.conversationIdInUse &&
+    next.switchedFromBonsai4b === prev.switchedFromBonsai4b &&
     sameAssistantConfig(next.assistantConfig, prev.assistantConfig)
   ) {
     return;
   }
+
   _state = next;
+
   await getStorage().setItem(APP_STATE, JSON.stringify(next));
 
   if (

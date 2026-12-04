@@ -239,13 +239,33 @@
       "renameTitle": "Rename conversation",
       "renamePlaceholder": "Conversation name",
       "longPressHint": "Long press for more options",
-      "noResults": "No conversation matches “{{query}}”."
+      "noResults": "No conversation matches “{{query}}”.",
+      "download": "Download",
+      "deleteAll_one": "Delete conversation",
+      "deleteAll_other": "Delete all {{count}} conversations"
     },
     "modelCard": {
       "languageCount_one": "{{count}} language",
       "languageCount_other": "{{count}} languages",
       "thinking": "Thinking",
-      "heavyProcessing": "Heavy processing"
+      "heavyProcessing": "Heavy processing",
+      "builtIn": "Built-in",
+      "tags": {
+        "agentic": "Agentic capabilities",
+        "anyLanguage": "Any language",
+        "best": "Best",
+        "clever": "Clever",
+        "danish": "Danish",
+        "european": "European",
+        "experimental": "Experimental",
+        "greatFirstPick": "Great First Pick",
+        "handsFree": "Hands-free",
+        "needsBigContext": "Needs big context size",
+        "powerful": "Powerful",
+        "recommended": "Recommended",
+        "simpleTasks": "Simple tasks",
+        "sota": "SOTA"
+      }
     },
     "webScrapeHost": {
       "title": "Searching the web for you",
@@ -324,6 +344,17 @@
       "pleaseSelectAModel": "Please select a model",
       "selectModel": "Select a model"
     },
+    "systemModelUnavailable": {
+      "titlePreparing": "{{model}} is getting ready",
+      "titleDownloadable": "{{model}} isn’t downloaded yet",
+      "titleUnavailable": "{{model}} isn't available",
+      "turnedOff": "Turn on {{model}} in your device settings to use it.",
+      "preparing": "It’s still downloading or setting up, which can take a while after a system update. Come back in a few minutes.",
+      "notEligible": "This device doesn’t support {{model}}.",
+      "unsupportedOS": "This device’s system version doesn’t support {{model}}.",
+      "downloadable": "Your device can download {{model}}. It can take a while, and carries on in the background.",
+      "other": "It can’t be used right now."
+    },
     "drawerContent": {
       "newChat": "New Chat",
       "settings": "Settings",
@@ -396,6 +427,7 @@
       "rateAppSubtitle": "Leave a review on the store",
       "website": "Website",
       "nobodywhoGithub": "NobodyWho GitHub",
+      "nobodywhoGithubSubtitle": "The open-source engine behind the app",
       "appRepository": "App Repository",
       "x": "X"
     },
@@ -449,7 +481,9 @@
       "thinking": "Thinking",
       "thinkingSubtitle": "Let the model reason before answering",
       "toolCalling": "Tool calling",
-      "toolCallingSubtitle": "Only available for models with the Agentic capabilities tag",
+      "toolCallingSubtitle": "Only available for models with the {{tag}} tag",
+      "messageStarters": "Message starters",
+      "messageStartersSubtitle": "Suggest ready-made prompts when you open a new chat",
       "maxTokens": "Max tokens",
       "maxTokensSubtitle": "Context size of the conversation",
       "decreaseMaxTokens": "Decrease max tokens",
@@ -468,12 +502,16 @@
     },
     "chat": {
       "generationFailed": "Something went wrong while generating a response.",
+      "generationRefused": "The built-in model declined to answer this. Try rephrasing your message.",
+      "generationContextExceeded": "This conversation is too long for the model. Start a new chat to continue.",
+      "generationRateLimited": "The model is busy right now. Try again in a moment.",
+      "generationUnavailable": "The model isn't available right now. Check that Apple Intelligence is turned on in Settings.",
       "generationStopped": "Generation stopped.",
       "attachmentFailedMessage": "The attachment couldn’t be added. {{error}}",
       "embeddingDownload": {
         "title": "Download the search model",
-        "optional": "Web search gives better answers with the on-device search model (~{{size}}): it ranks pages by what they mean instead of matching keywords alone. It's downloaded once.",
-        "required": "Your phone can comfortably run the on-device search model (~{{size}}), so web search uses it to pick the pages that really answer you. It's downloaded once.",
+        "optional": "Web search gives better answers with the on-device search model ({{size}}): it ranks pages by what they mean instead of matching keywords alone. It's downloaded once.",
+        "required": "Your phone can comfortably run the on-device search model ({{size}}), so web search uses it to pick the pages that really answer you. It's downloaded once.",
         "downloading": "You can close this, the download keeps going in the background.",
         "failed": "The search model couldn't be downloaded. Check your connection and try again.",
         "download": "Download",

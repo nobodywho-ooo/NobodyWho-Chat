@@ -497,8 +497,12 @@ export const useVoiceConversation = ({
     // when generation is stopped early, with no rollback.
     generatingRef.current = true;
 
+    let answerStream: ReturnType<typeof chatInstance.ask> | undefined;
+
     try {
-      for await (const token of chatInstance.ask(question)) {
+      answerStream = chatInstance.ask(question);
+
+      for await (const token of answerStream) {
         if (!isCurrent()) {
           break;
         }
@@ -521,7 +525,7 @@ export const useVoiceConversation = ({
     const metrics = computeGenerationMetrics(
       startedAt,
       firstTokenAt,
-      tokenCount,
+      answerStream?.tokenCount?.() ?? tokenCount,
     );
 
     if (hasMessageContent(answer)) {

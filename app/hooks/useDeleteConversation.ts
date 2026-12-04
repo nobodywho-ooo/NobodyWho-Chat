@@ -2,7 +2,9 @@ import { useCallback } from 'react';
 import { getAppState, setAppState } from 'database';
 import {
   deleteConversation,
+  deleteConversationsByModelId,
   getDocumentPathsByConversationId,
+  getDocumentPathsByModelId,
 } from 'repositories';
 import { deleteMessageDocuments, log } from 'helpers';
 import { useAiService } from 'services';
@@ -26,6 +28,34 @@ export function useDeleteConversation() {
         await deleteMessageDocuments(documentPaths);
       } catch (error) {
         log('Failed to delete conversation', error, { capture: true });
+      }
+    },
+    [slots],
+  );
+}
+
+// As above, for every conversation of one model
+export function useDeleteModelConversations() {
+  const { slots } = useAiService();
+
+  return useCallback(
+    async (modelId: number) => {
+      const { modelIdInUse, conversationIdInUse } = getAppState();
+
+      if (modelIdInUse === modelId && conversationIdInUse !== undefined) {
+        slots.chat.ref.current?.stopGeneration();
+        setAppState({ conversationIdInUse: undefined });
+      }
+
+      try {
+        const documentPaths = await getDocumentPathsByModelId(modelId);
+
+        await deleteConversationsByModelId(modelId);
+        await deleteMessageDocuments(documentPaths);
+      } catch (error) {
+        log('Failed to delete the model conversations', error, {
+          capture: true,
+        });
       }
     },
     [slots],

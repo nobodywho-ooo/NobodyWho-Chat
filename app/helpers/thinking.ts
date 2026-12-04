@@ -1,10 +1,10 @@
-import type { Chat } from 'react-native-nobodywho';
+import type { ChatEngine } from '../services/ai/chatEngine';
 import { Model } from 'types';
 
 import { log } from './log';
 
 export const applyThinking = async (
-  chat: Chat,
+  chat: ChatEngine,
   enabled: boolean,
 ): Promise<void> => {
   try {

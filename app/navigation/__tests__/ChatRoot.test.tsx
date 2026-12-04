@@ -1,8 +1,9 @@
 import React from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus, StyleSheet, ViewStyle } from 'react-native';
 import { render, act, waitFor } from '@testing-library/react-native';
 
 import { mockUseModels } from 'jest/mock/hooks';
+import { mockUseSafeAreaInsets } from 'jest/mock/node-modules';
 import { buildModel } from 'jest/factories/model';
 import { buildConversation } from 'jest/factories/conversation';
 import { ModelPipeline } from 'types';
@@ -110,8 +111,19 @@ const mockSlots = {
 let mockEnsureVoiceEngine: (slot: string) => Promise<boolean> = async () =>
   false;
 
+// What the OS says about the system models (Apple Intelligence), driven by
+// the tests; downloaded models (id >= 0) are always usable.
+let mockSystemModelStates: Record<number, { status: string }> = {};
+// What systemModels' releaseChatSlotIfUnusable does: empty the chat slot.
+const mockReleaseChatSlotIfUnusable = jest.fn();
+
 jest.mock('services', () => ({
   ...jest.requireActual('services/webSearch'),
+  isModelUsable: (
+    id: number,
+    states: Record<number, { status: string }> = mockSystemModelStates,
+  ) => id >= 0 || states[id]?.status === 'available',
+  releaseChatSlotIfUnusable: () => mockReleaseChatSlotIfUnusable(),
   useAiService: () => {
     const { useEnsureVoiceEngine } = jest.requireActual(
       '../../services/ai/voiceEngines',
@@ -184,6 +196,10 @@ let appStateHandler: (state: AppStateStatus) => void = () => {};
 let mockConversationSyncListener: (id: number) => void = () => {};
 
 beforeEach(async () => {
+  mockSystemModelStates = {};
+  mockReleaseChatSlotIfUnusable.mockImplementation(() =>
+    setAppState({ modelIdInUse: undefined, conversationIdInUse: undefined }),
+  );
   mockForegroundHeld = false;
   appStateHandler = () => {};
   mockConversationSyncListener = () => {};
@@ -215,14 +231,15 @@ beforeEach(async () => {
   mockGetMessagesByConversationId.mockReset().mockResolvedValue([]);
   mockInsertConversation.mockReset().mockResolvedValue(9);
   mockInsertMessage.mockReset().mockResolvedValue(1);
-  // Reset the real appState store between tests.
+  // Reset the real appState store between tests. The message starters (off by
+  // default) are on: they are what shows the chat screen is up and empty.
   await setAppState({
     modelIdInUse: undefined,
     ttsModelIdInUse: undefined,
     sttModelIdInUse: undefined,
     vadModelIdInUse: undefined,
     conversationIdInUse: undefined,
-    assistantConfig: undefined,
+    assistantConfig: { ...DEFAULT_ASSISTANT_CONFIG, messageStarters: true },
   });
 });
 
@@ -232,7 +249,7 @@ const defaultCreateChatOpts = {
   sampler: { preset: 'temperature', temperature: 0.8 },
   contextSize: DEFAULT_ASSISTANT_CONFIG.contextSize,
   thinking: true,
-  toolCalling: false,
+  toolCalling: DEFAULT_ASSISTANT_CONFIG.toolCalling,
 };
 
 // InputBar is host-mocked ('InputBar'), so it's found by host type.
@@ -241,7 +258,8 @@ const getInputBar = (screen: Awaited<ReturnType<typeof render>>) => {
   return bar;
 };
 
-// An empty chat offers the message starters above the input bar; wait for the
+// An empty chat offers the message starters above the input bar (turned on in
+// beforeEach); wait for the
 // chat screen to mount and confirm that empty state is visible.
 const showEmptyChat = async (screen: Awaited<ReturnType<typeof render>>) => {
   await waitFor(() => {
@@ -322,6 +340,105 @@ test('mounts the in-use model and shows the empty chat', async () => {
   expect(mockChatInstance.setChatHistory).toHaveBeenCalledWith([]);
 });
 
+test('never loads a system model the OS will not run, and lets go of its slot', async () => {
+  const apple = buildModel(-1);
+  mockUseModels.mockReturnValue({ models: [buildModel(0)], loading: false });
+  mockGetModelById.mockResolvedValue(apple);
+  mockSystemModelStates = { [-1]: { status: 'preparing' } };
+  await setAppState({ modelIdInUse: -1 });
+
+  const screen = await render(<ChatRoot />);
+
+  // Not stuck loading: the select-a-model screen shows instead.
+  await waitFor(() =>
+    expect(
+      screen.getByText('screens.noModelSelected.pleaseSelectAModel'),
+    ).toBeTruthy(),
+  );
+  expect(mockReleaseChatSlotIfUnusable).toHaveBeenCalled();
+  expect(mockCreateChat).not.toHaveBeenCalled();
+  expect(screen.queryByText('common.somethingWentWrong')).toBeNull();
+});
+
+test('an unusable system model whose slot could not be released shows the error screen', async () => {
+  mockGetModelById.mockResolvedValue(buildModel(-1));
+  mockSystemModelStates = { [-1]: { status: 'preparing' } };
+  mockReleaseChatSlotIfUnusable.mockResolvedValue(undefined);
+  await setAppState({ modelIdInUse: -1 });
+
+  const screen = await render(<ChatRoot />);
+
+  await waitFor(() =>
+    expect(screen.getByText('common.somethingWentWrong')).toBeTruthy(),
+  );
+  expect(mockCreateChat).not.toHaveBeenCalled();
+});
+
+test('a system model let go of while in use swaps the chat for NoModelSelectedScreen', async () => {
+  const apple = buildModel(-1);
+  mockUseModels.mockReturnValue({
+    models: [apple, buildModel(0)],
+    loading: false,
+  });
+  mockGetModelById.mockResolvedValue(apple);
+  mockSystemModelStates = { [-1]: { status: 'available' } };
+  await setAppState({ modelIdInUse: -1 });
+
+  const screen = await render(<ChatRoot />);
+  await showEmptyChat(screen);
+  mockDisposeChat.mockClear();
+
+  // What refreshSystemModels does once Apple Intelligence is switched off.
+  mockSystemModelStates = { [-1]: { status: 'unavailable' } };
+  mockUseModels.mockReturnValue({ models: [buildModel(0)], loading: false });
+  await act(async () => {
+    await setAppState({
+      modelIdInUse: undefined,
+      conversationIdInUse: undefined,
+    });
+  });
+
+  expect(mockDisposeChat).toHaveBeenCalled();
+  expect(
+    screen.getByText('screens.noModelSelected.pleaseSelectAModel'),
+  ).toBeTruthy();
+});
+
+test('placeholder screens keep clear of the side insets (iPhone Duo folded rail)', async () => {
+  mockUseSafeAreaInsets.mockReturnValue({
+    top: 0,
+    right: 84,
+    bottom: 34,
+    left: 0,
+  });
+
+  try {
+    const screen = await render(<ChatRoot />);
+
+    const text = screen.getByText('screens.noModelSelected.pleaseSelectAModel');
+    let node = text.parent;
+    let padded: ViewStyle | undefined;
+
+    while (node && !padded) {
+      const style = StyleSheet.flatten(node.props.style) as
+        ViewStyle | undefined;
+      if (style?.paddingRight !== undefined) {
+        padded = style;
+      }
+      node = node.parent;
+    }
+
+    expect(padded).toMatchObject({ paddingLeft: 0, paddingRight: 84 });
+  } finally {
+    mockUseSafeAreaInsets.mockReturnValue({
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
+  }
+});
+
 test('shows the error screen when the in-use model cannot be resolved', async () => {
   mockGetModelById.mockResolvedValue(undefined);
   await setAppState({ modelIdInUse: 0 });
@@ -377,25 +494,45 @@ test('a model switch keeps the chat on screen, inert, behind a loading toast', a
       }),
   );
 
-  await act(async () => {
-    await setAppState({ modelIdInUse: 1 });
-  });
+  jest.useFakeTimers();
+  try {
+    await act(async () => {
+      await setAppState({ modelIdInUse: 1 });
+    });
 
-  // No full-screen spinner takes over: the chat is still on screen, the load
-  // reports itself in a toast, and nothing can be typed or sent into a chat
-  // that isn't loaded yet.
-  expect(
-    screen.getByText('components.messageStarters.planParisTrip.title'),
-  ).toBeTruthy();
-  expect(screen.getByText('screens.loadingScreen.loadingModel')).toBeTruthy();
-  expect(getInputBar(screen).props.disabled).toBe(true);
+    // No full-screen spinner takes over: the chat is still on screen and
+    // nothing can be typed or sent into a chat that isn't loaded yet. The
+    // toast waits out the show delay, so a near-instant load never flashes it.
+    expect(
+      screen.getByText('components.messageStarters.planParisTrip.title'),
+    ).toBeTruthy();
+    expect(getInputBar(screen).props.disabled).toBe(true);
+    expect(screen.queryByText('screens.loadingScreen.loadingModel')).toBeNull();
 
-  await act(async () => {
-    finishLoad();
-  });
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(
+      screen.getByText('screens.loadingScreen.loadingModel'),
+    ).toBeTruthy();
 
-  expect(screen.queryByText('screens.loadingScreen.loadingModel')).toBeNull();
-  expect(getInputBar(screen).props.disabled).toBe(false);
+    await act(async () => {
+      finishLoad();
+    });
+
+    // The chat is usable at once; the toast lingers out its minimum time.
+    expect(getInputBar(screen).props.disabled).toBe(false);
+    expect(
+      screen.getByText('screens.loadingScreen.loadingModel'),
+    ).toBeTruthy();
+
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByText('screens.loadingScreen.loadingModel')).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('disposes and rebuilds the chat when the assistant config changes', async () => {
@@ -412,6 +549,7 @@ test('disposes and rebuilds the chat when the assistant config changes', async (
         thinking: false,
         toolCalling: false,
         contextSize: 2000,
+        messageStarters: false,
         ttsVoice: 'M1',
         ttsLanguage: 'en',
       },
@@ -428,6 +566,25 @@ test('disposes and rebuilds the chat when the assistant config changes', async (
     thinking: false,
     toolCalling: false,
   });
+});
+
+test('toggling message starters keeps the loaded chat', async () => {
+  await setAppState({ modelIdInUse: 0 });
+
+  const screen = await render(<ChatRoot />);
+  await showEmptyChat(screen);
+
+  await act(async () => {
+    await setAppState({
+      assistantConfig: { ...DEFAULT_ASSISTANT_CONFIG, messageStarters: false },
+    });
+  });
+
+  expect(
+    screen.queryByText('components.messageStarters.planParisTrip.title'),
+  ).toBeNull();
+  expect(mockDisposeChat).not.toHaveBeenCalled();
+  expect(mockCreateChat).toHaveBeenCalledTimes(1);
 });
 
 // What a first use of the speech engine does (a read-aloud, a dictation, the

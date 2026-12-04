@@ -3,6 +3,7 @@ import { render } from '@testing-library/react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 import { StreamdownText } from 'react-native-streamdown';
 
+import { DEFAULT_ASSISTANT_CONFIG, setAppState } from 'database';
 import { AiServiceProvider } from 'services';
 import { DisplayMessage } from 'types';
 import { ChatScreen } from '../ChatScreen';
@@ -12,7 +13,36 @@ jest.mock('../components/MessageStarters/starters', () => ({
   pickStarterIds: () => ['planParisTrip', 'summarizeText'],
 }));
 
+const renderEmptyChat = () =>
+  render(
+    <AiServiceProvider>
+      <ChatScreen
+        conversationId={undefined}
+        messages={[]}
+        onConversationCreated={jest.fn()}
+      />
+    </AiServiceProvider>,
+  );
+
+const setMessageStarters = (messageStarters: boolean) =>
+  setAppState({
+    assistantConfig: { ...DEFAULT_ASSISTANT_CONFIG, messageStarters },
+  });
+
+beforeEach(async () => {
+  await setAppState({ assistantConfig: undefined });
+});
+
+test('offers no starters by default', async () => {
+  const screen = await renderEmptyChat();
+
+  expect(
+    screen.queryByText('components.messageStarters.planParisTrip.title'),
+  ).toBeNull();
+});
+
 test('renders correctly empty ChatScreen', async () => {
+  await setMessageStarters(true);
   const screen = await render(
     <AiServiceProvider>
       <ChatScreen
@@ -30,6 +60,7 @@ test('renders correctly empty ChatScreen', async () => {
 });
 
 test('offers no starters while an existing conversation is still loading', async () => {
+  await setMessageStarters(true);
   const screen = await render(
     <AiServiceProvider>
       <ChatScreen

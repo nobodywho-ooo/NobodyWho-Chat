@@ -12,6 +12,7 @@ import React, {
 import { BlurTargetView } from 'expo-blur';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { AppState, AppStateStatus, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { SamplerPresets } from 'react-native-nobodywho';
 import {
@@ -36,10 +37,13 @@ import { log, isForegroundHeld, toChatHistory, toModelHistory } from 'helpers';
 import { Toast } from 'components';
 import { Spacings } from 'style';
 import { useHeaderTitleInsets } from './useHeaderTitleInsets';
-import { useAppState, useModels } from 'hooks';
+import { useSidebar } from './Sidebar';
+import { useAppState, useDelayedVisibility, useModels } from 'hooks';
 import {
   VOICE_SLOTS,
   VoiceSlot,
+  isModelUsable,
+  releaseChatSlotIfUnusable,
   settleConversationDigest,
   subscribeConversationSync,
   useAiService,
@@ -95,9 +99,17 @@ type ViewRef = ComponentRef<typeof View>;
 
 const BelowHeader: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
+  const { isSidebarShown } = useSidebar();
+  const paddingLeft = isSidebarShown ? 0 : insets.left;
 
   return (
-    <View style={[styles.chatRoot, { paddingTop: headerHeight }]}>
+    <View
+      style={[
+        styles.chatRoot,
+        { paddingTop: headerHeight, paddingLeft, paddingRight: insets.right },
+      ]}
+    >
       {children}
     </View>
   );
@@ -112,6 +124,8 @@ const ChatRootScreen = () => {
     () => ({ current: blurTargetNode }),
     [blurTargetNode],
   );
+  const loading = ctx.status === SessionStatus.Loading;
+  const loadingToastVisible = useDelayedVisibility(loading);
 
   if (ctx.modelsLoading) {
     return (
@@ -144,8 +158,6 @@ const ChatRootScreen = () => {
     );
   }
 
-  const loading = ctx.status === SessionStatus.Loading;
-
   return (
     <View style={styles.chatRoot}>
       <BlurTargetView
@@ -161,7 +173,7 @@ const ChatRootScreen = () => {
         />
       </BlurTargetView>
       <Toast
-        visible={loading}
+        visible={loadingToastVisible}
         message={ctx.loadingMessage}
         loading
         blurTarget={blurTarget}
@@ -203,6 +215,22 @@ export const ChatRoot = () => {
 
     if (model === undefined) {
       throw new Error(`ChatRoot: model ${modelId} not found`);
+    }
+
+    // A system model the OS can't run right now: let go of the slot (the
+    // chat falls back to the select-a-model screen, and the conversation is
+    // reopened once the model takes the slot back). Returning false alone
+    // would leave this session on Loading for good, as nothing restarts it.
+    if (!isModelUsable(modelId)) {
+      await releaseChatSlotIfUnusable();
+
+      if (getAppState().modelIdInUse === modelId) {
+        throw new Error(
+          `ChatRoot: system model ${modelId} is unusable and still selected`,
+        );
+      }
+
+      return false;
     }
 
     // Every write site keeps non-chat models out of modelIdInUse; this is the

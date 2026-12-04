@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { DownloadedModels, PlatformIcon, Text } from 'components';
 import { useModels, useStyled } from 'hooks';
+import { isSystemModel } from 'types';
 
 import styles from './DownloadedModelsSection.styles';
 
@@ -13,18 +14,19 @@ export const DownloadedModelsSection: React.FC = () => {
   const [deleteMode, setDeleteMode] = useState(false);
 
   const hasModels = models.length > 0;
+  const hasDeletableModels = models.some(model => !isSystemModel(model));
 
   useEffect(() => {
-    if (!hasModels && deleteMode) {
+    if (!hasDeletableModels && deleteMode) {
       setDeleteMode(false);
     }
-  }, [hasModels, deleteMode]);
+  }, [hasDeletableModels, deleteMode]);
 
   return (
     <>
       <View style={styles.headerContainer}>
         <Text variant="h4">{t('screens.models.downloaded')}</Text>
-        {hasModels && (
+        {hasDeletableModels && (
           <Pressable
             onPress={() => setDeleteMode(mode => !mode)}
             hitSlop={8}

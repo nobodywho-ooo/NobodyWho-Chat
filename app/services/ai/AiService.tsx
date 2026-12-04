@@ -6,7 +6,6 @@ import React, {
   useState,
 } from 'react';
 import {
-  Chat,
   Encoder,
   SpeechToText,
   TextToSpeech,
@@ -27,13 +26,14 @@ import {
   VAD_ENGINE,
   VadOptions,
 } from './engines';
+import type { ChatEngine } from './chatEngine';
 import { useNativeBackend } from './nativeBackend';
 import { NativeSlot, useNativeSlot } from './nativeSlot';
 import { AiServiceState, INITIAL_STATE } from './state';
 import { VoiceSlot, useEnsureVoiceEngine } from './voiceEngines';
 
 export type AiSlots = {
-  [ModelSlot.chat]: NativeSlot<Chat, ChatOptions>;
+  [ModelSlot.chat]: NativeSlot<ChatEngine, ChatOptions>;
   [ModelSlot.tts]: NativeSlot<TextToSpeech, TtsOptions>;
   [ModelSlot.stt]: NativeSlot<SpeechToText, SttOptions>;
   [ModelSlot.vad]: NativeSlot<VoiceActivityDetection, VadOptions>;
