@@ -38,7 +38,7 @@ import { Toast } from 'components';
 import { Spacings } from 'style';
 import { useHeaderTitleInsets } from './useHeaderTitleInsets';
 import { useSidebar } from './Sidebar';
-import { useAppState, useModels } from 'hooks';
+import { useAppState, useDelayedVisibility, useModels } from 'hooks';
 import {
   VOICE_SLOTS,
   VoiceSlot,
@@ -124,6 +124,8 @@ const ChatRootScreen = () => {
     () => ({ current: blurTargetNode }),
     [blurTargetNode],
   );
+  const loading = ctx.status === SessionStatus.Loading;
+  const loadingToastVisible = useDelayedVisibility(loading);
 
   if (ctx.modelsLoading) {
     return (
@@ -156,8 +158,6 @@ const ChatRootScreen = () => {
     );
   }
 
-  const loading = ctx.status === SessionStatus.Loading;
-
   return (
     <View style={styles.chatRoot}>
       <BlurTargetView
@@ -173,7 +173,7 @@ const ChatRootScreen = () => {
         />
       </BlurTargetView>
       <Toast
-        visible={loading}
+        visible={loadingToastVisible}
         message={ctx.loadingMessage}
         loading
         blurTarget={blurTarget}

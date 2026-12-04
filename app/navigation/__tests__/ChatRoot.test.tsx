@@ -494,25 +494,45 @@ test('a model switch keeps the chat on screen, inert, behind a loading toast', a
       }),
   );
 
-  await act(async () => {
-    await setAppState({ modelIdInUse: 1 });
-  });
+  jest.useFakeTimers();
+  try {
+    await act(async () => {
+      await setAppState({ modelIdInUse: 1 });
+    });
 
-  // No full-screen spinner takes over: the chat is still on screen, the load
-  // reports itself in a toast, and nothing can be typed or sent into a chat
-  // that isn't loaded yet.
-  expect(
-    screen.getByText('components.messageStarters.planParisTrip.title'),
-  ).toBeTruthy();
-  expect(screen.getByText('screens.loadingScreen.loadingModel')).toBeTruthy();
-  expect(getInputBar(screen).props.disabled).toBe(true);
+    // No full-screen spinner takes over: the chat is still on screen and
+    // nothing can be typed or sent into a chat that isn't loaded yet. The
+    // toast waits out the show delay, so a near-instant load never flashes it.
+    expect(
+      screen.getByText('components.messageStarters.planParisTrip.title'),
+    ).toBeTruthy();
+    expect(getInputBar(screen).props.disabled).toBe(true);
+    expect(screen.queryByText('screens.loadingScreen.loadingModel')).toBeNull();
 
-  await act(async () => {
-    finishLoad();
-  });
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(
+      screen.getByText('screens.loadingScreen.loadingModel'),
+    ).toBeTruthy();
 
-  expect(screen.queryByText('screens.loadingScreen.loadingModel')).toBeNull();
-  expect(getInputBar(screen).props.disabled).toBe(false);
+    await act(async () => {
+      finishLoad();
+    });
+
+    // The chat is usable at once; the toast lingers out its minimum time.
+    expect(getInputBar(screen).props.disabled).toBe(false);
+    expect(
+      screen.getByText('screens.loadingScreen.loadingModel'),
+    ).toBeTruthy();
+
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByText('screens.loadingScreen.loadingModel')).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('disposes and rebuilds the chat when the assistant config changes', async () => {
