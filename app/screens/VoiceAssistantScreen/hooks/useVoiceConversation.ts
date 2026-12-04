@@ -9,6 +9,7 @@ import { File, Paths } from 'expo-file-system';
 import {
   acquireRecordingMode,
   applyThinking,
+  applyToolCalling,
   cleanTranscript,
   computeGenerationMetrics,
   concatPcm,
@@ -474,6 +475,8 @@ export const useVoiceConversation = ({
       chatCanThink &&
       (getAppState().assistantConfig ?? DEFAULT_ASSISTANT_CONFIG).thinking;
     await applyThinking(chatInstance, thinkingOn);
+    // A typed web-search turn may have withheld the tools on this same chat.
+    await applyToolCalling(chatInstance, true);
 
     const thinkOpenWriter = createThinkOpenWriter(
       thinkingOn ? chatThinkOpen : undefined,
@@ -497,8 +500,12 @@ export const useVoiceConversation = ({
     // when generation is stopped early, with no rollback.
     generatingRef.current = true;
 
+    let answerStream: ReturnType<typeof chatInstance.ask> | undefined;
+
     try {
-      for await (const token of chatInstance.ask(question)) {
+      answerStream = chatInstance.ask(question);
+
+      for await (const token of answerStream) {
         if (!isCurrent()) {
           break;
         }
@@ -521,7 +528,7 @@ export const useVoiceConversation = ({
     const metrics = computeGenerationMetrics(
       startedAt,
       firstTokenAt,
-      tokenCount,
+      answerStream?.tokenCount?.() ?? tokenCount,
     );
 
     if (hasMessageContent(answer)) {

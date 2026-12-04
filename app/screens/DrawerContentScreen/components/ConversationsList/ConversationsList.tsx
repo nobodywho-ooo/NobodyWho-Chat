@@ -14,7 +14,9 @@ import {
   useAppState,
   useConversations,
   useDeleteConversation,
+  useDeleteModelConversations,
   useStyled,
+  useSystemModelStates,
 } from 'hooks';
 import { capitalize, haptics, isIOS, log } from 'helpers';
 import {
@@ -22,6 +24,11 @@ import {
   renameConversation,
   unpinConversation,
 } from 'repositories';
+import {
+  downloadSystemModel,
+  isModelUsable,
+  systemModelUnavailableText,
+} from 'services';
 import { Conversation } from 'types';
 
 import {
@@ -55,6 +62,8 @@ export const ConversationsList: FC<ConversationsListProps> = ({
   const { conversations } = useConversations();
   const { conversationIdInUse } = useAppState();
   const deleteConversation = useDeleteConversation();
+  const deleteModelConversations = useDeleteModelConversations();
+  const systemModelStates = useSystemModelStates();
   const selectedId = showSelection ? conversationIdInUse : undefined;
 
   const query = searchQuery.trim().toLocaleLowerCase();
@@ -84,17 +93,6 @@ export const ConversationsList: FC<ConversationsListProps> = ({
     setHighlightedId(undefined);
   }, []);
 
-  const handleConversationPress = useCallback(
-    (conversation: Conversation) => {
-      setAppState({
-        modelIdInUse: conversation.modelId,
-        conversationIdInUse: conversation.id,
-      });
-      onSelect();
-    },
-    [onSelect],
-  );
-
   const confirmDelete = useCallback(
     (conversation: Conversation) => {
       Alert.alert(
@@ -115,6 +113,61 @@ export const ConversationsList: FC<ConversationsListProps> = ({
       );
     },
     [t, release, deleteConversation],
+  );
+
+  const explainUnusable = useCallback(
+    (conversation: Conversation) => {
+      const { modelId } = conversation;
+      const { title, message } = systemModelUnavailableText(
+        t,
+        modelId,
+        systemModelStates[modelId],
+      );
+      const count = conversations.filter(
+        candidate => candidate.modelId === modelId,
+      ).length;
+
+      Alert.alert(
+        title,
+        message,
+        [
+          { text: t('common.cancel'), style: 'cancel' },
+          ...(systemModelStates[modelId]?.availability === 'downloadable'
+            ? [
+                {
+                  text: t('components.conversationsList.download'),
+                  onPress: () => {
+                    downloadSystemModel(modelId);
+                  },
+                },
+              ]
+            : []),
+          {
+            text: t('components.conversationsList.deleteAll', { count }),
+            style: 'destructive',
+            onPress: () => deleteModelConversations(modelId),
+          },
+        ],
+        { cancelable: true },
+      );
+    },
+    [t, systemModelStates, conversations, deleteModelConversations],
+  );
+
+  const handleConversationPress = useCallback(
+    (conversation: Conversation) => {
+      if (!isModelUsable(conversation.modelId, systemModelStates)) {
+        explainUnusable(conversation);
+        return;
+      }
+
+      setAppState({
+        modelIdInUse: conversation.modelId,
+        conversationIdInUse: conversation.id,
+      });
+      onSelect();
+    },
+    [onSelect, systemModelStates, explainUnusable],
   );
 
   const submitRename = useCallback(
@@ -253,12 +306,18 @@ export const ConversationsList: FC<ConversationsListProps> = ({
     release();
   }, [release]);
 
+  const listExtraData = useMemo(
+    () => ({ highlightedId, systemModelStates }),
+    [highlightedId, systemModelStates],
+  );
+
   const renderItem = useCallback<ListRenderItem<Conversation>>(
     ({ item }) => (
       <ConversationListItem
         conversation={item}
         isSelected={item.id === selectedId}
         isHighlighted={item.id === highlightedId}
+        isDisabled={!isModelUsable(item.modelId, systemModelStates)}
         onPress={handleConversationPress}
         onMenuOpen={handleMenuOpen}
         onMenuWillClose={handleMenuWillClose}
@@ -269,6 +328,7 @@ export const ConversationsList: FC<ConversationsListProps> = ({
     [
       selectedId,
       highlightedId,
+      systemModelStates,
       handleConversationPress,
       handleMenuOpen,
       handleMenuWillClose,
@@ -293,7 +353,7 @@ export const ConversationsList: FC<ConversationsListProps> = ({
         data={visibleConversations}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        extraData={highlightedId}
+        extraData={listExtraData}
         keyExtractor={conversation => conversation.id.toString()}
         renderItem={renderItem}
         ListEmptyComponent={

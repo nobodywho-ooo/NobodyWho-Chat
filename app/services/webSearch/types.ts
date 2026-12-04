@@ -76,3 +76,26 @@ export interface WebSearchProvider {
   isReady?(): boolean;
   isChallengeActive?(): boolean;
 }
+
+export interface WebSearchTiming {
+  query: string;
+  ms: number;
+  cached?: boolean;
+}
+
+export interface WebPageTiming {
+  host: string;
+  ms: number;
+  extractMs?: number;
+  cached?: boolean;
+}
+
+export type WebPlannerPath = 'llm' | 'fast';
+
+export interface WebTimings {
+  plannerMs?: number;
+  planner?: WebPlannerPath;
+  searches: WebSearchTiming[];
+  pages: WebPageTiming[];
+  embedRankMs: number;
+}

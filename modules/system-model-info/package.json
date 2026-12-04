@@ -1,0 +1,9 @@
+{
+  "name": "system-model-info",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Which on-device system language model the OS runs (Apple Foundation Models variant).",
+  "license": "UNLICENSED",
+  "author": "NobodyWho",
+  "homepage": "https://nobodywho.ai"
+}

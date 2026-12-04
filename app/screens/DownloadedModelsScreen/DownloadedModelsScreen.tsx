@@ -9,6 +9,7 @@ import { Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { isIOS } from 'helpers';
 import { useModels, useStyled } from 'hooks';
+import { isSystemModel } from 'types';
 import {
   DownloadedModels,
   HeaderScrollView,
@@ -28,14 +29,15 @@ export const DownloadedModelsScreen: React.FC = () => {
 
   const canDelete = params.canDelete === 'true';
   const hasModels = models.length > 0;
+  const hasDeletableModels = models.some(model => !isSystemModel(model));
 
   useEffect(() => {
-    if (!hasModels && deleteMode) {
+    if (!hasDeletableModels && deleteMode) {
       setDeleteMode(false);
     }
-  }, [hasModels, deleteMode]);
+  }, [hasDeletableModels, deleteMode]);
 
-  const showDeleteAction = hasModels && canDelete;
+  const showDeleteAction = hasDeletableModels && canDelete;
 
   const toggleDeleteMode = useCallback(() => setDeleteMode(mode => !mode), []);
 

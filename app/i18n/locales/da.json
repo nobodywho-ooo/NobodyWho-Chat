@@ -241,13 +241,33 @@
       "renameTitle": "Omdøb samtale",
       "renamePlaceholder": "Samtalens navn",
       "longPressHint": "Langt tryk for flere muligheder",
-      "noResults": "Ingen samtaler matcher “{{query}}”."
+      "noResults": "Ingen samtaler matcher “{{query}}”.",
+      "download": "Download",
+      "deleteAll_one": "Slet samtale",
+      "deleteAll_other": "Slet alle {{count}} samtaler"
     },
     "modelCard": {
       "languageCount_one": "{{count}} sprog",
       "languageCount_other": "{{count}} sprog",
       "thinking": "Ræsonnement",
-      "heavyProcessing": "Krævende"
+      "heavyProcessing": "Krævende",
+      "builtIn": "Indbygget",
+      "tags": {
+        "agentic": "Agentiske evner",
+        "anyLanguage": "Alle sprog",
+        "best": "Bedst",
+        "clever": "Klog",
+        "danish": "Dansk",
+        "european": "Europæisk",
+        "experimental": "Eksperimentel",
+        "greatFirstPick": "Godt første valg",
+        "handsFree": "Håndfri",
+        "needsBigContext": "Kræver stor kontekst",
+        "powerful": "Kraftfuld",
+        "recommended": "Anbefalet",
+        "simpleTasks": "Simple opgaver",
+        "sota": "SOTA"
+      }
     },
     "webScrapeHost": {
       "title": "Søger på nettet for dig",
@@ -326,6 +346,17 @@
       "pleaseSelectAModel": "Vælg venligst en model",
       "selectModel": "Vælg en model"
     },
+    "systemModelUnavailable": {
+      "titlePreparing": "{{model}} gøres klar",
+      "titleDownloadable": "{{model}} er ikke downloadet endnu",
+      "titleUnavailable": "{{model}} er ikke tilgængelig",
+      "turnedOff": "Slå {{model}} til i enhedens indstillinger for at bruge den.",
+      "preparing": "Den downloades eller konfigureres stadig, hvilket kan tage et stykke tid efter en systemopdatering. Prøv igen om et par minutter.",
+      "notEligible": "Denne enhed understøtter ikke {{model}}.",
+      "unsupportedOS": "Enhedens systemversion understøtter ikke {{model}}.",
+      "downloadable": "Din enhed kan downloade {{model}}. Det kan tage et stykke tid og fortsætter i baggrunden.",
+      "other": "Den kan ikke bruges lige nu."
+    },
     "drawerContent": {
       "newChat": "Ny chat",
       "settings": "Indstillinger",
@@ -398,6 +429,7 @@
       "rateAppSubtitle": "Skriv en anmeldelse i butikken",
       "website": "Hjemmeside",
       "nobodywhoGithub": "NobodyWho GitHub",
+      "nobodywhoGithubSubtitle": "Open source-motoren bag appen",
       "appRepository": "Appens kildekode",
       "x": "X"
     },
@@ -451,7 +483,9 @@
       "thinking": "Ræsonnement",
       "thinkingSubtitle": "Lad modellen ræsonnere, før den svarer",
       "toolCalling": "Værktøjskald",
-      "toolCallingSubtitle": "Kun tilgængelig for modeller med tagget Agentic capabilities",
+      "toolCallingSubtitle": "Kun tilgængelig for modeller med tagget {{tag}}",
+      "messageStarters": "Beskedforslag",
+      "messageStartersSubtitle": "Foreslå færdige beskeder, når du åbner en ny chat",
       "maxTokens": "Maks. tokens",
       "maxTokensSubtitle": "Samtalens kontekststørrelse",
       "decreaseMaxTokens": "Reducér maks. tokens",
@@ -470,12 +504,16 @@
     },
     "chat": {
       "generationFailed": "Noget gik galt under genereringen af et svar.",
+      "generationRefused": "Den indbyggede model afviste at svare. Prøv at omformulere din besked.",
+      "generationContextExceeded": "Samtalen er for lang til modellen. Start en ny chat for at fortsætte.",
+      "generationRateLimited": "Modellen er optaget lige nu. Prøv igen om lidt.",
+      "generationUnavailable": "Modellen er ikke tilgængelig lige nu. Tjek at Apple Intelligence er slået til i Indstillinger.",
       "generationStopped": "Generering stoppet.",
       "attachmentFailedMessage": "Vedhæftningen kunne ikke tilføjes. {{error}}",
       "embeddingDownload": {
         "title": "Download søgemodellen",
-        "optional": "Websøgning giver bedre svar med søgemodellen på enheden (~{{size}}): den rangerer sider efter, hvad de betyder, i stedet for kun at matche nøgleord. Den downloades én gang.",
-        "required": "Din telefon kan sagtens køre søgemodellen på enheden (~{{size}}), så websøgning bruger den til at finde de sider, der virkelig besvarer dig. Den downloades én gang.",
+        "optional": "Websøgning giver bedre svar med søgemodellen på enheden ({{size}}): den rangerer sider efter, hvad de betyder, i stedet for kun at matche nøgleord. Den downloades én gang.",
+        "required": "Din telefon kan sagtens køre søgemodellen på enheden ({{size}}), så websøgning bruger den til at finde de sider, der virkelig besvarer dig. Den downloades én gang.",
         "downloading": "Du kan lukke dette, downloadet fortsætter i baggrunden.",
         "failed": "Søgemodellen kunne ikke downloades. Tjek din forbindelse, og prøv igen.",
         "download": "Download",

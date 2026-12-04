@@ -33,7 +33,7 @@ export const NoModelSelectedScreen: React.FC = () => {
       <Button
         title={t('screens.noModelSelected.selectModel')}
         onPress={() => {
-          router.navigate(Routes.models);
+          router.navigate(Routes.downloadedModels);
         }}
       />
     </View>

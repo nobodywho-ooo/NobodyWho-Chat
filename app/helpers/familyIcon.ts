@@ -16,6 +16,7 @@ import {
   ai9stars,
   tokenrhythm,
   dfm,
+  apple,
 } from 'svg';
 
 const familyIcons: Record<string, FC<SvgProps>> = {
@@ -36,6 +37,7 @@ const familyIcons: Record<string, FC<SvgProps>> = {
   G9v3: ai9stars,
   'NeoHorse 1': tokenrhythm,
   dfm: dfm,
+  apple: apple,
 };
 
 export const getFamilyIcon = (family: string): FC<SvgProps> | undefined => {

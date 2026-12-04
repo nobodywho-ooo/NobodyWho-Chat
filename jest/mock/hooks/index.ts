@@ -4,6 +4,7 @@ import {
   useModelDownloads,
   useModels,
   useSlotModel,
+  useSystemModelStates,
 } from 'hooks';
 
 jest.mock('hooks', () => {
@@ -23,6 +24,8 @@ jest.mock('hooks', () => {
     // Composes useModels + useAppState (both real reactive queries), so stub it
     // here rather than let it hit the database. Defaults to no model in any slot.
     useSlotModel: jest.fn(() => undefined),
+    // The real store by default (no status: no system model usable).
+    useSystemModelStates: jest.fn(actual.useSystemModelStates),
   };
 });
 
@@ -31,3 +34,4 @@ export const mockUseModels = useModels as jest.Mock;
 export const mockUseConversations = useConversations as jest.Mock;
 export const mockUseModelDownloads = useModelDownloads as jest.Mock;
 export const mockUseSlotModel = useSlotModel as jest.Mock;
+export const mockUseSystemModelStates = useSystemModelStates as jest.Mock;

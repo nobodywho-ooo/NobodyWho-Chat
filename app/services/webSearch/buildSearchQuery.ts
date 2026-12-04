@@ -14,6 +14,7 @@ import { parseIntentKind, type WebIntentKind } from './intentKind';
 import { sharesLanguageWith } from './queryLanguage';
 import { anchorTokens } from './anchorTokens';
 import { topicAnchorer } from './topicAnchors';
+import { asksForConversationRecap } from './noSearchSignal';
 
 export interface QueryRewriteMessage {
   role: 'system' | 'user' | 'assistant';
@@ -429,7 +430,10 @@ export const extractSiteRestriction = (userInput: string): string | null => {
     : null;
 };
 
-const withSiteRestriction = (query: string, domain: string | null): string =>
+export const withSiteRestriction = (
+  query: string,
+  domain: string | null,
+): string =>
   domain && !query.toLowerCase().includes(`site:${domain}`)
     ? `${query} site:${domain}`
     : query;
@@ -615,17 +619,22 @@ const looksLikeTemporalFollowUp = (query: string): boolean => {
   );
 };
 
+const looksIncomplete = (query: string): boolean =>
+  NEEDS_REFERENT.test(query) ||
+  hasAnaphoricReference(query) ||
+  looksLikeTemporalFollowUp(query);
+
+// A follow-up that can't be searched on its own words: it points back at
+// something ("he", "that one", "and tomorrow?") without naming it.
+export const dependsOnConversation = (query: string): boolean =>
+  looksIncomplete(query) && !hasOwnEntity(query);
+
 export const carryReferentIntoQuery = (
   query: string,
   history: { role: string; content: string }[],
   digest?: string,
 ): string => {
-  const looksIncomplete =
-    NEEDS_REFERENT.test(query) ||
-    hasAnaphoricReference(query) ||
-    looksLikeTemporalFollowUp(query);
-
-  if (!looksIncomplete || hasOwnEntity(query)) {
+  if (!dependsOnConversation(query)) {
     return query;
   }
 
@@ -710,11 +719,8 @@ const buildConversation = (
   return [digestLine, turns].filter(Boolean).join('\n');
 };
 
-const ABOUT_THE_CONVERSATION =
-  /(?<![\p{L}])(?:summari[sz]e|summar(?:y|ise)|recap|what\s+(?:have\s+)?(?:we|i)\s+(?:just\s+)?(?:learn|discussed|covered|said)\w*|to\s+sum\s+up)(?![\p{L}])/iu;
-
 export const isAboutTheConversation = (query: string): boolean =>
-  ABOUT_THE_CONVERSATION.test(query);
+  asksForConversationRecap(query);
 
 const LANGUAGE_CORRECTION =
   'Every query must be written in the same language and script as the latest user message, not translated. Output only the corrected JSON plan.';

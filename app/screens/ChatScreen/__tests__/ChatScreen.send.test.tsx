@@ -62,6 +62,7 @@ const mockChat = {
   getChatHistory: jest.fn().mockResolvedValue([]),
   getTemplateVariables: jest.fn().mockResolvedValue({ enable_thinking: true }),
   setTemplateVariable: jest.fn(),
+  setToolsEnabled: jest.fn(),
 };
 // Stable ref (like the real AiService) so a test can swap chat.current mid-stream.
 const mockChatRef: { current: typeof mockChat | undefined } = {
@@ -103,6 +104,7 @@ const mockSlots = {
 };
 jest.mock('services', () => ({
   ...jest.requireActual('services/webSearch'),
+  ...jest.requireActual('services/ai/chatEngine'),
   useAiService: () => ({
     slots: mockSlots,
     chatPipeline: mockChatPipeline,
@@ -738,6 +740,39 @@ test('a generation error persists the partial answer and a "failed" system messa
     content: 'screens.chat.generationFailed',
   });
 });
+
+test.each([
+  ['refused', 'screens.chat.generationRefused'],
+  ['contextExceeded', 'screens.chat.generationContextExceeded'],
+  ['rateLimited', 'screens.chat.generationRateLimited'],
+  ['unavailable', 'screens.chat.generationUnavailable'],
+] as const)(
+  'a %s engine error persists its own system message',
+  async (kind, message) => {
+    const { ChatEngineError } = jest.requireActual('services/ai/chatEngine');
+    mockChat.ask.mockImplementation(() =>
+      (async function* () {
+        yield 'partial';
+        throw new ChatEngineError(kind, 'native said no');
+      })(),
+    );
+
+    const screen = await render(
+      <ChatScreen
+        conversationId={7}
+        messages={[]}
+        onConversationCreated={jest.fn()}
+      />,
+    );
+
+    await send(screen, 'hi');
+
+    const systemCall = mockInsertMessage.mock.calls.find(
+      ([m]) => m.role === 'system',
+    );
+    expect(systemCall?.[0]).toMatchObject({ role: 'system', content: message });
+  },
+);
 
 // Delete Chat halts generation and deletes the conversation without waiting for
 // the turn to settle (see DrawerNavigator), so the rest of a turn can run with
@@ -1467,6 +1502,21 @@ test('thinking on sets enable_thinking before asking', async () => {
   );
 });
 
+test('a turn without web search offers the tools', async () => {
+  mockChat.setToolsEnabled.mockClear();
+  const screen = await render(
+    <ChatScreen
+      conversationId={7}
+      messages={[]}
+      onConversationCreated={jest.fn()}
+    />,
+  );
+
+  await send(screen, 'hi');
+
+  expect(mockChat.setToolsEnabled).toHaveBeenLastCalledWith(true);
+});
+
 test('the thinking switch flips the saved preference', async () => {
   const screen = await render(
     <ChatScreen
@@ -1656,9 +1706,33 @@ describe('web search', () => {
     );
   });
 
+  test('withholds the tools for the whole turn, search included', async () => {
+    mockChat.setToolsEnabled.mockClear();
+    mockPrepareWebSearchTurn.mockResolvedValue({
+      prompt: 'SOURCES… weather in Paris?',
+      sources,
+      snapshot,
+      chatWasBorrowed: false,
+    });
+    const screen = await render(
+      <ChatScreen
+        conversationId={7}
+        messages={[]}
+        onConversationCreated={jest.fn()}
+      />,
+    );
+
+    await send(screen, 'weather in Paris?');
+
+    expect(mockChat.setToolsEnabled).toHaveBeenCalledTimes(1);
+    expect(mockChat.setToolsEnabled).toHaveBeenCalledWith(false);
+    expect(mockChat.setToolsEnabled.mock.invocationCallOrder[0]).toBeLessThan(
+      mockPrepareWebSearchTurn.mock.invocationCallOrder[0]!,
+    );
+  });
+
   test('opening another conversation mid-search abandons the turn without touching the history', async () => {
-    const listeners: ((next: { conversationIdInUse?: number }) => void)[] =
-      [];
+    const listeners: ((next: { conversationIdInUse?: number }) => void)[] = [];
     (subscribeAppState as jest.Mock).mockImplementation(listener => {
       listeners.push(listener);
       return () => undefined;

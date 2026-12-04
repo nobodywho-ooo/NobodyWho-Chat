@@ -1007,7 +1007,7 @@ describe('isAboutTheConversation', () => {
   it('stops the planner asking the web about the conversation', async () => {
     const generate = jest.fn();
     const plan = await planWebSearch(
-      'Summarise everything I have learned',
+      'Summarise what I have learned so far',
       [],
       generate,
       { rewrite: false },

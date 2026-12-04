@@ -1,6 +1,7 @@
 import {
   Chat,
   Encoder,
+  Tool,
   Model as NobodyWhoModel,
   SamplerConfig,
   SpeechToText,
@@ -17,9 +18,24 @@ import {
   supportsToolCalling,
   ttsEngineForModel,
 } from 'helpers';
-import { Model, ModelPipeline, ModelSlot, toChatPipeline } from 'types';
+import {
+  Model,
+  ModelPipeline,
+  ModelRuntime,
+  ModelSlot,
+  modelRuntime,
+  systemModelSpec,
+  toChatPipeline,
+} from 'types';
 
-import { buildChatTools } from '../tools';
+import { buildChatTools, chatToolSpecs } from '../tools';
+import { AppleChatEngine } from './apple/AppleChatEngine';
+import {
+  APPLE_SYSTEM_MODEL_KEY,
+  getAppleModelInfo,
+  nativeAppleLLM,
+} from './apple/nativeAppleLLM';
+import { ChatEngine, ChatEngineError } from './chatEngine';
 import { EngineSpec } from './nativeSlot';
 import {
   VAD_MIN_SILENCE_MS,
@@ -101,7 +117,153 @@ const modelDirectoryWithAllParts = (model: Model): string => {
   return modelDirectoryPath(model.id);
 };
 
-export const CHAT_ENGINE: EngineSpec<Chat, ChatOptions> = {
+type ChatOpen = EngineSpec<ChatEngine, ChatOptions>['open'];
+
+// nobodywho's Chat has setTools but no on/off switch: keep the tools it was
+// opened with so a turn can withhold them and the next one offer them again.
+// Only flipping between some and none re-selects the template (and re-prefills),
+// so repeated calls with the same value are skipped.
+const withToolSwitch = (chat: Chat, tools: Tool[]): ChatEngine => {
+  let offered = tools.length > 0;
+
+  return Object.assign(chat, {
+    async setToolsEnabled(enabled: boolean): Promise<void> {
+      const next = enabled && tools.length > 0;
+
+      if (next === offered) {
+        return;
+      }
+
+      await chat.setTools(next ? tools : []);
+      offered = next;
+    },
+  });
+};
+
+const openNobodyWhoChat: ChatOpen = async (model, opts) => {
+  const modelPath = requiredPartPath(model, 'chat-model');
+
+  const projectionModelPath =
+    model.pipeline === ModelPipeline.textGeneration
+      ? undefined
+      : optionalPartPath(model, 'projection-model');
+
+  const loaded = await NobodyWhoModel.load({
+    modelPath,
+    projectionModelPath,
+    useGpu: opts.useGpu ?? true,
+  });
+
+  const trainedForContext =
+    Number.isFinite(loaded.maxCtx) && loaded.maxCtx > 0
+      ? loaded.maxCtx
+      : undefined;
+
+  const multimodalCap = projectionModelPath
+    ? await multimodalContextSize(model)
+    : undefined;
+
+  const requestedContext =
+    multimodalCap === undefined
+      ? opts.contextSize
+      : Math.min(opts.contextSize ?? multimodalCap, multimodalCap);
+
+  const contextSize = clampContextSize(requestedContext, trainedForContext);
+
+  if (requestedContext !== undefined && contextSize !== requestedContext) {
+    log(
+      `AiService chat: context ${requestedContext} exceeds what model ${model.id} (${model.name}) was trained for — using ${contextSize}`,
+    );
+  }
+
+  const enableThinking = model.thinking && (opts.thinking ?? true);
+
+  const useTools =
+    supportsToolCalling(model) &&
+    (opts.toolCalling ?? true) &&
+    model.pipeline === ModelPipeline.textGeneration;
+  const tools = useTools ? buildChatTools() : [];
+
+  let instance: ChatEngine;
+
+  try {
+    const chat = new Chat({
+      model: loaded,
+      tools: tools.length > 0 ? tools : undefined,
+      systemPrompt: opts.systemPrompt,
+      sampler: opts.sampler,
+      contextSize,
+      templateVariables: { enable_thinking: enableThinking },
+    });
+    instance = withToolSwitch(chat, tools);
+  } catch (error) {
+    loaded.destroy();
+    throw error;
+  }
+
+  try {
+    loaded.destroy();
+  } catch (error) {
+    log('AiService chat: releasing the model handle failed', error);
+  }
+
+  return {
+    instance,
+    state: {
+      chatPipeline: toChatPipeline(model.pipeline),
+      chatCanThink: model.thinking,
+      chatThinkOpen: implicitThinkOpen(model, model.thinking),
+    },
+  };
+};
+
+// Apple Foundation Models: nothing to load from disk, the OS holds the model.
+// Availability is checked here rather than trusted from launch, since Apple
+// Intelligence can be switched off or still be downloading its assets.
+const openAppleChat: ChatOpen = async (model, opts) => {
+  const native = nativeAppleLLM();
+  const key = systemModelSpec(model.id)?.key ?? APPLE_SYSTEM_MODEL_KEY;
+  const info = await getAppleModelInfo(key);
+
+  if (!native || info.availability !== 'available') {
+    throw new ChatEngineError(
+      'unavailable',
+      `AiService: Apple Foundation Models unavailable (${info.availability})`,
+    );
+  }
+
+  const canThink = info.supportsReasoning;
+
+  const useTools = supportsToolCalling(model) && (opts.toolCalling ?? true);
+
+  return {
+    instance: new AppleChatEngine({
+      native,
+      modelKey: key,
+      systemPrompt: opts.systemPrompt,
+      contextSize: info.contextSize,
+      canThink,
+      thinking: canThink && (opts.thinking ?? true),
+      tools: useTools ? chatToolSpecs() : [],
+      countsTokens:
+        info.supportsTokenCounting && key === APPLE_SYSTEM_MODEL_KEY,
+    }),
+    state: {
+      chatPipeline: ModelPipeline.textGeneration,
+      chatCanThink: canThink,
+      chatThinkOpen: undefined,
+    },
+  };
+};
+
+// Exhaustive on purpose: a new runtime doesn't typecheck until it says how
+// its chat opens, rather than falling through to nobodywho.
+const CHAT_OPENERS: Record<ModelRuntime, ChatOpen> = {
+  [ModelRuntime.nobodywho]: openNobodyWhoChat,
+  [ModelRuntime.appleFoundation]: openAppleChat,
+};
+
+export const CHAT_ENGINE: EngineSpec<ChatEngine, ChatOptions> = {
   slot: ModelSlot.chat,
   cleared: {
     chatPipeline: ModelPipeline.textGeneration,
@@ -109,80 +271,7 @@ export const CHAT_ENGINE: EngineSpec<Chat, ChatOptions> = {
     chatThinkOpen: undefined,
   },
   stop: instance => instance.stopGeneration(),
-  open: async (model, opts) => {
-    const modelPath = requiredPartPath(model, 'chat-model');
-
-    const projectionModelPath =
-      model.pipeline === ModelPipeline.textGeneration
-        ? undefined
-        : optionalPartPath(model, 'projection-model');
-
-    const loaded = await NobodyWhoModel.load({
-      modelPath,
-      projectionModelPath,
-      useGpu: opts.useGpu ?? true,
-    });
-
-    const trainedForContext =
-      Number.isFinite(loaded.maxCtx) && loaded.maxCtx > 0
-        ? loaded.maxCtx
-        : undefined;
-
-    const multimodalCap = projectionModelPath
-      ? await multimodalContextSize(model)
-      : undefined;
-
-    const requestedContext =
-      multimodalCap === undefined
-        ? opts.contextSize
-        : Math.min(opts.contextSize ?? multimodalCap, multimodalCap);
-
-    const contextSize = clampContextSize(requestedContext, trainedForContext);
-
-    if (requestedContext !== undefined && contextSize !== requestedContext) {
-      log(
-        `AiService chat: context ${requestedContext} exceeds what model ${model.id} (${model.name}) was trained for — using ${contextSize}`,
-      );
-    }
-
-    const enableThinking = model.thinking && (opts.thinking ?? true);
-
-    const useTools =
-      supportsToolCalling(model) &&
-      (opts.toolCalling ?? true) &&
-      model.pipeline === ModelPipeline.textGeneration;
-
-    let instance: Chat;
-
-    try {
-      instance = new Chat({
-        model: loaded,
-        tools: useTools ? buildChatTools() : undefined,
-        systemPrompt: opts.systemPrompt,
-        sampler: opts.sampler,
-        contextSize,
-        templateVariables: { enable_thinking: enableThinking },
-      });
-    } catch (error) {
-      loaded.destroy();
-      throw error;
-    }
-
-    try {
-      loaded.destroy();
-    } catch (error) {
-      log('AiService chat: releasing the model handle failed', error);
-    }
-
-    return {
-      instance,
-      state: {
-        chatPipeline: toChatPipeline(model.pipeline),
-        chatCanThink: model.thinking,
-        chatThinkOpen: implicitThinkOpen(model, model.thinking),
-      },
-    };
-  },
+  open: (model, opts) => CHAT_OPENERS[modelRuntime(model)](model, opts),
 };
 
 export const TTS_ENGINE: EngineSpec<TextToSpeech, TtsOptions> = {

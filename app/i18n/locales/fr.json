@@ -241,13 +241,33 @@
       "renameTitle": "Renommer la discussion",
       "renamePlaceholder": "Nom de la discussion",
       "longPressHint": "Appui long pour plus d’options",
-      "noResults": "Aucune conversation ne correspond à « {{query}} »."
+      "noResults": "Aucune conversation ne correspond à « {{query}} ».",
+      "download": "Télécharger",
+      "deleteAll_one": "Supprimer la conversation",
+      "deleteAll_other": "Supprimer les {{count}} conversations"
     },
     "modelCard": {
       "languageCount_one": "{{count}} langue",
       "languageCount_other": "{{count}} langues",
       "thinking": "Réflexion",
-      "heavyProcessing": "Traitement intensif"
+      "heavyProcessing": "Gourmand en ressources",
+      "builtIn": "Intégré",
+      "tags": {
+        "agentic": "Capacités agentiques",
+        "anyLanguage": "Toutes les langues",
+        "best": "Le meilleur",
+        "clever": "Intelligent",
+        "danish": "Danois",
+        "european": "Européen",
+        "experimental": "Expérimental",
+        "greatFirstPick": "Idéal pour commencer",
+        "handsFree": "Mains libres",
+        "needsBigContext": "Nécessite un grand contexte",
+        "powerful": "Puissant",
+        "recommended": "Recommandé",
+        "simpleTasks": "Tâches simples",
+        "sota": "SOTA"
+      }
     },
     "webScrapeHost": {
       "title": "Recherche sur le web pour vous",
@@ -326,6 +346,17 @@
       "pleaseSelectAModel": "Veuillez choisir un modèle",
       "selectModel": "Choisir un modèle"
     },
+    "systemModelUnavailable": {
+      "titlePreparing": "{{model}} se prépare",
+      "titleDownloadable": "{{model}} n’est pas encore téléchargé",
+      "titleUnavailable": "{{model}} n’est pas disponible",
+      "turnedOff": "Activez {{model}} dans les réglages de l’appareil pour l’utiliser.",
+      "preparing": "Le téléchargement ou l’installation est en cours, ce qui peut prendre un moment après une mise à jour du système. Revenez dans quelques minutes.",
+      "notEligible": "Cet appareil ne prend pas en charge {{model}}.",
+      "unsupportedOS": "La version du système de cet appareil ne prend pas en charge {{model}}.",
+      "downloadable": "Votre appareil peut télécharger {{model}}. Cela peut prendre un moment et se poursuit en arrière-plan.",
+      "other": "Il ne peut pas être utilisé pour le moment."
+    },
     "drawerContent": {
       "newChat": "Nouvelle discussion",
       "settings": "Réglages",
@@ -398,6 +429,7 @@
       "rateAppSubtitle": "Laisser un avis sur le store",
       "website": "Site web",
       "nobodywhoGithub": "NobodyWho GitHub",
+      "nobodywhoGithubSubtitle": "Le moteur open source derrière l'app",
       "appRepository": "Dépôt de l'app",
       "x": "X"
     },
@@ -451,7 +483,9 @@
       "thinking": "Réflexion",
       "thinkingSubtitle": "Laisser le modèle réfléchir avant de répondre",
       "toolCalling": "Appel d’outils",
-      "toolCallingSubtitle": "Disponible uniquement pour les modèles avec le tag Agentic capabilities",
+      "toolCallingSubtitle": "Disponible uniquement pour les modèles avec le tag « {{tag}} »",
+      "messageStarters": "Suggestions de messages",
+      "messageStartersSubtitle": "Proposer des messages prêts à l’emploi dans une nouvelle conversation",
       "maxTokens": "Tokens max",
       "maxTokensSubtitle": "Taille du contexte de la discussion",
       "decreaseMaxTokens": "Diminuer les tokens max",
@@ -470,12 +504,16 @@
     },
     "chat": {
       "generationFailed": "Une erreur est survenue lors de la génération de la réponse.",
+      "generationRefused": "Le modèle intégré a refusé de répondre. Essayez de reformuler votre message.",
+      "generationContextExceeded": "Cette conversation est trop longue pour le modèle. Commencez une nouvelle discussion pour continuer.",
+      "generationRateLimited": "Le modèle est occupé pour le moment. Réessayez dans un instant.",
+      "generationUnavailable": "Le modèle n'est pas disponible pour le moment. Vérifiez qu'Apple Intelligence est activé dans Réglages.",
       "generationStopped": "Génération arrêtée.",
       "attachmentFailedMessage": "La pièce jointe n’a pas pu être ajoutée. {{error}}",
       "embeddingDownload": {
         "title": "Télécharger le modèle de recherche",
-        "optional": "La recherche web donne de meilleures réponses avec le modèle de recherche local (~{{size}}) : il classe les pages selon leur sens plutôt que par simples mots-clés. Il n’est téléchargé qu’une fois.",
-        "required": "Votre téléphone peut faire tourner sans peine le modèle de recherche local (~{{size}}) : la recherche web l’utilise donc pour choisir les pages qui répondent vraiment à votre question. Il n’est téléchargé qu’une fois.",
+        "optional": "La recherche web donne de meilleures réponses avec le modèle de recherche local ({{size}}) : il classe les pages selon leur sens plutôt que par simples mots-clés. Il n’est téléchargé qu’une fois.",
+        "required": "Votre téléphone peut faire tourner sans peine le modèle de recherche local ({{size}}) : la recherche web l’utilise donc pour choisir les pages qui répondent vraiment à votre question. Il n’est téléchargé qu’une fois.",
         "downloading": "Vous pouvez fermer ceci, le téléchargement continue en arrière-plan.",
         "failed": "Le modèle de recherche n’a pas pu être téléchargé. Vérifiez votre connexion et réessayez.",
         "download": "Télécharger",

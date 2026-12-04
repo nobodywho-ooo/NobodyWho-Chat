@@ -10,7 +10,7 @@ import {
   modelSizeLabel,
   parameterCountLabel,
 } from 'helpers';
-import { Model, pipelineLabel } from 'types';
+import { Model, isSystemModel, pipelineLabel } from 'types';
 
 import { Text, fontSizes } from '../Text/Text';
 import { PlatformIcon } from '../PlatformIcon/PlatformIcon';
@@ -18,6 +18,7 @@ import { ProgressBar } from '../ProgressBar/ProgressBar';
 import { Tag } from '../Tag/Tag';
 
 import { ModelFeatureTags } from './ModelFeatureTags';
+import { catalogueTagLabel } from './catalogueTagLabel';
 import styles, { getContainerStyle } from './ModelCard.styles';
 
 const HEAVY_PROCESSING_SIZE_GB = 2;
@@ -163,11 +164,15 @@ const ModelCardView: React.FC<ModelCardProps> = ({
           <ProgressBar progress={downloadProgress} />
         ) : (
           <View style={styles.tagsContainer}>
-            <Tag
-              iosIconName="internaldrive"
-              androidIconName="hard_drive"
-              label={modelSizeLabel(sizeGB)}
-            />
+            {isSystemModel(model) ? (
+              <Tag label={t('components.modelCard.builtIn')} />
+            ) : (
+              <Tag
+                iosIconName="internaldrive"
+                androidIconName="hard_drive"
+                label={modelSizeLabel(sizeGB)}
+              />
+            )}
             <ModelFeatureTags model={model} />
             {sizeGB > HEAVY_PROCESSING_SIZE_GB && (
               <Tag
@@ -178,7 +183,7 @@ const ModelCardView: React.FC<ModelCardProps> = ({
               />
             )}
             {tags.map(tag => (
-              <Tag key={tag} label={tag} />
+              <Tag key={tag} label={catalogueTagLabel(tag, t)} />
             ))}
           </View>
         )}

@@ -1,4 +1,5 @@
-import type { Chat, Encoder, Message } from 'react-native-nobodywho';
+import type { Encoder, Message } from 'react-native-nobodywho';
+import type { ChatEngine } from '../ai/chatEngine';
 import { deviceRamGB, log } from 'helpers';
 import type { Model, WebSource } from 'types';
 
@@ -35,7 +36,7 @@ export interface EmbeddingSlotAccess {
 }
 
 export interface PrepareWebSearchTurnInput {
-  chat: Chat;
+  chat: ChatEngine;
   question: string;
   chatModel: Model;
   embeddingModel?: Model;
@@ -100,7 +101,7 @@ const plannerHistory = (history: Message[]) =>
     .map(message => ({ role: message.role, content: textOf(message) }))
     .filter(message => message.content.length > 0);
 
-const snapshotChat = async (chat: Chat): Promise<ChatSnapshot> => {
+const snapshotChat = async (chat: ChatEngine): Promise<ChatSnapshot> => {
   const [history, systemPrompt, templateVariables] = await Promise.all([
     chat.getChatHistory(),
     chat.getSystemPrompt(),
@@ -114,7 +115,7 @@ const snapshotChat = async (chat: Chat): Promise<ChatSnapshot> => {
 // once the conversation so far and the answer's reserve are counted, in the
 // character density of the question (a CJK question packs ~4× the tokens).
 const promptCharBudget = async (
-  chat: Chat,
+  chat: ChatEngine,
   question: string,
 ): Promise<{ chars: number; contextWindowTokens: number }> => {
   const { contextSize, contextUsed } = await chat.getStats();
@@ -335,7 +336,7 @@ export const prepareWebSearchTurn = async ({
 // replaced the system prompt, and its `complete` options replaced the template
 // variables (thinking off) — both stick to the chat until set again.
 export const restoreChatForTurn = async (
-  chat: Chat,
+  chat: ChatEngine,
   snapshot: ChatSnapshot,
 ): Promise<void> => {
   await chat.setSystemPrompt(snapshot.systemPrompt);
@@ -350,7 +351,7 @@ export const restoreChatForTurn = async (
 // sources (they would crowd out the conversation and go stale), and matches
 // what a reload rebuilds from the database.
 export const restoreWebSearchTurn = async (
-  chat: Chat,
+  chat: ChatEngine,
   prompt: string,
   question: string,
   acceptedAnswer?: string,
@@ -391,7 +392,7 @@ export const restoreWebSearchTurn = async (
 };
 
 export const runAnswerRecheck = async (
-  chat: Chat,
+  chat: ChatEngine,
   recheck: AnswerRecheck,
   isCancelled: () => boolean,
   isAbandoned: () => boolean = () => false,

@@ -14,7 +14,7 @@ test('renders correctly NoModelSelectedScreen', async () => {
   expect(tree).toMatchSnapshot();
 });
 
-test('pressing the button opens Models', async () => {
+test('pressing the button opens the downloaded models', async () => {
   const screen = await render(<NoModelSelectedScreen />);
 
   const [button] = screen.container.queryAll(
@@ -22,5 +22,5 @@ test('pressing the button opens Models', async () => {
   );
   await fireEvent.press(button);
 
-  expect(mockRouter.navigate).toHaveBeenCalledWith('/models');
+  expect(mockRouter.navigate).toHaveBeenCalledWith('/downloaded-models');
 });

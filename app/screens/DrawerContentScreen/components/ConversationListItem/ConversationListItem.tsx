@@ -26,6 +26,7 @@ interface ConversationListItemProps {
   conversation: Conversation;
   isSelected: boolean;
   isHighlighted: boolean;
+  isDisabled?: boolean;
   onPress: (conversation: Conversation) => void;
   onMenuOpen: (conversation: Conversation) => void;
   onMenuWillClose: () => void;
@@ -41,6 +42,7 @@ export const ConversationListItem = memo<ConversationListItemProps>(
     conversation,
     isSelected,
     isHighlighted,
+    isDisabled = false,
     onPress,
     onMenuOpen,
     onMenuWillClose,
@@ -140,21 +142,28 @@ export const ConversationListItem = memo<ConversationListItemProps>(
       <Pressable
         onPressIn={handlePressIn}
         onPress={handlePress}
-        onLongPress={isIOS ? undefined : handleLongPress}
+        onLongPress={isIOS || isDisabled ? undefined : handleLongPress}
         accessibilityRole="button"
-        accessibilityHint={t('components.conversationsList.longPressHint')}
+        accessibilityHint={
+          isDisabled
+            ? undefined
+            : t('components.conversationsList.longPressHint')
+        }
         style={({ pressed }) => [
           styles.item,
           {
             backgroundColor:
-              pressed || isHighlighted
+              !isDisabled && (pressed || isHighlighted)
                 ? colors.surfaceContainer
                 : 'transparent',
           },
         ]}
       >
         <Text
-          style={[styles.itemText, { color: colors.onSurface }]}
+          style={[
+            styles.itemText,
+            { color: isDisabled ? colors.onSurfaceDisabled : colors.onSurface },
+          ]}
           numberOfLines={1}
           bold={isSelected}
         >
@@ -175,6 +184,10 @@ export const ConversationListItem = memo<ConversationListItemProps>(
         )}
       </Pressable>
     );
+
+    if (isDisabled) {
+      return <View style={styles.container}>{row}</View>;
+    }
 
     if (isIOS) {
       return (

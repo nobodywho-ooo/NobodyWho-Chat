@@ -7,14 +7,20 @@ import { trigger } from 'react-native-haptic-feedback';
 // must bind to the mocked repositories.
 import {
   mockDeleteConversation,
+  mockDeleteConversationsByModelId,
   mockPinConversation,
   mockRenameConversation,
 } from 'jest/mock/repositories';
 import { mockSetAppState } from 'jest/mock/database';
-import { mockUseAppState, mockUseConversations } from 'jest/mock/hooks';
+import {
+  mockUseAppState,
+  mockUseConversations,
+  mockUseSystemModelStates,
+} from 'jest/mock/hooks';
 import { buildConversation } from 'jest/factories/conversation';
 import { AiServiceProvider } from 'services';
 import { lightColors } from 'style';
+import { APPLE_FOUNDATION_MODEL_ID } from 'types';
 
 import { ConversationsList } from '../ConversationsList';
 
@@ -133,6 +139,141 @@ test('pressing a conversation opens it and closes the drawer', async () => {
     conversationIdInUse: 2,
   });
   expect(onSelect).toHaveBeenCalled();
+});
+
+describe("a conversation whose system model can't run", () => {
+  // No status reported for Apple Intelligence: not usable.
+  const apple = (id: number) =>
+    buildConversation(id, { modelId: APPLE_FOUNDATION_MODEL_ID });
+
+  type AlertButtons = { text: string; onPress?: () => void }[];
+  const alertButtons = (call = 0) =>
+    jest.mocked(Alert.alert).mock.calls[call][2] as AlertButtons;
+  const pressButton = async (text: string, call = 0) =>
+    act(async () => {
+      alertButtons(call)
+        .find(button => button.text === text)
+        ?.onPress?.();
+    });
+
+  beforeEach(() => {
+    mockUseSystemModelStates.mockImplementation(
+      jest.requireActual('hooks').useSystemModelStates,
+    );
+    jest.spyOn(Alert, 'alert').mockClear();
+    mockDeleteConversation.mockClear();
+    mockDeleteConversationsByModelId.mockClear();
+  });
+
+  test('is greyed, unlike one on a downloaded model', async () => {
+    mockUseConversations.mockReturnValue({
+      conversations: [apple(1), buildConversation(2)],
+    });
+
+    const screen = await renderWithProvider(
+      <ConversationsList onSelect={jest.fn()} />,
+    );
+
+    expect(screen.getByText('Conversation 1')).toHaveStyle({
+      color: lightColors.onSurfaceDisabled,
+    });
+    expect(screen.getByText('Conversation 2')).toHaveStyle({
+      color: lightColors.onSurface,
+    });
+  });
+
+  test('has no long-press menu', async () => {
+    mockUseConversations.mockReturnValue({
+      conversations: [apple(1), buildConversation(2)],
+    });
+    jest.mocked(trigger).mockClear();
+
+    const screen = await renderWithProvider(
+      <ConversationsList onSelect={jest.fn()} />,
+    );
+    const menus = screen.container.queryAll(node => node.type === 'MenuView');
+    const disabledRow = screen.getByRole('button', {
+      name: /Conversation 1/,
+    });
+
+    // Only the usable conversation's row has one.
+    expect(menus).toHaveLength(1);
+    expect(disabledRow.props.accessibilityHint).toBeUndefined();
+
+    await fireEvent(disabledRow, 'longPress');
+
+    expect(trigger).not.toHaveBeenCalled();
+    expect(disabledRow).toHaveStyle({ backgroundColor: 'transparent' });
+  });
+
+  test('a press explains instead of opening it', async () => {
+    const onSelect = jest.fn();
+    mockUseConversations.mockReturnValue({ conversations: [apple(1)] });
+
+    const screen = await renderWithProvider(
+      <ConversationsList onSelect={onSelect} />,
+    );
+    await fireEvent.press(screen.getByText('Conversation 1'));
+
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+    expect(mockSetAppState).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(alertButtons().map(button => button.text)).toEqual([
+      'common.cancel',
+      'components.conversationsList.deleteAll',
+    ]);
+  });
+
+  test('offers to download a model the OS leaves to the app', async () => {
+    mockUseSystemModelStates.mockReturnValue({
+      [APPLE_FOUNDATION_MODEL_ID]: {
+        status: 'unavailable',
+        availability: 'downloadable',
+      },
+    });
+    mockUseConversations.mockReturnValue({ conversations: [apple(1)] });
+
+    const screen = await renderWithProvider(
+      <ConversationsList onSelect={jest.fn()} />,
+    );
+    await fireEvent.press(screen.getByText('Conversation 1'));
+
+    expect(alertButtons().map(button => button.text)).toEqual([
+      'common.cancel',
+      'components.conversationsList.download',
+      'components.conversationsList.deleteAll',
+    ]);
+  });
+
+  test("deletes all of that model's conversations, without asking again", async () => {
+    mockUseConversations.mockReturnValue({
+      conversations: [apple(1), buildConversation(2), apple(3)],
+    });
+
+    const screen = await renderWithProvider(
+      <ConversationsList onSelect={jest.fn()} />,
+    );
+    await fireEvent.press(screen.getByText('Conversation 3'));
+    await pressButton('components.conversationsList.deleteAll');
+
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+    expect(mockDeleteConversationsByModelId).toHaveBeenCalledWith(
+      APPLE_FOUNDATION_MODEL_ID,
+    );
+    expect(mockDeleteConversation).not.toHaveBeenCalled();
+  });
+
+  test('cancel deletes nothing', async () => {
+    mockUseConversations.mockReturnValue({ conversations: [apple(1)] });
+
+    const screen = await renderWithProvider(
+      <ConversationsList onSelect={jest.fn()} />,
+    );
+    await fireEvent.press(screen.getByText('Conversation 1'));
+    await pressButton('common.cancel');
+
+    expect(mockDeleteConversationsByModelId).not.toHaveBeenCalled();
+  });
 });
 
 describe('long press menu', () => {

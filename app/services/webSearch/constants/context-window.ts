@@ -114,3 +114,10 @@ export const getPromptCharBudget = (model: Model, sample?: string): number => {
 
   return Math.max(0, Math.floor((tokenBudget - 1) / density));
 };
+
+// On the first turn of a chat the whole prompt is prefilled cold, so the web
+// sources are capped (at whole passages) to keep the first answer quick; once
+// the conversation has grown past the history threshold the cap no longer
+// applies.
+export const WEB_FIRST_TURN_SOURCE_CAP_TOKENS = 1500;
+export const WEB_FIRST_TURN_SOURCE_CAP_MAX_HISTORY_TOKENS = 600;

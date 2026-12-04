@@ -26,15 +26,23 @@ test('tokens/sec is tokens over the time since the first token', () => {
   expect(tokensPerSecond).toBeCloseTo(10);
 });
 
-test('a single-token turn clamps the window to 1ms instead of dividing by zero', () => {
-  // firstTokenAt === now: without the floor this would be tokens / 0 = Infinity.
-  jest.spyOn(Date, 'now').mockReturnValue(1300);
+test('an answer that arrived in one burst is measured over the whole turn', () => {
+  // The whole answer landed at 2500 and the stream ended right after: the 1ms
+  // first-token window says nothing about decoding. 15 tokens over the 1.5s
+  // turn → 10 tok/s, not 15000.
+  jest.spyOn(Date, 'now').mockReturnValue(2501);
   const { tokensPerSecond, timeToFirstToken } = computeGenerationMetrics(
     1000,
-    1300,
-    1,
+    2500,
+    15,
   );
-  expect(timeToFirstToken).toBe(300);
+  expect(timeToFirstToken).toBe(1500);
+  expect(tokensPerSecond).toBeCloseTo(15 / 1.501);
+});
+
+test('never divides by zero when everything happens in the same millisecond', () => {
+  jest.spyOn(Date, 'now').mockReturnValue(1000);
+  const { tokensPerSecond } = computeGenerationMetrics(1000, 1000, 1);
   expect(tokensPerSecond).toBe(1000); // 1 token / (1ms / 1000)
   expect(Number.isFinite(tokensPerSecond)).toBe(true);
 });

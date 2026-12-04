@@ -118,6 +118,7 @@ describe('setAppState', () => {
       thinking: false,
       toolCalling: true,
       contextSize: 2000,
+      messageStarters: false,
       ttsVoice: 'M1',
       ttsLanguage: 'en',
     };
@@ -135,6 +136,7 @@ describe('setAppState', () => {
       thinking: false,
       toolCalling: true,
       contextSize: 2000,
+      messageStarters: false,
       ttsVoice: 'M1',
       ttsLanguage: 'en',
     };

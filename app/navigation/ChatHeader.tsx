@@ -42,6 +42,8 @@ import { Routes } from './routes';
 
 const ICON_SIZE = 22;
 const HEADER_LOGO_SIZE = 22;
+
+const TITLE_MIN_FONT_SCALE = 0.85;
 const MENU_ACTION_NEW_CHAT = 'new-chat';
 const MENU_ACTION_TOGGLE_PIN = 'toggle-pin';
 const MENU_ACTION_RENAME_CHAT = 'rename-chat';
@@ -345,7 +347,14 @@ export const ChatHeaderTitle = () => {
         />
       )}
       <View style={styles.titleTextContainer}>
-        <Text variant="h4" bold numberOfLines={1} style={styles.titleText}>
+        <Text
+          variant="h4"
+          bold
+          numberOfLines={1}
+          adjustsFontSizeToFit={isIOS}
+          minimumFontScale={TITLE_MIN_FONT_SCALE}
+          style={styles.titleText}
+        >
           {model.name}
         </Text>
         {parameterLabel ? (
@@ -483,7 +492,7 @@ const styles = StyleSheet.create({
     justifyContent: isIOS ? 'center' : 'flex-start',
     gap: Spacings.sm,
     paddingRight: isIOS ? undefined : Spacings.md,
-    marginHorizontal: Spacings.xl,
+    marginHorizontal: isIOS ? 0 : Spacings.xl,
   },
   titleTextContainer: {
     flexShrink: 1,

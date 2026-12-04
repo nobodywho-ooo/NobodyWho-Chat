@@ -5,7 +5,9 @@ import type { Model } from 'types';
 import {
   STRONG_DEVICE_MEMORY_GB,
   WEB_FETCH_TOP_N_CONTENT,
+  WEB_RETRIEVAL_FETCH_TOP_N,
   WEB_RETRIEVAL_TOP_K,
+  WEB_SEARCH_MAX_RESULTS,
 } from './constants/web';
 
 export type WebPlannerMode = 'llm' | 'verbatim';
@@ -16,6 +18,9 @@ export interface ModelProfile {
   generationReserveTokens: number;
   webRetrievalTopK: number;
   webFetchTopNContent: number;
+  webRetrievalFetchTopN: number;
+  webSplitQuestionParts: boolean;
+  webCandidatePages: number;
   webEmbeddingRetrieval: boolean;
   webSearchReady: boolean;
 }
@@ -68,6 +73,9 @@ export const getModelProfile = (
     generationReserveTokens: scaledGenerationReserve(contextWindowTokens),
     webRetrievalTopK: WEB_RETRIEVAL_TOP_K,
     webFetchTopNContent: WEB_FETCH_TOP_N_CONTENT,
+    webRetrievalFetchTopN: WEB_RETRIEVAL_FETCH_TOP_N,
+    webSplitQuestionParts: true,
+    webCandidatePages: WEB_SEARCH_MAX_RESULTS,
     webEmbeddingRetrieval: true,
     webSearchReady: size === undefined || size >= WEB_SEARCH_MIN_PARAMETERS_B,
   };

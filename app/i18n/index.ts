@@ -7,8 +7,10 @@ import { log } from '../helpers/log';
 import en from './locales/en.json';
 import da from './locales/da.json';
 import fr from './locales/fr.json';
+import es from './locales/es.json';
+import pt from './locales/pt.json';
 
-export const APP_LANGUAGES = ['en', 'da', 'fr'] as const;
+export const APP_LANGUAGES = ['en', 'da', 'fr', 'es', 'pt'] as const;
 
 export type AppLanguage = (typeof APP_LANGUAGES)[number];
 
@@ -16,6 +18,8 @@ export const APP_LANGUAGE_NAMES: Record<AppLanguage, string> = {
   en: 'English',
   da: 'Dansk',
   fr: 'Français',
+  es: 'Español',
+  pt: 'Português',
 };
 
 const LANGUAGE_STORAGE_KEY = 'app_language';
@@ -60,6 +64,8 @@ i18n.use(initReactI18next).init({
     en: { translation: en },
     da: { translation: da },
     fr: { translation: fr },
+    es: { translation: es },
+    pt: { translation: pt },
   },
   lng: getLanguagePreference() ?? getDeviceLanguage(),
   fallbackLng: 'en',
