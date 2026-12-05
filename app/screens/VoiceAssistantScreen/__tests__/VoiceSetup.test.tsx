@@ -65,3 +65,30 @@ test('offers no action once the models are there', async () => {
   expect(screen.queryByTestId('voice-download-button')).toBeNull();
   expect(screen.queryByTestId('voice-browse-models-button')).toBeNull();
 });
+
+test('shows only a loader while the models are loading', async () => {
+  mockDownloads.state = 'ready';
+  await render(
+    <VoiceSetup
+      status={{ ...status, isLoading: true }}
+      onOpenModels={jest.fn()}
+    />,
+  );
+
+  screen.getByTestId('voice-loading-models');
+  screen.getByText('screens.voiceAssistant.setup.loadingModels');
+  expect(screen.queryByText('screens.voiceAssistant.setup.chat')).toBeNull();
+});
+
+test('keeps the download progress while models load alongside it', async () => {
+  mockDownloads.state = 'downloading';
+  await render(
+    <VoiceSetup
+      status={{ ...status, isLoading: true }}
+      onOpenModels={jest.fn()}
+    />,
+  );
+
+  expect(screen.queryByTestId('voice-loading-models')).toBeNull();
+  screen.getByText('screens.voiceAssistant.setup.downloadInProgress');
+});

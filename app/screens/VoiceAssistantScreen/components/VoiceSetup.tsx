@@ -57,17 +57,6 @@ export const VoiceSetup: React.FC<VoiceSetupProps> = ({
   );
 
   const renderAction = () => {
-    if (status.isLoading) {
-      return (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator color={colors.primary} />
-          <Text variant="body2" style={{ color: colors.onSurfaceVariant }}>
-            {t('screens.voiceAssistant.setup.loadingModels')}
-          </Text>
-        </View>
-      );
-    }
-
     if (state === 'automatic' || state === 'loading') {
       return (
         <Button
@@ -108,6 +97,23 @@ export const VoiceSetup: React.FC<VoiceSetupProps> = ({
 
     return null;
   };
+
+  if (status.isLoading && state !== 'downloading') {
+    return (
+      <View
+        style={styles.container}
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={t('screens.voiceAssistant.setup.loadingModels')}
+        testID="voice-loading-models"
+      >
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text variant="body1" bold style={styles.title}>
+          {t('screens.voiceAssistant.setup.loadingModels')}
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -198,11 +204,6 @@ const styles = StyleSheet.create({
   },
   downloadButton: {
     alignSelf: 'stretch',
-  },
-  loadingContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacings.sm,
   },
   cancelButton: {
     marginTop: Spacings.xl,
