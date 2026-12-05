@@ -19,9 +19,8 @@ export const useDrawerSwipeExclusion = () => {
 
   useEffect(() => {
     reportSwipeExclusion(isFocused ? heightRef.current : 0);
+    return () => reportSwipeExclusion(0);
   }, [reportSwipeExclusion, isFocused]);
-
-  useEffect(() => () => reportSwipeExclusion(0), [reportSwipeExclusion]);
 
   return useCallback(
     ({ nativeEvent }: LayoutChangeEvent) => {
