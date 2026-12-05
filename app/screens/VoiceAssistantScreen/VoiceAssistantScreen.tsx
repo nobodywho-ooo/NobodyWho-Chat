@@ -1,4 +1,4 @@
-import React, { use, useCallback, useEffect, useState } from 'react';
+import React, { use, useCallback, useEffect } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,8 +12,6 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  IconButton,
-  iconButtonSize,
   PlatformIcon,
   SpeechToTextPreferences,
   Text,
@@ -41,6 +39,8 @@ import styles from './VoiceAssistantScreen.styles';
 
 interface VoiceAssistantScreenProps {
   onOpenModels: () => void;
+  showPreferences: boolean;
+  onCanOpenPreferencesChange: (canOpen: boolean) => void;
 }
 
 const STOPPABLE_STATUSES: VoiceStatus[] = ['listening', 'speaking'];
@@ -53,22 +53,19 @@ const NOT_STOPPABLE_STATUSES: VoiceStatus[] = [
 
 export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   onOpenModels,
+  showPreferences,
+  onCanOpenPreferencesChange,
 }) => {
   const { t } = useTranslation();
   const { colors } = useStyled();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  // The tab bar floats over the bottom of the screen.
   const bottomInset = use(BottomTabBarHeightContext) ?? insets.bottom;
 
-  // The voice tab: listening, the mic and the voice engines only run while it's
-  // the one on screen.
   const isFocused = useIsFocused();
   // Shared with the chat tab, which shows it while it's empty: it fades in
   // only when coming from a chat that hid it.
   const glow = useSharedGlow(true, isFocused);
-
-  const [showPreferences, setShowPreferences] = useState(false);
 
   const assistantConfig =
     useAppState().assistantConfig ?? DEFAULT_ASSISTANT_CONFIG;
@@ -101,10 +98,13 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   const canOpenPreferences = status === 'idle' && !hasAnswered;
 
   useEffect(() => {
-    if (!canOpenPreferences) {
-      setShowPreferences(false);
-    }
-  }, [canOpenPreferences]);
+    onCanOpenPreferencesChange(canOpenPreferences);
+  }, [canOpenPreferences, onCanOpenPreferencesChange]);
+
+  useEffect(
+    () => () => onCanOpenPreferencesChange(false),
+    [onCanOpenPreferencesChange],
+  );
 
   const accessibilityLabel = isStoppable
     ? t('screens.voiceAssistant.stop')
@@ -118,16 +118,6 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
       ? colors.ctaSurfaceSecondary
       : colors.ctaSurfacePrimary,
   };
-
-  const preferencesButton = canOpenPreferences ? (
-    <IconButton
-      icon={{ iosIconName: 'gearshape', androidIconName: 'settings' }}
-      accessibilityLabel={t('screens.voiceAssistant.preferences')}
-      onPress={() => setShowPreferences(true)}
-    />
-  ) : (
-    <View style={{ width: iconButtonSize() }} />
-  );
 
   return (
     <View
@@ -151,20 +141,6 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
             opacity={glow.opacity}
             phase={glow.phase}
           />
-        </View>
-      )}
-
-      {showPreferences && (
-        <View style={styles.headerContainer}>
-          <IconButton
-            icon={{ iosIconName: 'xmark', androidIconName: 'close' }}
-            accessibilityLabel={t('screens.voiceAssistant.close')}
-            onPress={() => setShowPreferences(false)}
-          />
-          <Text variant="h3" bold numberOfLines={1} style={styles.headerTitle}>
-            {t('screens.voiceAssistant.preferences')}
-          </Text>
-          <View style={{ width: iconButtonSize() }} />
         </View>
       )}
 
@@ -203,7 +179,6 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
 
           {isReady && (
             <View style={styles.actionContainer}>
-              {preferencesButton}
               {isProcessing ? (
                 <View style={styles.buttonContainer}>
                   <ActivityIndicator size="large" />
@@ -230,7 +205,6 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
                   />
                 </Pressable>
               )}
-              <View style={{ width: iconButtonSize() }} />
             </View>
           )}
         </>

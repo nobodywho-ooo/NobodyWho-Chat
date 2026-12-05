@@ -15,6 +15,14 @@ import {
   usePushedScreenOptions,
 } from './MenuHeader';
 import { SidebarContext, useSidebar } from './Sidebar';
+import {
+  VoicePreferencesContext,
+  VoicePreferencesHeaderButton,
+  VoicePreferencesProvider,
+  useVoiceHeaderOptions,
+  useVoicePreferences,
+  useVoiceToolbar,
+} from './VoiceHeader';
 import { useHeaderTitleInsets } from './useHeaderTitleInsets';
 import {
   DrawerCoordinationProvider,
@@ -45,6 +53,9 @@ export {
   renderChatHeaderTitle,
   renderChatTabBar,
   VoiceAssistantRoute,
+  VoicePreferencesContext,
+  VoicePreferencesHeaderButton,
+  VoicePreferencesProvider,
   useChatHeaderOptions,
   useChatToolbar,
   useDrawerCoordination,
@@ -55,4 +66,7 @@ export {
   useOpenMenu,
   usePushedScreenOptions,
   useSidebar,
+  useVoiceHeaderOptions,
+  useVoicePreferences,
+  useVoiceToolbar,
 };

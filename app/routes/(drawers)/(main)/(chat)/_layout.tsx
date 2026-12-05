@@ -2,20 +2,22 @@ import React from 'react';
 import { Stack, usePathname } from 'expo-router';
 import {
   Routes,
+  VoicePreferencesProvider,
   useChatHeaderOptions,
   useChatToolbar,
-  useMenuHeaderOptions,
   useMenuToolbar,
   usePushedScreenOptions,
+  useVoiceHeaderOptions,
+  useVoiceToolbar,
 } from 'navigation';
 
-export default function ChatLayout() {
+const ChatStack = () => {
   const isVoice = usePathname() === Routes.voice;
   const chatOptions = useChatHeaderOptions();
-  // The voice tab keeps only the menu button.
-  const voiceOptions = useMenuHeaderOptions();
+  const voiceOptions = useVoiceHeaderOptions();
   const menuToolbar = useMenuToolbar();
   const chatToolbar = useChatToolbar();
+  const voiceToolbar = useVoiceToolbar();
   const pushedOptions = usePushedScreenOptions();
 
   return (
@@ -25,9 +27,17 @@ export default function ChatLayout() {
         options={isVoice ? voiceOptions : chatOptions}
       >
         {menuToolbar}
-        {isVoice ? null : chatToolbar}
+        {isVoice ? voiceToolbar : chatToolbar}
       </Stack.Screen>
       <Stack.Screen name="downloaded-models" options={{ title: '' }} />
     </Stack>
+  );
+};
+
+export default function ChatLayout() {
+  return (
+    <VoicePreferencesProvider>
+      <ChatStack />
+    </VoicePreferencesProvider>
   );
 }

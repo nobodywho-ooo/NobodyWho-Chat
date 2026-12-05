@@ -47,7 +47,11 @@ const renderScreen = async () =>
   await render(
     <AiServiceProvider>
       <CaptureService />
-      <VoiceAssistantScreen onOpenModels={jest.fn()} />
+      <VoiceAssistantScreen
+        onOpenModels={jest.fn()}
+        showPreferences={false}
+        onCanOpenPreferencesChange={jest.fn()}
+      />
     </AiServiceProvider>,
   );
 

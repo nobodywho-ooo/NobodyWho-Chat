@@ -6,8 +6,22 @@ import { buildModel } from 'jest/factories/model';
 import { mockUseSlotModel } from 'jest/mock/hooks';
 import { ModelPipeline } from 'types';
 
+import {
+  VoiceAssistantRoute,
+  VoicePreferencesHeaderButton,
+  VoicePreferencesProvider,
+} from 'navigation';
+
 import type { VoiceStatus } from '../hooks';
-import { VoiceAssistantScreen } from '../VoiceAssistantScreen';
+
+// The voice tab as the chat stack puts it together: the preferences / close
+// button lives in the navigation header, beside the screen.
+const VoiceTab = () => (
+  <VoicePreferencesProvider>
+    <VoicePreferencesHeaderButton />
+    <VoiceAssistantRoute />
+  </VoicePreferencesProvider>
+);
 
 // Drive the screen through each phase of a turn directly: reaching 'thinking'
 // for real would mean recording, transcribing and generating first, and all this
@@ -54,9 +68,7 @@ const glowBlobsOf = (screen: Awaited<ReturnType<typeof render>>) =>
 const renderAt = async (status: VoiceStatus, hasAnswered = false) => {
   mockStatus = status;
   mockHasAnswered = hasAnswered;
-  const screen = await render(
-    <VoiceAssistantScreen onOpenModels={jest.fn()} />,
-  );
+  const screen = await render(<VoiceTab />);
 
   return {
     screen,
@@ -195,7 +207,7 @@ test('a turn starting while the panel is open takes it down', async () => {
   ).toBeTruthy();
 
   mockStatus = 'listening';
-  await screen.rerender(<VoiceAssistantScreen onOpenModels={jest.fn()} />);
+  await screen.rerender(<VoiceTab />);
 
   expect(
     screen.queryByText('screens.customizeAssistant.textToSpeech'),
@@ -213,7 +225,7 @@ test('an answer landing while the panel is open takes it down', async () => {
   );
 
   mockHasAnswered = true;
-  await screen.rerender(<VoiceAssistantScreen onOpenModels={jest.fn()} />);
+  await screen.rerender(<VoiceTab />);
 
   expect(
     screen.queryByText('screens.customizeAssistant.textToSpeech'),
