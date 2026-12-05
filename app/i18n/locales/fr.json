@@ -28,7 +28,10 @@
     },
     "openMenu": "Menu",
     "showSidebar": "Afficher la barre latérale",
-    "hideSidebar": "Masquer la barre latérale"
+    "hideSidebar": "Masquer la barre latérale",
+    "tabs": {
+      "chat": "Discussion"
+    }
   },
   "components": {
     "messageStarters": {
@@ -143,7 +146,6 @@
       "photo": "Photo",
       "camera": "Appareil photo",
       "audio": "Audio",
-      "voiceAssistant": "Assistant vocal",
       "unselect": "Désélectionner",
       "dictate": "Dicter",
       "stopDictation": "Arrêter la dictée",
@@ -234,8 +236,6 @@
       "rename": "Renommer",
       "delete": "Supprimer",
       "pinned": "Épinglée",
-      "deleteTitle": "Supprimer la discussion ?",
-      "deleteMessage": "Cette discussion et ses messages seront supprimés. Cette action est irréversible.",
       "renameTitle": "Renommer la discussion",
       "renamePlaceholder": "Nom de la discussion",
       "longPressHint": "Appui long pour plus d’options",
@@ -509,7 +509,7 @@
       "generationStopped": "Génération arrêtée.",
       "attachmentFailedMessage": "La pièce jointe n’a pas pu être ajoutée. {{error}}",
       "embeddingDownload": {
-        "title": "Télécharger le modèle de recherche",
+        "title": "Téléchargement",
         "optional": "La recherche web donne de meilleures réponses avec le modèle de recherche local ({{size}}) : il classe les pages selon leur sens plutôt que par simples mots-clés. Il n’est téléchargé qu’une fois.",
         "required": "Votre téléphone peut faire tourner sans peine le modèle de recherche local ({{size}}) : la recherche web l’utilise donc pour choisir les pages qui répondent vraiment à votre question. Il n’est téléchargé qu’une fois.",
         "downloading": "Vous pouvez fermer ceci, le téléchargement continue en arrière-plan.",

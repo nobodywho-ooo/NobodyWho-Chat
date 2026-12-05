@@ -234,8 +234,6 @@
       "rename": "Renomear",
       "delete": "Apagar",
       "pinned": "Fixadas",
-      "deleteTitle": "Apagar a conversa?",
-      "deleteMessage": "Esta conversa e suas mensagens serão apagadas. Não é possível desfazer.",
       "renameTitle": "Renomear conversa",
       "renamePlaceholder": "Nome da conversa",
       "longPressHint": "Toque e segure para ver mais opções",
@@ -509,7 +507,7 @@
       "generationStopped": "Geração interrompida.",
       "attachmentFailedMessage": "Não foi possível adicionar o anexo. {{error}}",
       "embeddingDownload": {
-        "title": "Baixar o modelo de pesquisa",
+        "title": "Baixando",
         "optional": "A pesquisa na web dá respostas melhores com o modelo de pesquisa no dispositivo (~{{size}}): ele ordena as páginas pelo significado, em vez de só comparar palavras-chave. É baixado uma única vez.",
         "required": "Seu celular consegue rodar tranquilamente o modelo de pesquisa no dispositivo (~{{size}}), então a pesquisa na web o usa para escolher as páginas que realmente respondem à sua pergunta. É baixado uma única vez.",
         "downloading": "Você pode fechar isto, o download continua em segundo plano.",

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { use, useCallback, useEffect } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -7,15 +7,17 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useDrawerStatus } from 'expo-router/drawer';
+import { useIsFocused } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { BottomTabBarHeightContext } from 'expo-router/tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  IconButton,
-  iconButtonSize,
   PlatformIcon,
   SpeechToTextPreferences,
   Text,
   TextToSpeechPreferences,
   EdgeGlow,
+  useSharedGlow,
 } from 'components';
 import {
   AssistantConfig,
@@ -23,12 +25,11 @@ import {
   getAppState,
   setAppState,
 } from 'database';
-import { useAppState, useDrawerFrame, useStyled } from 'hooks';
+import { useAppState, useStyled } from 'hooks';
 import { haptics } from 'helpers';
 
 import { VoiceSetup } from './components';
 import {
-  useDrawerRevealOpacity,
   useVoiceConversation,
   useVoiceLevels,
   type VoiceStatus,
@@ -37,8 +38,9 @@ import {
 import styles from './VoiceAssistantScreen.styles';
 
 interface VoiceAssistantScreenProps {
-  onCloseDrawer: () => void;
   onOpenModels: () => void;
+  showPreferences: boolean;
+  onCanOpenPreferencesChange: (canOpen: boolean) => void;
 }
 
 const STOPPABLE_STATUSES: VoiceStatus[] = ['listening', 'speaking'];
@@ -50,17 +52,20 @@ const NOT_STOPPABLE_STATUSES: VoiceStatus[] = [
 ];
 
 export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
-  onCloseDrawer,
   onOpenModels,
+  showPreferences,
+  onCanOpenPreferencesChange,
 }) => {
   const { t } = useTranslation();
   const { colors } = useStyled();
-  const { paddingLeft, paddingRight } = useDrawerFrame('right');
+  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  const bottomInset = use(BottomTabBarHeightContext) ?? insets.bottom;
 
-  const isDrawerOpen = useDrawerStatus() === 'open';
-  const glowOpacity = useDrawerRevealOpacity();
-
-  const [showPreferences, setShowPreferences] = useState(false);
+  const isFocused = useIsFocused();
+  // Shared with the chat tab, which shows it while it's empty: it fades in
+  // only when coming from a chat that hid it.
+  const glow = useSharedGlow(true, isFocused);
 
   const assistantConfig =
     useAppState().assistantConfig ?? DEFAULT_ASSISTANT_CONFIG;
@@ -74,11 +79,11 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
     });
   }, []);
 
-  const voiceLevels = useVoiceLevels({ active: isDrawerOpen });
+  const voiceLevels = useVoiceLevels({ active: isFocused });
   const { status, voiceAssistantStatus, isBusy, hasAnswered, toggle } =
     useVoiceConversation({
       voiceLevels,
-      active: isDrawerOpen,
+      active: isFocused,
       onPermissionDenied: () =>
         Alert.alert(
           t('components.inputBar.microphoneDeniedTitle'),
@@ -93,10 +98,13 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   const canOpenPreferences = status === 'idle' && !hasAnswered;
 
   useEffect(() => {
-    if (!canOpenPreferences) {
-      setShowPreferences(false);
-    }
-  }, [canOpenPreferences]);
+    onCanOpenPreferencesChange(canOpenPreferences);
+  }, [canOpenPreferences, onCanOpenPreferencesChange]);
+
+  useEffect(
+    () => () => onCanOpenPreferencesChange(false),
+    [onCanOpenPreferencesChange],
+  );
 
   const accessibilityLabel = isStoppable
     ? t('screens.voiceAssistant.stop')
@@ -112,36 +120,29 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   };
 
   return (
-    <View style={[styles.container, { paddingLeft, paddingRight }]}>
+    <View
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.surface,
+          paddingTop: headerHeight,
+          paddingBottom: bottomInset,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
       {!showPreferences && (
-        <EdgeGlow
-          levels={voiceLevels.levels}
-          paused={!isReady || !isDrawerOpen}
-          opacity={glowOpacity}
-        />
-      )}
-
-      <View style={styles.headerContainer}>
-        <IconButton
-          icon={{ iosIconName: 'xmark', androidIconName: 'close' }}
-          accessibilityLabel={t('screens.voiceAssistant.close')}
-          onPress={
-            showPreferences ? () => setShowPreferences(false) : onCloseDrawer
-          }
-        />
-        <Text variant="h3" bold numberOfLines={1} style={styles.headerTitle}>
-          {t('screens.voiceAssistant.title')}
-        </Text>
-        {canOpenPreferences && !showPreferences ? (
-          <IconButton
-            icon={{ iosIconName: 'gearshape', androidIconName: 'settings' }}
-            accessibilityLabel={t('screens.voiceAssistant.preferences')}
-            onPress={() => setShowPreferences(true)}
+        <View pointerEvents="none" style={styles.glowContainer}>
+          <EdgeGlow
+            levels={voiceLevels.levels}
+            edge="top"
+            paused={!isReady || !isFocused}
+            opacity={glow.opacity}
+            phase={glow.phase}
           />
-        ) : (
-          <View style={{ width: iconButtonSize() }} />
-        )}
-      </View>
+        </View>
+      )}
 
       {showPreferences ? (
         <ScrollView

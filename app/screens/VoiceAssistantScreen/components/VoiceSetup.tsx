@@ -14,6 +14,12 @@ interface VoiceSetupProps {
   onOpenModels: () => void;
 }
 
+// Tall enough for the small download button, which is the tallest thing the
+// action slot shows. The slot keeps this height whatever it shows (the button,
+// the loading row or nothing), so the centred card doesn't jump as the voice
+// engines load one after another when the tab is opened.
+const ACTION_MIN_HEIGHT = 40;
+
 const descriptionKey = (state: VoiceSetupState) => {
   if (state === 'downloading') {
     return 'screens.voiceAssistant.setup.downloadInProgress';
@@ -153,7 +159,7 @@ export const VoiceSetup: React.FC<VoiceSetupProps> = ({
               t('screens.voiceAssistant.setup.vad'),
             )}
           </View>
-          {renderAction()}
+          <View style={styles.actionContainer}>{renderAction()}</View>
         </>
       )}
     </View>
@@ -187,15 +193,20 @@ const styles = StyleSheet.create({
     gap: Spacings.sm,
     marginTop: Spacings.sm,
   },
+  actionContainer: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: ACTION_MIN_HEIGHT,
+    marginTop: Spacings.sm,
+  },
   downloadButton: {
     alignSelf: 'stretch',
-    marginTop: Spacings.sm,
   },
   loadingContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacings.sm,
-    marginTop: Spacings.sm,
   },
   cancelButton: {
     marginTop: Spacings.xl,

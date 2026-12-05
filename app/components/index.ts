@@ -1,11 +1,11 @@
 import { Accordion } from './Accordion/Accordion';
-import { AmbientGlow } from './AmbientGlow/AmbientGlow';
 import { ActionButton } from './ActionButton/ActionButton';
 import { Button } from './Button/Button';
 import { Chevron } from './Chevron/Chevron';
 import { DownloadedModels } from './DownloadedModels/DownloadedModels';
 import { EdgeGlow } from './EdgeGlow/EdgeGlow';
 import type { GlowEdge, GlowLevels } from './EdgeGlow/EdgeGlow';
+import { SharedGlowProvider, useSharedGlow } from './EdgeGlow/SharedGlow';
 import { ProgressBar } from './ProgressBar/ProgressBar';
 import { RenameConversationDialog } from './RenameConversationDialog/RenameConversationDialog';
 import { ErrorView } from './ErrorView/ErrorView';
@@ -38,7 +38,6 @@ import { WebScrapeHost } from './WebScrapeHost/WebScrapeHost';
 export {
   Accordion,
   ActionButton,
-  AmbientGlow,
   Button,
   Chevron,
   DownloadedModels,
@@ -61,6 +60,7 @@ export {
   RenameConversationDialog,
   ScrollToBottomButton,
   SelectablePill,
+  SharedGlowProvider,
   ShimmerText,
   Slider,
   SpeechToTextPreferences,
@@ -69,6 +69,7 @@ export {
   TextToSpeechPreferences,
   FloatingSheet,
   Toast,
+  useSharedGlow,
   WebScrapeHost,
 };
 

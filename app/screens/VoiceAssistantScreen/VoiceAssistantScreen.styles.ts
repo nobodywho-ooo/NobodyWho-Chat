@@ -5,14 +5,6 @@ export default StyleSheet.create({
   container: {
     flex: 1,
   },
-  headerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacings.xl,
-    paddingTop: Spacings.lg,
-    paddingBottom: Spacings.md,
-  },
   bodyContainer: {
     flex: 1,
     alignItems: 'center',
@@ -37,8 +29,13 @@ export default StyleSheet.create({
     textAlign: 'center',
   },
   actionContainer: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingBottom: Spacings.xxxxl,
+    justifyContent: 'center',
+    paddingBottom: Spacings.xxl,
+  },
+  glowContainer: {
+    ...StyleSheet.absoluteFill,
   },
   buttonContainer: {
     width: 76,
@@ -46,10 +43,5 @@ export default StyleSheet.create({
     borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headerTitle: {
-    flex: 1,
-    textAlign: 'center',
-    paddingHorizontal: Spacings.sm,
   },
 });

@@ -1,4 +1,6 @@
 import { ChatRoot } from './ChatRoot';
+import { ChatTabBar, renderChatTabBar } from './ChatTabBar';
+import { VoiceAssistantRoute } from './VoiceAssistantRoute';
 import {
   renderChatHeaderRight,
   renderChatHeaderTitle,
@@ -13,13 +15,19 @@ import {
   usePushedScreenOptions,
 } from './MenuHeader';
 import { SidebarContext, useSidebar } from './Sidebar';
+import {
+  VoicePreferencesContext,
+  VoicePreferencesHeaderButton,
+  VoicePreferencesProvider,
+  useVoiceHeaderOptions,
+  useVoicePreferences,
+  useVoiceToolbar,
+} from './VoiceHeader';
 import { useHeaderTitleInsets } from './useHeaderTitleInsets';
 import {
   DrawerCoordinationProvider,
-  DrawerOpenerReporter,
   DrawerStatusReporter,
   buildLeftDrawerGesture,
-  buildRightDrawerGesture,
   useDrawerCoordination,
 } from './DrawerCoordination';
 import {
@@ -31,19 +39,23 @@ import { navigationIntegration } from './sentry';
 
 export {
   ChatRoot,
+  ChatTabBar,
   DRAWER_ROUTE_NAMES,
   DrawerCoordinationProvider,
-  DrawerOpenerReporter,
   DrawerStatusReporter,
   MenuToggleButton,
   OnboardingFinishContext,
   Routes,
   SidebarContext,
   buildLeftDrawerGesture,
-  buildRightDrawerGesture,
   navigationIntegration,
   renderChatHeaderRight,
   renderChatHeaderTitle,
+  renderChatTabBar,
+  VoiceAssistantRoute,
+  VoicePreferencesContext,
+  VoicePreferencesHeaderButton,
+  VoicePreferencesProvider,
   useChatHeaderOptions,
   useChatToolbar,
   useDrawerCoordination,
@@ -54,4 +66,7 @@ export {
   useOpenMenu,
   usePushedScreenOptions,
   useSidebar,
+  useVoiceHeaderOptions,
+  useVoicePreferences,
+  useVoiceToolbar,
 };

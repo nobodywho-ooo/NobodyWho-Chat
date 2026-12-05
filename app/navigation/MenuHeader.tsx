@@ -117,7 +117,6 @@ export const useMenuToolbar = (): React.ReactElement | null => {
   }, [t, isSidebarLayout, isSidebarShown, openMenu]);
 };
 
-// Screens pushed inside a menu screen's stack (Settings > Language, Chat > Downloaded Models)
 export const usePushedScreenOptions = (): NativeStackNavigationOptions => {
   const { colors } = useStyled();
 
