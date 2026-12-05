@@ -15,9 +15,13 @@ import {
   isWrongLanguageAnswer,
   retryDropsGroundedDetail,
 } from './detectors';
+import { containsNeedle } from '../passageSignals';
+import { foldForMatching } from '../text/queryTerms';
+
 import {
   answerStatesFigure,
   evidenceLinesFor,
+  questionStems,
   visibleAnswer,
 } from './evidence';
 
@@ -98,16 +102,49 @@ const evidenceRetry = (
   };
 };
 
+// A line of three or more `Label: value` fields ("Date: … Amount: $0.55
+// Count: 25 Name: Alibaba"): what a small model makes of quoted lines that
+// hold no answer. A markdown list puts each label on its own line.
+const FIELD_LABEL = /(?:^|\s)\p{Lu}\p{Ll}+:\s/gu;
+const FIELD_DUMP_MIN_LABELS = 3;
+
+export const isFieldDump = (text: string): boolean =>
+  visibleAnswer(text)
+    .split('\n')
+    .some(
+      line => (line.match(FIELD_LABEL)?.length ?? 0) >= FIELD_DUMP_MIN_LABELS,
+    );
+
+// The evidence retry is asked without the conversation, so a reply that names
+// nothing the question asked about answers some other question.
+export const retryNamesQuestionSubject = (
+  retried: string,
+  question: string,
+): boolean => {
+  const stems = questionStems(question);
+
+  if (stems.length === 0) {
+    return true;
+  }
+
+  const folded = foldForMatching(visibleAnswer(retried));
+
+  return stems.some(stem => containsNeedle(folded, stem));
+};
+
 const acceptance =
   (
     draft: string,
     stillBroken: (retried: string) => boolean,
     preserveDetail: boolean,
+    question?: string,
   ) =>
   (retried: string): boolean =>
     visibleAnswer(retried) !== '' &&
     !stillBroken(retried) &&
-    !(preserveDetail && retryDropsGroundedDetail(draft, retried));
+    !(preserveDetail && retryDropsGroundedDetail(draft, retried)) &&
+    (question === undefined ||
+      (!isFieldDump(retried) && retryNamesQuestionSubject(retried, question)));
 
 export const planAnswerRecheck = (
   draft: string,
@@ -141,6 +178,7 @@ export const planAnswerRecheck = (
         draft,
         retried => claimsMissing(retried) || wrongLanguage(retried),
         true,
+        question,
       ),
     };
   }
@@ -169,6 +207,7 @@ export const planAnswerRecheck = (
             !statesWhatDraftLacks(retried)) ||
           wrongLanguage(retried),
         true,
+        question,
       ),
     };
   }

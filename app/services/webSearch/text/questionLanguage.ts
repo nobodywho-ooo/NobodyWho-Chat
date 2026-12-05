@@ -17,6 +17,7 @@ const NAMES: Record<string, string> = {
   pt: 'Portuguese',
   ro: 'Romanian',
   cs: 'Czech',
+  pl: 'Polish',
   tr: 'Turkish',
   id: 'Indonesian',
   vi: 'Vietnamese',
@@ -106,6 +107,7 @@ const fallbackWithinScript = (candidates: string[]): string | null => {
 const LATIN_CANDIDATES = [
   'en',
   'cs',
+  'pl',
   'de',
   'nl',
   'fr',
@@ -120,6 +122,7 @@ const LATIN_CANDIDATES = [
 
 const LETTERS: Record<string, string> = {
   cs: 'ěřůňďť',
+  pl: 'ąćęłńśźż',
   de: 'äöüß',
   tr: 'ığşçöü',
   fr: 'œùêîôâëïèàçé',
@@ -138,10 +141,11 @@ const LETTERS: Record<string, string> = {
 export const WORDS: Record<string, string> = {
   en: 'who what which is are the how where when why today tomorrow now will latest current news weather price cost of and in for to my me it can do does much many time year best near open per about write story tell explain describe summarize this that these those you your we they have has would could should with from summarise translate give show help please thanks picture under dollars',
   cs: 'kdo co je jsou jak kde kdy proč dnes zítra teď zprávy počasí cena kolik stojí jaký jaká jaké nejnovější aktuální mi moje na od do po za to vysvětli napiš popiš shrň přelož řekni ukaž prosím děkuji tento tato toto obrázek heslo',
+  pl: 'kto co jaki jaka jakie który która które jest są jak gdzie kiedy dlaczego dzisiaj dziś jutro teraz wiadomości pogoda cena ile kosztuje najlepszy najlepsza najnowszy aktualny mój moja dla czy się nie oraz napisz opisz wyjaśnij przetłumacz podsumuj powiedz pokaż pomóż proszę dziękuję ten ta to obraz zdjęcie',
   de: 'wer was ist sind wie wo wann warum heute morgen jetzt aktuelle aktueller aktuelles nachrichten wetter preis kosten kostet der die das und für ich mein wieviel viel beantrage bekomme gibt pro erkläre erklär schreib schreibe beschreibe fasse übersetze erzähl erzähle gib zeig zeige hilf bitte danke dieses diese dieser bild ein eine einen mir zusammen',
   nl: 'wie wat welke is zijn hoe waar wanneer waarom vandaag morgen nu actuele nieuws weer prijs kosten kost het de een en voor ik mijn hoeveel krijg aanvragen per uit schrijf beschrijf samen vertaal vertel geef toon alsjeblieft bedankt dank deze dit afbeelding eenvoudig',
-  fr: 'qui que quoi quel quelle est sont comment quand pourquoi aujourd hui demain maintenant actualités météo prix coût combien le les des du pour mon ma je faire montant moi toi cette ces cet nous vous elles avec dans décris raconte dis une écris traduis donne merci beaucoup blague petit simplement',
-  es: 'quién quien qué cuál cual es son cómo como dónde donde cuándo cuando hoy mañana ahora noticias tiempo precio cuánto cuanto el los las del para mi yo hacer sacar escribe cuéntame dime muéstrame ayúdame gracias esto imagen contraseña',
+  fr: 'qui que quoi quel quelle est sont comment quand pourquoi aujourd hui demain maintenant actualités météo prix coût combien le la les des du pour mon ma je faire montant moi toi cette ces cet nous vous elles avec dans décris raconte dis une écris traduis donne merci beaucoup blague petit simplement',
+  es: 'quién quien qué cuál cual es son cómo como dónde donde cuándo cuando hoy mañana ahora noticias tiempo precio cuánto cuanto el la los las del para mi yo hacer sacar escribe cuéntame dime muéstrame ayúdame gracias esto imagen contraseña',
   it: 'chi che cosa quale è sono come dove quando perché oggi domani adesso notizie meteo prezzo quanto costa il gli della per mio io prossima campionato richiedere spiega scrivi riassumi traduci dammi raccontami descrivi mostrami aiutami grazie questo questa immagine',
   pt: 'quem que qual é são como onde quando por hoje amanhã agora notícias tempo preço quanto custa custo os das para meu eu fazer tirar próximo salário mínimo imposto do da dos em no na uma tem escreva descreva resuma traduza senha isso isto imagem obrigado obrigada não',
   ro: 'cine ce care este sunt cum unde când de ce astăzi azi mâine acum știri vreme preț cât costă pentru meu eu face cum se obține scrie rezumă tradu descrie spune arată ajută mulțumesc această acest aceasta',
@@ -281,7 +285,20 @@ const curatedLanguages = (unit: string): Set<string> | undefined =>
   CURATED_WORD_INDEX.get(unit) ??
   (unit.length > STEM_LENGTH ? inflectedLanguages(unit) : undefined);
 
+// Articles and prepositions inside request phrases ("secondo la") are shared
+// by neighbouring languages; crediting them to one would outvote real evidence.
+const LATIN_REQUEST_WORD_MIN_CHARS = 3;
+const LATIN_WORD = /^\p{Script=Latin}+$/u;
+
+const isSharedLatinShortWord = (word: string): boolean => {
+  const folded = fold(word);
+  return (
+    folded.length < LATIN_REQUEST_WORD_MIN_CHARS && LATIN_WORD.test(folded)
+  );
+};
+
 const isOnlyRequestEvidence = (word: string): boolean =>
+  !isSharedLatinShortWord(word) &&
   wordUnits(word).every(unit => !curatedLanguages(unit));
 
 const requestWordsOf = (code: string): string => {
@@ -423,9 +440,12 @@ const pickCandidate = (
   };
 
   const typed = question.toLowerCase().normalize('NFC');
+  const seen = new Set<string>();
   for (const raw of typed.split(/[^\p{L}\p{M}]+/u)) {
     for (const token of fold(raw).split(/[^\p{L}]+/u)) {
-      if (token.length >= 2) {
+      const key = `${raw}\u0000${token}`;
+      if (token.length >= 2 && !seen.has(key)) {
+        seen.add(key);
         credit(
           wordLanguages(token),
           decisive(token),
