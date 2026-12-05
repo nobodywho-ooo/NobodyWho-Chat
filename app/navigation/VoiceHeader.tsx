@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { IconButton } from 'components';
 import { isIOS } from 'helpers';
 
-import { useMenuHeaderOptions } from './MenuHeader';
+import { renderEmptyHeaderTitle, useMenuHeaderOptions } from './MenuHeader';
 
 interface VoicePreferencesValue {
   canOpenPreferences: boolean;
@@ -112,9 +112,11 @@ export const useVoiceHeaderOptions = (): NativeStackNavigationOptions => {
   return useMemo<NativeStackNavigationOptions>(
     () => ({
       ...menuOptions,
+      // iOS: the bar may hold nothing else, see EmptyHeaderTitle
+      ...(isIOS && !showPreferences && { headerTitle: renderEmptyHeaderTitle }),
       ...(!isIOS && { headerRight: renderPreferencesHeaderButton }),
     }),
-    [menuOptions],
+    [menuOptions, showPreferences],
   );
 };
 

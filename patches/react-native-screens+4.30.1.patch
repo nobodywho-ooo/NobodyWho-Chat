@@ -1,35 +1,32 @@
+diff --git a/node_modules/react-native-screens/ios/RNSScreen.mm b/node_modules/react-native-screens/ios/RNSScreen.mm
+--- a/node_modules/react-native-screens/ios/RNSScreen.mm
++++ b/node_modules/react-native-screens/ios/RNSScreen.mm
+@@ -4,6 +4,7 @@
+ #import "RNSScreen.h"
+ #import "RNSScreenContainer.h"
+ #import "RNSScreenContentWrapper.h"
++#import "RNSScreenNavigationContainer.h"
+ #import "RNSScreenWindowTraits.h"
+ 
+ #import <React/RCTConversions.h>
+@@ -1621,7 +1622,12 @@
+ - (BOOL)hasNestedStack
+ {
+   for (UIViewController *vc in self.childViewControllers) {
+-    if ([vc isKindOfClass:[RNSNavigationController class]]) {
++    // Reffen patch: the container of a JS navigator (bottom tabs) is an `RNSNavigationController` too, but its bar is
++    // always hidden, so the screen's own header stays the visible one. Counted as a nested stack, that header was no
++    // longer measured on layout, only on appearance and option changes, both of which measure before UIKit lays the
++    // bar out with its new content: `useHeaderHeight` kept the bar's interim height (24 pt on the iPhone Duo).
++    if ([vc isKindOfClass:[RNSNavigationController class]] &&
++        ![vc isKindOfClass:[RNSContainerNavigationController class]]) {
+       return YES;
+     }
+   }
 diff --git a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
 --- a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
 +++ b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
-@@ -156,6 +156,27 @@
-   // if nav is nil, it means we can be in a fullScreen modal, so there is no nextVC, but we still want to update
-   if (vc != nil && (nextVC == vc || isInFullScreenModal || isPresentingVC)) {
-     [RNSScreenStackHeaderConfig updateViewController:self.screenView.controller withConfig:self animated:YES];
-+
-+    // Reffen patch: after `updateViewController` UIKit holds the bar at zero height (frame {0, 24}, {w, 0} on the
-+    // iPhone Duo) until its next layout pass, and the measurement below reported that, the top of the bar (24 pt).
-+    // No later pass reported the bar once it was back to its real height, so `useHeaderHeight` stayed at 24 and the
-+    // content under the header slid beneath the title. Measure once the current layout pass is committed instead (the
-+    // completion of a nested transaction runs after the outer one commits), when the bar and its subviews have their
-+    // real frames. Not `layoutIfNeeded`: a layout forced here runs the screens' `updateBounds` mid-update and sends
-+    // interim sizes to Yoga, so content jumps. Not the navigation controller's `viewDidLayoutSubviews` either: it runs
-+    // before the bar's subviews are laid out, which the iOS 27 formula measures. Skipped while a transition runs, which
-+    // measures the header itself as it goes.
-+    if (nav != nil && nav.transitionCoordinator == nil) {
-+      [nav.view setNeedsLayout];
-+      __weak RNSScreen *weakController = self.screenView.controller;
-+      [CATransaction begin];
-+      [CATransaction setCompletionBlock:^{
-+        [weakController calculateAndNotifyHeaderHeightChangeIsModal:NO];
-+      }];
-+      [CATransaction commit];
-+      return;
-+    }
-+
-     // As the header might have change in `updateViewController` we need to ensure that header height
-     // returned by the `onHeaderHeightChange` event is correct.
-     [self.screenView.controller calculateAndNotifyHeaderHeightChangeIsModal:NO];
-@@ -615,6 +636,29 @@
+@@ -615,6 +615,29 @@
    if (shouldHide) {
      navitem.title = config.title;
  

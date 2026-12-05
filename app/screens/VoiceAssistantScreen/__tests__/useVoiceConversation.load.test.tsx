@@ -82,7 +82,42 @@ const voiceLevels = {
 
 beforeEach(() => {
   mockAppState = {};
-  mockEnsureVoiceEngine.mockClear();
+  mockEnsureVoiceEngine.mockReset().mockImplementation(async () => false);
+});
+
+const renderConversation = () =>
+  renderHook(() =>
+    useVoiceConversation({ voiceLevels: voiceLevels as never, active: true }),
+  );
+
+// Opening the tab used to show the setup checklist first: the engines are
+// asked for after the first render and load one after another, so for a moment
+// none of them was loading yet.
+it('shows the loader from the first render while a selected engine waits to load', async () => {
+  mockAppState = { sttModelIdInUse: 2 };
+  mockEnsureVoiceEngine.mockImplementation(
+    () => new Promise<boolean>(() => {}),
+  );
+
+  const view = await renderConversation();
+
+  expect(view.result.current.voiceAssistantStatus.isLoading).toBe(true);
+});
+
+it('stops loading once an engine request settles without loading it', async () => {
+  mockAppState = { sttModelIdInUse: 2 };
+  mockEnsureVoiceEngine.mockImplementation(async () => false);
+
+  const view = await renderConversation();
+  await act(async () => {});
+
+  expect(view.result.current.voiceAssistantStatus.isLoading).toBe(false);
+});
+
+it('shows no loader for engines without a selected model', async () => {
+  const view = await renderConversation();
+
+  expect(view.result.current.voiceAssistantStatus.isLoading).toBe(false);
 });
 
 it('loads the speech engines once the download selects their models', async () => {

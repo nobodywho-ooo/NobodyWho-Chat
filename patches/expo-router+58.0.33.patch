@@ -1,7 +1,7 @@
 diff --git a/node_modules/expo-router/build/react-navigation/elements/Header/getDefaultHeaderHeight.js b/node_modules/expo-router/build/react-navigation/elements/Header/getDefaultHeaderHeight.js
 --- a/node_modules/expo-router/build/react-navigation/elements/Header/getDefaultHeaderHeight.js
 +++ b/node_modules/expo-router/build/react-navigation/elements/Header/getDefaultHeaderHeight.js
-@@ -15,7 +15,42 @@
+@@ -15,7 +15,56 @@
      };
      return data;
  }
@@ -17,8 +17,22 @@ diff --git a/node_modules/expo-router/build/react-navigation/elements/Header/get
 +    }
 +    return liquidGlassSupported;
 +}
++// iPhone Duo (iOS 27.1+) moves the status bar into a vertical bar beside the content. UIKit then leaves 24 pt above
++// a 58-pt navigation bar in both postures: 82 pt measured on the folded and the open display (iOS 27.2), where the
++// branches below give 64 and 78.
++const VERTICAL_BAR_HEADER_HEIGHT = 82;
++function hasVerticalBar() {
++    try {
++        return require("expo-status-bar").StatusBar.getVerticalBarEdgeIOS() != null;
++    } catch {
++        return false;
++    }
++}
  function getDefaultHeaderHeight(layout, modalPresentation, topInset) {
 +    if (isLiquidGlassSupported()) {
++        if (!modalPresentation && hasVerticalBar()) {
++            return VERTICAL_BAR_HEADER_HEIGHT;
++        }
 +        const landscape = layout.width > layout.height;
 +        let topSpacing;
 +        if (_reactnative().Platform.isPad) {

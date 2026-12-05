@@ -1,6 +1,7 @@
 import React, { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react-native';
 
+import { renderEmptyHeaderTitle } from '../MenuHeader';
 import { SidebarContext } from '../Sidebar';
 import {
   VoicePreferencesProvider,
@@ -45,6 +46,22 @@ test('no preferences button while the screen does not allow them', async () => {
 
   expect(result.current.toolbar).toBeNull();
   expect(result.current.options.title).toBe('');
+});
+
+// UIKit collapses an empty bar: the header height shared with the chat tab
+// dropped to 24 pt on the iPhone Duo, whose vertical bar holds the menu button.
+test('the bar always holds a title, an empty one where there is nothing to show', async () => {
+  const { result } = await renderVoiceHeader();
+
+  expect(result.current.options.headerTitle).toBe(renderEmptyHeaderTitle);
+
+  await act(() => result.current.preferences.setCanOpenPreferences(true));
+  await act(() => result.current.preferences.openPreferences());
+
+  expect(result.current.options.headerTitle).toBeUndefined();
+  expect(result.current.options.title).toBe(
+    'screens.voiceAssistant.preferences',
+  );
 });
 
 test('the preferences button sits on the right of the header', async () => {

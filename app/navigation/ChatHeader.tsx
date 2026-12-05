@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Stack, router, type NativeStackNavigationOptions } from 'expo-router';
 import {
@@ -37,7 +37,7 @@ import { useAiService } from 'services';
 import { Spacings } from 'style';
 import { isChatPipeline } from 'types';
 
-import { useMenuHeaderOptions } from './MenuHeader';
+import { EmptyHeaderTitle, useMenuHeaderOptions } from './MenuHeader';
 import { Routes } from './routes';
 
 const ICON_SIZE = 22;
@@ -323,7 +323,7 @@ export const ChatHeaderTitle = () => {
   }, [slots]);
 
   if (!model?.name) {
-    return null;
+    return isIOS ? <EmptyHeaderTitle /> : null;
   }
 
   return (
@@ -377,36 +377,19 @@ export const ChatHeaderTitle = () => {
 
 export const renderChatHeaderTitle = () => <ChatHeaderTitle />;
 
-const renderNoTitle = () => null;
-
-// iOS: a custom title view handed over while the screen mounts beside the
-// sidebar is never placed in the bar — it stays at the window's top-left,
-// hidden under the sidebar. Added one frame later, UIKit lays it out.
-const useMountedAfterFirstFrame = () => {
-  const [isMounted, setMounted] = useState(!isIOS);
-
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setMounted(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  return isMounted;
-};
-
 // The chat's native header: the menu button (useMenuHeaderOptions /
 // useMenuToolbar), the model name and the More menu (React view on Android,
 // useChatToolbar on iOS).
 export const useChatHeaderOptions = (): NativeStackNavigationOptions => {
   const menuOptions = useMenuHeaderOptions();
-  const isTitleMounted = useMountedAfterFirstFrame();
 
   return useMemo<NativeStackNavigationOptions>(
     () => ({
       ...menuOptions,
-      headerTitle: isTitleMounted ? renderChatHeaderTitle : renderNoTitle,
+      headerTitle: renderChatHeaderTitle,
       ...(!isIOS && { headerRight: renderChatHeaderRight }),
     }),
-    [menuOptions, isTitleMounted],
+    [menuOptions],
   );
 };
 

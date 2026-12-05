@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
-import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import {
   Stack,
   useNavigation,
@@ -56,6 +56,17 @@ export const useOpenMenu = () => {
     navigation.dispatch(DrawerActions.openDrawer());
   }, [isSidebarLayout, setSidebarOpen, navigation]);
 };
+
+// iOS: UIKit collapses a navigation bar with nothing in it (no title, its items
+// moved into the iPhone Duo's vertical bar or hidden while the sidebar shows)
+// to zero height. The header height then drops to the 24-pt margin above the
+// bar and the content laid out under it jumps up, as it did on every switch to
+// the voice tab, whose bar shows nothing. The chat and voice bar therefore
+// always holds a title: this one where nothing is shown, 1 pt because UIKit
+// takes a title view of zero size for no title.
+export const EmptyHeaderTitle = () => <View style={styles.emptyTitle} />;
+
+export const renderEmptyHeaderTitle = () => <EmptyHeaderTitle />;
 
 export const useMenuHeaderOptions = (
   title = '',
@@ -136,5 +147,9 @@ export const usePushedScreenOptions = (): NativeStackNavigationOptions => {
 const styles = StyleSheet.create({
   androidButtonBesideTitle: {
     marginRight: Spacings.lg,
+  },
+  emptyTitle: {
+    width: 1,
+    height: 1,
   },
 });
