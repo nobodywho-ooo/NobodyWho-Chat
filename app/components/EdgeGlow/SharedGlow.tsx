@@ -12,15 +12,12 @@ const HIDE_MS = 900;
 export const GLOW_HIDE_MS = HIDE_MS;
 
 export interface SharedGlow {
-  /** The blobs' drift, so each tab's glow picks up where the other left off. */
   phase: SharedValue<number>;
   opacity: SharedValue<number>;
 }
 
 const SharedGlowContext = createContext<SharedGlow | null>(null);
 
-// One glow for the screens under it (the chat and voice tabs): each draws its
-// own, from the same drift and opacity, so switching between them is seamless.
 export const SharedGlowProvider: React.FC<React.PropsWithChildren> = ({
   children,
 }) => {
@@ -31,10 +28,6 @@ export const SharedGlowProvider: React.FC<React.PropsWithChildren> = ({
   return <SharedGlowContext value={glow}>{children}</SharedGlowContext>;
 };
 
-// The screen that's focused decides whether the glow shows. It fades in and
-// out while the screen is on show, but a screen that comes into focus without
-// it hides it at once: the other tab's glow never lingers over its content.
-// Outside a provider, the screen gets a glow of its own.
 export const useSharedGlow = (shown: boolean, focused: boolean): SharedGlow => {
   const shared = use(SharedGlowContext);
   const ownPhase = useSharedValue(0);

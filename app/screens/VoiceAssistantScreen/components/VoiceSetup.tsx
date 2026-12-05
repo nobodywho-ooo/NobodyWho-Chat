@@ -14,10 +14,6 @@ interface VoiceSetupProps {
   onOpenModels: () => void;
 }
 
-// Tall enough for the small download button, which is the tallest thing the
-// action slot shows. The slot keeps this height whatever it shows (the button,
-// the loading row or nothing), so the centred card doesn't jump as the voice
-// engines load one after another when the tab is opened.
 const ACTION_MIN_HEIGHT = 40;
 
 const descriptionKey = (state: VoiceSetupState) => {

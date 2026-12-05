@@ -40,14 +40,6 @@ const TAB_ICONS: Record<string, TabIcon> = {
   },
 };
 
-// The bar under the chat's input bar: a row of filled icons, the selected one
-// in the text colour and the others greyed out.
-//
-// It floats over the bottom of the screens, with no background of its own, so
-// the tabs reach the bottom edge and the input bar's glass shadow isn't
-// clipped where the screen would otherwise end. The screens pad themselves
-// by its height (BottomTabBarHeightContext); the chat's input bar fades the
-// conversation out behind it.
 export const ChatTabBar: React.FC<BottomTabBarProps> = ({
   state,
   emitter,
@@ -81,6 +73,7 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
       <View style={styles.row}>
         {state.routes.map((route, index) => {
           const icon = TAB_ICONS[route.name];
+
           if (!icon) {
             return null;
           }

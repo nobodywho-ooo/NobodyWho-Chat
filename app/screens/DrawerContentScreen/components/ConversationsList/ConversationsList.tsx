@@ -93,7 +93,6 @@ export const ConversationsList: FC<ConversationsListProps> = ({
     setHighlightedId(undefined);
   }, []);
 
-  // Picking Delete in the menu is the confirmation: no alert asks again.
   const removeConversation = useCallback(
     async (conversation: Conversation) => {
       await deleteConversation(conversation.id);

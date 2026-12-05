@@ -21,7 +21,6 @@ const bottomFadeColors: Record<Theme, string[]> = {
 
 export const ScrollEdgeFade: React.FC = () => {
   const theme = useTheme();
-  // Reaches down behind the tab bar too, which has no background of its own.
   const tabBarHeight = use(BottomTabBarHeightContext) ?? 0;
 
   if (isLiquidGlassSupported) {

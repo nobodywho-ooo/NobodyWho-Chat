@@ -101,9 +101,6 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const headerInset = useHeaderHeight();
-  // What the input bar sits above: the tab bar floating over the bottom of the
-  // chat (it already clears the home indicator), or the bottom safe area. It's
-  // also the strip the keyboard rises over before it reaches the bar.
   const keyboardOffset = use(BottomTabBarHeightContext) ?? insets.bottom;
   const titleInsets = useHeaderTitleInsets();
   const { slots, chatPipeline: liveChatPipeline } = useAiService();
@@ -400,7 +397,6 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const hasMessages = messages.length > 0;
 
   const isEmptyChat = !hasMessages && !historyPending;
-  // The voice tab's glow, at rest, while the chat is empty.
   const glow = useSharedGlow(isEmptyChat, isFocused);
 
   const showStarters = startersEnabled && isEmptyChat && !attachExpanded;
