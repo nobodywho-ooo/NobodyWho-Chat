@@ -22,7 +22,7 @@ import {
   synthesizeSpeech,
   wavToEnvelope,
 } from 'helpers';
-import { useSpeechService } from 'hooks';
+import { useAppState, useSpeechService } from 'hooks';
 import { ModelSlot, ToolInvocation } from 'types';
 import { DEFAULT_ASSISTANT_CONFIG, getAppState } from 'database';
 import { insertConversation, insertMessage } from 'repositories';
@@ -138,6 +138,8 @@ export const useVoiceConversation = ({
     [chatState, sttState, ttsState, vadState, speechService.enabled],
   );
 
+  const { ttsModelIdInUse, sttModelIdInUse, vadModelIdInUse } = useAppState();
+
   useEffect(() => {
     if (!active) {
       return;
@@ -152,7 +154,16 @@ export const useVoiceConversation = ({
     if (vadState === AiModelState.NotLoaded) {
       ensureVoiceEngine(ModelSlot.vad);
     }
-  }, [active, ttsState, sttState, vadState, ensureVoiceEngine]);
+  }, [
+    active,
+    ttsState,
+    sttState,
+    vadState,
+    ttsModelIdInUse,
+    sttModelIdInUse,
+    vadModelIdInUse,
+    ensureVoiceEngine,
+  ]);
 
   const isReady =
     voiceAssistantStatus.isChatReady &&

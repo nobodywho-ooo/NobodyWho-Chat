@@ -29,6 +29,7 @@ import { useTheme } from 'context';
 import { DEFAULT_ASSISTANT_CONFIG } from 'database';
 import {
   useAppState,
+  useHeldWhile,
   useKeepAwakeWhile,
   useStableCallback,
   useStyled,
@@ -105,7 +106,8 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   // also the strip the keyboard rises over before it reaches the bar.
   const keyboardOffset = use(BottomTabBarHeightContext) ?? insets.bottom;
   const titleInsets = useHeaderTitleInsets();
-  const { slots, chatPipeline } = useAiService();
+  const { slots, chatPipeline: liveChatPipeline } = useAiService();
+  const chatPipeline = useHeldWhile(liveChatPipeline, disabled);
   const column = useChatColumn();
   const { ttsModelIdInUse, sttModelIdInUse, assistantConfig } = useAppState();
   const startersEnabled =
@@ -170,7 +172,11 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     ramGB,
   } = useWebSearchToggle(conversationId);
 
-  const { thinking, canThink, toggle: toggleThinking } = useThinkingToggle();
+  const {
+    thinking,
+    canThink,
+    toggle: toggleThinking,
+  } = useThinkingToggle({ hold: disabled });
 
   const [toggleNotice, setToggleNotice] = useState<{
     id: number;

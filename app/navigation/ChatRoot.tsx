@@ -42,6 +42,7 @@ import { useHeaderTitleInsets } from './useHeaderTitleInsets';
 import { useSidebar } from './Sidebar';
 import { useAppState, useDelayedVisibility, useModels } from 'hooks';
 import {
+  AiModelState,
   VOICE_SLOTS,
   VoiceSlot,
   isModelUsable,
@@ -133,8 +134,10 @@ const ChatRootScreen = () => {
     () => ({ current: blurTargetNode }),
     [blurTargetNode],
   );
+  const { chatState } = useAiService();
   const loading = ctx.status === SessionStatus.Loading;
   const loadingToastVisible = useDelayedVisibility(loading);
+  const busy = loading || chatState !== AiModelState.Ready;
 
   if (ctx.modelsLoading) {
     return (
@@ -178,7 +181,7 @@ const ChatRootScreen = () => {
           messages={ctx.chatHistory}
           historyPending={ctx.historyPending}
           onConversationCreated={ctx.onConversationCreated}
-          disabled={loading}
+          disabled={busy}
         />
       </BlurTargetView>
       <Toast

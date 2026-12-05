@@ -1,13 +1,17 @@
 import { useCallback, useMemo } from 'react';
 import { DEFAULT_ASSISTANT_CONFIG, getAppState, setAppState } from 'database';
 import { log } from 'helpers';
-import { useAppState } from 'hooks';
+import { useAppState, useHeldWhile } from 'hooks';
 import { useAiService } from 'services';
 
 import type { ChatThinkingOptions } from './useChatGeneration';
 
-export const useThinkingToggle = () => {
-  const { chatCanThink, chatThinkOpen } = useAiService();
+export const useThinkingToggle = ({
+  hold = false,
+}: { hold?: boolean } = {}) => {
+  const service = useAiService();
+  const chatCanThink = useHeldWhile(service.chatCanThink, hold);
+  const chatThinkOpen = useHeldWhile(service.chatThinkOpen, hold);
   const thinkingOn = (useAppState().assistantConfig ?? DEFAULT_ASSISTANT_CONFIG)
     .thinking;
 
