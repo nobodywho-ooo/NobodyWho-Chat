@@ -509,9 +509,9 @@
       "generationStopped": "Génération arrêtée.",
       "attachmentFailedMessage": "La pièce jointe n’a pas pu être ajoutée. {{error}}",
       "embeddingDownload": {
-        "title": "Téléchargement",
-        "optional": "La recherche web donne de meilleures réponses avec le modèle de recherche local ({{size}}) : il classe les pages selon leur sens plutôt que par simples mots-clés. Il n’est téléchargé qu’une fois.",
-        "required": "Votre téléphone peut faire tourner sans peine le modèle de recherche local ({{size}}) : la recherche web l’utilise donc pour choisir les pages qui répondent vraiment à votre question. Il n’est téléchargé qu’une fois.",
+        "title": "De meilleures réponses",
+        "titleDownloading": "Téléchargement",
+        "description": "La recherche web répond mieux avec le modèle de recherche local ({{size}}). Il n’est téléchargé qu’une fois.",
         "downloading": "Vous pouvez fermer ceci, le téléchargement continue en arrière-plan.",
         "failed": "Le modèle de recherche n’a pas pu être téléchargé. Vérifiez votre connexion et réessayez.",
         "download": "Télécharger",

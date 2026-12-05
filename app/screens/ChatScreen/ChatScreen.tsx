@@ -567,7 +567,6 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
         <EmbeddingDownloadSheet
           chatModel={webChatModel}
           ramGB={ramGB}
-          required={embeddingPrompt.required}
           onClose={embeddingPrompt.close}
         />
       )}

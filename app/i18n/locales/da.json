@@ -509,9 +509,9 @@
       "generationStopped": "Generering stoppet.",
       "attachmentFailedMessage": "Vedhæftningen kunne ikke tilføjes. {{error}}",
       "embeddingDownload": {
-        "title": "Downloader",
-        "optional": "Websøgning giver bedre svar med søgemodellen på enheden ({{size}}): den rangerer sider efter, hvad de betyder, i stedet for kun at matche nøgleord. Den downloades én gang.",
-        "required": "Din telefon kan sagtens køre søgemodellen på enheden ({{size}}), så websøgning bruger den til at finde de sider, der virkelig besvarer dig. Den downloades én gang.",
+        "title": "Få bedre svar",
+        "titleDownloading": "Downloader",
+        "description": "Websøgning giver bedre svar med søgemodellen på enheden ({{size}}). Den downloades én gang.",
         "downloading": "Du kan lukke dette, downloadet fortsætter i baggrunden.",
         "failed": "Søgemodellen kunne ikke downloades. Tjek din forbindelse, og prøv igen.",
         "download": "Download",
