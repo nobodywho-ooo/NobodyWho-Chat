@@ -19,6 +19,9 @@ export default StyleSheet.create({
     paddingHorizontal: Spacings.xl,
     paddingBottom: Spacings.xxxxl,
   },
+  firstPreferencesBlock: {
+    paddingTop: Spacings.sm,
+  },
   captionsContainer: {
     minHeight: 96,
     flexDirection: 'row',

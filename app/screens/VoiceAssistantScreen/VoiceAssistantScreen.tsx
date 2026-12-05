@@ -150,6 +150,7 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
           contentContainerStyle={styles.preferencesContent}
         >
           <TextToSpeechPreferences
+            style={styles.firstPreferencesBlock}
             voice={assistantConfig.ttsVoice}
             language={assistantConfig.ttsLanguage}
             onChange={savePreference}

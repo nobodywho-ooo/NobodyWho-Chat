@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AssistantConfig } from 'database';
 import { ttsEngineForModel } from 'helpers';
@@ -16,11 +16,12 @@ interface TextToSpeechPreferencesProps {
   voice?: string;
   language?: string;
   onChange: (patch: Partial<AssistantConfig>) => void;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const TextToSpeechPreferences: React.FC<
   TextToSpeechPreferencesProps
-> = ({ voice, language, onChange }) => {
+> = ({ voice, language, onChange, style }) => {
   const { t } = useTranslation();
   const { colors } = useStyled();
   const currentTtsModel = useSlotModel(ModelSlot.tts);
@@ -66,7 +67,7 @@ export const TextToSpeechPreferences: React.FC<
   return (
     <Accordion
       title={t('screens.customizeAssistant.textToSpeech')}
-      style={styles.block}
+      style={[styles.block, style]}
     >
       {voices.length > 0 && (
         <>

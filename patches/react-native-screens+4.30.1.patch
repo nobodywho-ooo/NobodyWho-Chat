@@ -1,22 +1,35 @@
 diff --git a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
 --- a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
 +++ b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
-@@ -160,6 +160,14 @@
+@@ -156,6 +156,27 @@
+   // if nav is nil, it means we can be in a fullScreen modal, so there is no nextVC, but we still want to update
+   if (vc != nil && (nextVC == vc || isInFullScreenModal || isPresentingVC)) {
+     [RNSScreenStackHeaderConfig updateViewController:self.screenView.controller withConfig:self animated:YES];
++
++    // Reffen patch: after `updateViewController` UIKit holds the bar at zero height (frame {0, 24}, {w, 0} on the
++    // iPhone Duo) until its next layout pass, and the measurement below reported that, the top of the bar (24 pt).
++    // No later pass reported the bar once it was back to its real height, so `useHeaderHeight` stayed at 24 and the
++    // content under the header slid beneath the title. Measure once the current layout pass is committed instead (the
++    // completion of a nested transaction runs after the outer one commits), when the bar and its subviews have their
++    // real frames. Not `layoutIfNeeded`: a layout forced here runs the screens' `updateBounds` mid-update and sends
++    // interim sizes to Yoga, so content jumps. Not the navigation controller's `viewDidLayoutSubviews` either: it runs
++    // before the bar's subviews are laid out, which the iOS 27 formula measures. Skipped while a transition runs, which
++    // measures the header itself as it goes.
++    if (nav != nil && nav.transitionCoordinator == nil) {
++      [nav.view setNeedsLayout];
++      __weak RNSScreen *weakController = self.screenView.controller;
++      [CATransaction begin];
++      [CATransaction setCompletionBlock:^{
++        [weakController calculateAndNotifyHeaderHeightChangeIsModal:NO];
++      }];
++      [CATransaction commit];
++      return;
++    }
++
+     // As the header might have change in `updateViewController` we need to ensure that header height
      // returned by the `onHeaderHeightChange` event is correct.
      [self.screenView.controller calculateAndNotifyHeaderHeightChangeIsModal:NO];
- 
-+    // Reffen patch: the line above measures the bar before UIKit has laid out its new items, and nothing measures it
-+    // again. Swapping a screen's header (the chat tabs drop the title and More menu on the voice tab) then leaves
-+    // `useHeaderHeight` at the old, shorter bar once the title comes back, and whatever sits below the header ends up
-+    // over it. Measure again once the bar has been laid out.
-+    __weak RNSScreen *weakController = self.screenView.controller;
-+    dispatch_async(dispatch_get_main_queue(), ^{
-+      [weakController calculateAndNotifyHeaderHeightChangeIsModal:NO];
-+    });
-   }
- }
- 
-@@ -616,6 +624,29 @@
+@@ -615,6 +636,29 @@
    if (shouldHide) {
      navitem.title = config.title;
  

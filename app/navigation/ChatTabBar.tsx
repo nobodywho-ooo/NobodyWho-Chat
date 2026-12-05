@@ -18,7 +18,7 @@ import type { AndroidIconName, IosIconName } from 'types';
 
 const ICON_SIZE = 24;
 const TAB_WIDTH = 64;
-const TAB_HEIGHT = 36;
+const TAB_HEIGHT = 28;
 
 interface TabIcon {
   ios: IosIconName;
@@ -135,7 +135,6 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     alignItems: 'center',
-    paddingTop: Spacings.xs,
   },
   row: {
     flexDirection: 'row',
