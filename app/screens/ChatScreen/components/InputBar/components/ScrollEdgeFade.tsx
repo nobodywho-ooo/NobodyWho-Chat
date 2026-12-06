@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { use } from 'react';
 import LinearGradient from 'react-native-linear-gradient';
 import { isLiquidGlassSupported } from '@callstack/liquid-glass';
+import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { useTheme } from 'context';
 import { Theme } from 'types';
 
-import { styles } from '../InputBar.styles';
+import { BOTTOM_FADE_HEIGHT, styles } from '../InputBar.styles';
 
 const gradientColors: Record<Theme, string[]> = {
   light: ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 0.9)'],
@@ -20,6 +21,7 @@ const bottomFadeColors: Record<Theme, string[]> = {
 
 export const ScrollEdgeFade: React.FC = () => {
   const theme = useTheme();
+  const tabBarHeight = use(BottomTabBarHeightContext) ?? 0;
 
   if (isLiquidGlassSupported) {
     return (
@@ -29,7 +31,10 @@ export const ScrollEdgeFade: React.FC = () => {
         locations={BOTTOM_FADE_LOCATIONS}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
-        style={styles.bottomFade}
+        style={[
+          styles.bottomFade,
+          { height: BOTTOM_FADE_HEIGHT + tabBarHeight },
+        ]}
       />
     );
   }

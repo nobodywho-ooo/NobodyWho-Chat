@@ -55,7 +55,10 @@ exports[`matches the snapshot when visible 1`] = `
         }
       >
         <Text
+          adjustsFontSizeToFit={true}
           bold={true}
+          minimumFontScale={0.7}
+          numberOfLines={1}
           style={
             {
               "flex": 1,

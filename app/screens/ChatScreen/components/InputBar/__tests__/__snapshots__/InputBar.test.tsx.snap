@@ -223,32 +223,7 @@ exports[`renders correctly InputBar 1`] = `
             }
             onPress={[Function]}
             size={20}
-            style={
-              {
-                "marginRight": 8,
-              }
-            }
             testID="web-search-toggle"
-          />
-          <IconButton
-            accessibilityLabel="components.inputBar.voiceAssistant"
-            accessibilityState={
-              {
-                "disabled": false,
-              }
-            }
-            backgroundColor="#ebebeb"
-            color="#000000"
-            compact={true}
-            disabled={false}
-            icon={
-              {
-                "androidIconName": "graphic_eq",
-                "iosIconName": "waveform",
-              }
-            }
-            onPress={[Function]}
-            size={20}
           />
         </View>
         <IconButton
@@ -495,32 +470,7 @@ exports[`renders correctly InputBar when streaming 1`] = `
             }
             onPress={[Function]}
             size={20}
-            style={
-              {
-                "marginRight": 8,
-              }
-            }
             testID="web-search-toggle"
-          />
-          <IconButton
-            accessibilityLabel="components.inputBar.voiceAssistant"
-            accessibilityState={
-              {
-                "disabled": true,
-              }
-            }
-            backgroundColor="#ebebeb"
-            color="#c1c1c1"
-            compact={true}
-            disabled={true}
-            icon={
-              {
-                "androidIconName": "graphic_eq",
-                "iosIconName": "waveform",
-              }
-            }
-            onPress={[Function]}
-            size={20}
           />
         </View>
         <IconButton
@@ -766,32 +716,7 @@ exports[`renders correctly InputBar with value 1`] = `
             }
             onPress={[Function]}
             size={20}
-            style={
-              {
-                "marginRight": 8,
-              }
-            }
             testID="web-search-toggle"
-          />
-          <IconButton
-            accessibilityLabel="components.inputBar.voiceAssistant"
-            accessibilityState={
-              {
-                "disabled": false,
-              }
-            }
-            backgroundColor="#ebebeb"
-            color="#000000"
-            compact={true}
-            disabled={false}
-            icon={
-              {
-                "androidIconName": "graphic_eq",
-                "iosIconName": "waveform",
-              }
-            }
-            onPress={[Function]}
-            size={20}
           />
         </View>
         <IconButton
@@ -1038,32 +963,7 @@ exports[`renders the collapsed + toggle when attachments are enabled 1`] = `
             }
             onPress={[Function]}
             size={20}
-            style={
-              {
-                "marginRight": 8,
-              }
-            }
             testID="web-search-toggle"
-          />
-          <IconButton
-            accessibilityLabel="components.inputBar.voiceAssistant"
-            accessibilityState={
-              {
-                "disabled": false,
-              }
-            }
-            backgroundColor="#ebebeb"
-            color="#000000"
-            compact={true}
-            disabled={false}
-            icon={
-              {
-                "androidIconName": "graphic_eq",
-                "iosIconName": "waveform",
-              }
-            }
-            onPress={[Function]}
-            size={20}
           />
         </View>
         <IconButton

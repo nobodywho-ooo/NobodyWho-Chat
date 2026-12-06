@@ -1,0 +1,60 @@
+diff --git a/node_modules/expo-router/build/react-navigation/elements/Header/getDefaultHeaderHeight.js b/node_modules/expo-router/build/react-navigation/elements/Header/getDefaultHeaderHeight.js
+--- a/node_modules/expo-router/build/react-navigation/elements/Header/getDefaultHeaderHeight.js
++++ b/node_modules/expo-router/build/react-navigation/elements/Header/getDefaultHeaderHeight.js
+@@ -15,7 +15,56 @@
+     };
+     return data;
+ }
++// Reffen patch: backport of React Navigation's liquid-glass header height (packages/elements, "rework header design to
++// resemble latest iOS", #12873). The iOS 26 bar is taller than the 44-pt one below, so screens laid out from this
++// estimate moved down when UIKit's own measurement arrived. Drop once expo-router ships the upstream version.
++const LIQUID_GLASS_HEADER_BOTTOM_SPACING = 10;
++const BUTTON_SIZE = 44;
++let liquidGlassSupported;
++function isLiquidGlassSupported() {
++    if (liquidGlassSupported === undefined) {
++        liquidGlassSupported = _reactnative().Platform.OS === 'ios' && require("expo-glass-effect").isLiquidGlassAvailable();
++    }
++    return liquidGlassSupported;
++}
++// iPhone Duo (iOS 27.1+) moves the status bar into a vertical bar beside the content. UIKit then leaves 24 pt above
++// a 58-pt navigation bar in both postures: 82 pt measured on the folded and the open display (iOS 27.2), where the
++// branches below give 64 and 78.
++const VERTICAL_BAR_HEADER_HEIGHT = 82;
++function hasVerticalBar() {
++    try {
++        return require("expo-status-bar").StatusBar.getVerticalBarEdgeIOS() != null;
++    } catch {
++        return false;
++    }
++}
+ function getDefaultHeaderHeight(layout, modalPresentation, topInset) {
++    if (isLiquidGlassSupported()) {
++        if (!modalPresentation && hasVerticalBar()) {
++            return VERTICAL_BAR_HEADER_HEIGHT;
++        }
++        const landscape = layout.width > layout.height;
++        let topSpacing;
++        if (_reactnative().Platform.isPad) {
++            // iPad shows the status bar in landscape as well
++            // And native navigation bars use a smaller margin above the buttons in sheets
++            topSpacing = modalPresentation ? 10 : topInset;
++        } else if (landscape) {
++            // The status bar is hidden in landscape
++            // But native navigation bars still leave space above the buttons
++            topSpacing = 24;
++        } else if (modalPresentation) {
++            // Sheets don't overlap the status bar
++            // So native navigation bars use the standard margin above the buttons
++            topSpacing = 16;
++        } else {
++            topSpacing = topInset;
++        }
++        if (topSpacing === 0) {
++            topSpacing = LIQUID_GLASS_HEADER_BOTTOM_SPACING;
++        }
++        return topSpacing + BUTTON_SIZE + LIQUID_GLASS_HEADER_BOTTOM_SPACING;
++    }
+     let headerHeight;
+     // On models with Dynamic Island the status bar height is smaller than the safe area top inset.
+     const hasDynamicIsland = _reactnative().Platform.OS === 'ios' && topInset > 50;

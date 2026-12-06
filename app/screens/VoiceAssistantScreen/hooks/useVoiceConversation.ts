@@ -22,7 +22,7 @@ import {
   synthesizeSpeech,
   wavToEnvelope,
 } from 'helpers';
-import { useSpeechService } from 'hooks';
+import { useAppState, useSpeechService } from 'hooks';
 import { ModelSlot, ToolInvocation } from 'types';
 import { DEFAULT_ASSISTANT_CONFIG, getAppState } from 'database';
 import { insertConversation, insertMessage } from 'repositories';
@@ -33,6 +33,7 @@ import {
   subscribeToolInvocations,
   useAiService,
   VAD_SAMPLE_RATE,
+  type VoiceSlot,
 } from 'services';
 
 import { VoiceLevelsController } from './useVoiceLevels';
@@ -43,6 +44,24 @@ import { VoiceLevelsController } from './useVoiceLevels';
 const TARGET_SAMPLE_RATE = 16000;
 
 const PLAYBACK_FILE = 'voice-assistant-playback.wav';
+
+type SettledUnloaded = Readonly<Partial<Record<VoiceSlot, number | undefined>>>;
+
+const NOTHING_SETTLED: SettledUnloaded = {};
+
+const forgetSlot = (
+  settled: SettledUnloaded,
+  slot: VoiceSlot,
+): SettledUnloaded => {
+  if (!(slot in settled)) {
+    return settled;
+  }
+
+  const next = { ...settled };
+  delete next[slot];
+
+  return next;
+};
 
 // The phases of one hands-free turn, in the order they run.
 export type VoiceStatus =
@@ -125,34 +144,103 @@ export const useVoiceConversation = ({
     onPreempted: () => stopAllRef.current(),
   });
 
+  const { ttsModelIdInUse, sttModelIdInUse, vadModelIdInUse } = useAppState();
+
+  // A selected speech engine that isn't loaded counts as loading until its
+  // load has been asked for and has settled.
+  const [settledUnloaded, setSettledUnloaded] =
+    useState<SettledUnloaded>(NOTHING_SETTLED);
+  const requestsInFlight = useRef<Record<VoiceSlot, number>>({
+    [ModelSlot.tts]: 0,
+    [ModelSlot.stt]: 0,
+    [ModelSlot.vad]: 0,
+  });
+  const visitRef = useRef(0);
+
+  const isEnginePending = (
+    slot: VoiceSlot,
+    state: AiModelState,
+    modelId: number | undefined,
+  ) =>
+    state === AiModelState.Loading ||
+    (state === AiModelState.NotLoaded &&
+      modelId !== undefined &&
+      settledUnloaded[slot] !== modelId);
+
+  const isLoading =
+    chatState === AiModelState.Loading ||
+    isEnginePending(ModelSlot.tts, ttsState, ttsModelIdInUse) ||
+    isEnginePending(ModelSlot.stt, sttState, sttModelIdInUse) ||
+    isEnginePending(ModelSlot.vad, vadState, vadModelIdInUse);
+
   const voiceAssistantStatus = useMemo<VoiceAssistantStatus>(
     () => ({
       isChatReady: chatState === AiModelState.Ready,
       isSttReady: sttState === AiModelState.Ready,
       isTtsReady: ttsState === AiModelState.Ready,
       isVadReady: speechService.enabled,
-      isLoading: [chatState, sttState, ttsState, vadState].some(
-        state => state === AiModelState.Loading,
-      ),
+      isLoading,
     }),
-    [chatState, sttState, ttsState, vadState, speechService.enabled],
+    [chatState, sttState, ttsState, speechService.enabled, isLoading],
   );
 
   useEffect(() => {
     if (!active) {
+      visitRef.current += 1;
+      setSettledUnloaded(NOTHING_SETTLED);
       return;
     }
 
+    const visit = visitRef.current;
+
+    const modelIdFor = (slot: VoiceSlot) => {
+      switch (slot) {
+        case ModelSlot.tts:
+          return ttsModelIdInUse;
+        case ModelSlot.stt:
+          return sttModelIdInUse;
+        case ModelSlot.vad:
+          return vadModelIdInUse;
+      }
+    };
+
+    const request = (slot: VoiceSlot) => {
+      const modelId = modelIdFor(slot);
+      requestsInFlight.current[slot] += 1;
+      setSettledUnloaded(current => forgetSlot(current, slot));
+
+      ensureVoiceEngine(slot).then(loaded => {
+        requestsInFlight.current[slot] -= 1;
+
+        if (
+          !loaded &&
+          requestsInFlight.current[slot] === 0 &&
+          visit === visitRef.current
+        ) {
+          setSettledUnloaded(current => ({ ...current, [slot]: modelId }));
+        }
+      });
+    };
+
     if (ttsState === AiModelState.NotLoaded) {
-      ensureVoiceEngine(ModelSlot.tts);
+      request(ModelSlot.tts);
     }
     if (sttState === AiModelState.NotLoaded) {
-      ensureVoiceEngine(ModelSlot.stt);
+      request(ModelSlot.stt);
     }
     if (vadState === AiModelState.NotLoaded) {
-      ensureVoiceEngine(ModelSlot.vad);
+      request(ModelSlot.vad);
     }
-  }, [active, ttsState, sttState, vadState, ensureVoiceEngine]);
+  }, [
+    active,
+    ttsState,
+    sttState,
+    vadState,
+    ttsModelIdInUse,
+    sttModelIdInUse,
+    vadModelIdInUse,
+    ensureVoiceEngine,
+  ]);
 
   const isReady =
     voiceAssistantStatus.isChatReady &&

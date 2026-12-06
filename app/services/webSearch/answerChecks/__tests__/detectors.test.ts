@@ -387,6 +387,24 @@ describe('buriesFigureContextOffers', () => {
     ).toBe(false);
   });
 
+  it('applies to a `fact` question only when it asks for an amount or a date', () => {
+    const qualitative = 'How good is Qwen4 35B?';
+    const pricing =
+      'Qwen4 35B API pricing: $0.55 per million input tokens, 25 requests per minute.';
+    const answer = 'Qwen4 35B is a strong model for its size.';
+    expect(
+      buriesFigureContextOffers(answer, qualitative, pricing, 'fact'),
+    ).toBe(false);
+    expect(
+      buriesFigureContextOffers(
+        draft,
+        'Wie viele Einwohner hat Warschau?',
+        'Warschau hat eine Einwohnerzahl von 1,86 Millionen Einwohner.',
+        'fact',
+      ),
+    ).toBe(true);
+  });
+
   it('does not apply to a question about a person or with no kind', () => {
     expect(buriesFigureContextOffers(draft, question, context, 'person')).toBe(
       false,

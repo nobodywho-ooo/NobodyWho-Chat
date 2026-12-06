@@ -10,7 +10,11 @@ import { buildConversation } from 'jest/factories/conversation';
 import { buildModel } from 'jest/factories/model';
 import { AiServiceProvider } from 'services';
 
-import { useChatHeaderOptions, useChatToolbar } from '../ChatHeader';
+import {
+  renderChatHeaderTitle,
+  useChatHeaderOptions,
+  useChatToolbar,
+} from '../ChatHeader';
 import { useMenuHeaderOptions, useMenuToolbar } from '../MenuHeader';
 import { SidebarContext } from '../Sidebar';
 
@@ -131,6 +135,12 @@ test('the More menu is disabled without a conversation', async () => {
 
   const [menu] = children(result.current.chatToolbar);
   expect(menu.props.disabled).toBe(true);
+});
+
+test('the model name is the header title from the first render', async () => {
+  const { result } = await renderChatHeader(PHONE);
+
+  expect(result.current.options.headerTitle).toBe(renderChatHeaderTitle);
 });
 
 test('the models and settings headers share the menu button, with their own title', async () => {

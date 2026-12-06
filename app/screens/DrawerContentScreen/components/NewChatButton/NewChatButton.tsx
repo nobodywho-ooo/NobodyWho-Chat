@@ -12,6 +12,7 @@ import {
   isLiquidGlassSupported,
 } from '@callstack/liquid-glass';
 import { Button, PlatformIcon } from 'components';
+import { useTheme } from 'context';
 
 import styles, { GLASS_TINT, LABEL_COLOR } from './NewChatButton.styles';
 
@@ -30,7 +31,9 @@ export const NewChatButton: React.FC<NewChatButtonProps> = ({
   onLayout,
   style,
 }) => {
-  if (!isLiquidGlassSupported) {
+  const theme = useTheme();
+
+  if (!isLiquidGlassSupported || theme === 'dark') {
     return (
       <Button
         title={title}
@@ -51,8 +54,6 @@ export const NewChatButton: React.FC<NewChatButtonProps> = ({
       onLayout={onLayout}
       style={[styles.container, style]}
     >
-      {/* Children mount in the glass's contentView, so the fill and label
-          grow with it when the interactive glass reacts to a touch. */}
       <LiquidGlassView
         interactive
         colorScheme="dark"

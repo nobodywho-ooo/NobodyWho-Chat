@@ -132,6 +132,9 @@ jest.mock('services', () => ({
     return {
       slots: mockSlots,
       chatPipeline: mockChatPipeline,
+      // Read on render, like the real slot's published state: ready once a
+      // create has handed the chat over, not loaded after a dispose.
+      chatState: mockChatRef.current ? 'ready' : 'notLoaded',
       vadState: 'notLoaded',
       ensureVoiceEngine: mockEnsureVoiceEngine,
     };

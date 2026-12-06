@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent, act } from '@testing-library/react-native';
+import { render, act } from '@testing-library/react-native';
 
 import { buildModel } from 'jest/factories/model';
 import { ModelPipeline } from 'types';
@@ -43,22 +43,17 @@ const CaptureService = () => {
   return null;
 };
 
-const renderScreen = async (onCloseDrawer = jest.fn()) =>
+const renderScreen = async () =>
   await render(
     <AiServiceProvider>
       <CaptureService />
       <VoiceAssistantScreen
-        onCloseDrawer={onCloseDrawer}
         onOpenModels={jest.fn()}
+        showPreferences={false}
+        onCanOpenPreferencesChange={jest.fn()}
       />
     </AiServiceProvider>,
   );
-
-test('renders the voice assistant title', async () => {
-  const screen = await renderScreen();
-
-  expect(screen.getByText('screens.voiceAssistant.title')).toBeTruthy();
-});
 
 test('prompts to set up voice models when none are loaded', async () => {
   const screen = await renderScreen();
@@ -92,13 +87,4 @@ test('stays unavailable until the voice detection model is loaded too', async ()
 
   expect(screen.queryByText('screens.voiceAssistant.setup.title')).toBeNull();
   expect(screen.getByText('screens.voiceAssistant.status.idle')).toBeTruthy();
-});
-
-test('pressing the close button closes the drawer', async () => {
-  const onCloseDrawer = jest.fn();
-  const screen = await renderScreen(onCloseDrawer);
-
-  await fireEvent.press(screen.getByLabelText('screens.voiceAssistant.close'));
-
-  expect(onCloseDrawer).toHaveBeenCalled();
 });

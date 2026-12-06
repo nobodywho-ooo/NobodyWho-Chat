@@ -487,7 +487,7 @@ test('every feature button is greyed out and disabled while streaming', async ()
     />,
   );
 
-  const icons = ['plus', 'mic', 'lightbulb', 'globe', 'waveform'];
+  const icons = ['plus', 'mic', 'lightbulb', 'globe'];
   for (const icon of icons) {
     const button = screen.container
       .queryAll(isIconButton)

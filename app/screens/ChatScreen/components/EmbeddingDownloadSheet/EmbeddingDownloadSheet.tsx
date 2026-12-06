@@ -18,14 +18,12 @@ export type EmbeddingPromptOutcome = 'ready' | 'dismissed' | 'unavailable';
 interface EmbeddingDownloadSheetProps {
   chatModel: Model | undefined;
   ramGB: number | undefined;
-  required: boolean;
   onClose: (outcome: EmbeddingPromptOutcome) => void;
 }
 
 export const EmbeddingDownloadSheet: React.FC<EmbeddingDownloadSheetProps> = ({
   chatModel,
   ramGB,
-  required,
   onClose,
 }) => {
   const { t } = useTranslation();
@@ -98,18 +96,18 @@ export const EmbeddingDownloadSheet: React.FC<EmbeddingDownloadSheetProps> = ({
     ? t('screens.chat.embeddingDownload.failed')
     : downloading
       ? t('screens.chat.embeddingDownload.downloading')
-      : t(
-          required
-            ? 'screens.chat.embeddingDownload.required'
-            : 'screens.chat.embeddingDownload.optional',
-          { size },
-        );
+      : t('screens.chat.embeddingDownload.description', { size });
+  const title = t(
+    downloading && !failed
+      ? 'screens.chat.embeddingDownload.titleDownloading'
+      : 'screens.chat.embeddingDownload.title',
+  );
 
   return (
     <FloatingSheet
       visible={visible}
       onClose={dismiss}
-      title={t('screens.chat.embeddingDownload.title')}
+      title={title}
       closeLabel={t('screens.chat.embeddingDownload.cancel')}
       testID="embedding-download-sheet"
     >

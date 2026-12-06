@@ -2,6 +2,7 @@ import React, {
   ComponentRef,
   RefObject,
   createContext,
+  use,
   useCallback,
   useContext,
   useEffect,
@@ -11,6 +12,7 @@ import React, {
 } from 'react';
 import { BlurTargetView } from 'expo-blur';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { AppState, AppStateStatus, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -40,6 +42,7 @@ import { useHeaderTitleInsets } from './useHeaderTitleInsets';
 import { useSidebar } from './Sidebar';
 import { useAppState, useDelayedVisibility, useModels } from 'hooks';
 import {
+  AiModelState,
   VOICE_SLOTS,
   VoiceSlot,
   isModelUsable,
@@ -97,8 +100,10 @@ const ChatRootContext =
 
 type ViewRef = ComponentRef<typeof View>;
 
+// Between the header and the tab bar floating over the bottom of the chat.
 const BelowHeader: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const headerHeight = useHeaderHeight();
+  const tabBarHeight = use(BottomTabBarHeightContext) ?? 0;
   const insets = useSafeAreaInsets();
   const { isSidebarShown } = useSidebar();
   const paddingLeft = isSidebarShown ? 0 : insets.left;
@@ -107,7 +112,12 @@ const BelowHeader: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     <View
       style={[
         styles.chatRoot,
-        { paddingTop: headerHeight, paddingLeft, paddingRight: insets.right },
+        {
+          paddingTop: headerHeight,
+          paddingBottom: tabBarHeight,
+          paddingLeft,
+          paddingRight: insets.right,
+        },
       ]}
     >
       {children}
@@ -124,8 +134,10 @@ const ChatRootScreen = () => {
     () => ({ current: blurTargetNode }),
     [blurTargetNode],
   );
+  const { chatState } = useAiService();
   const loading = ctx.status === SessionStatus.Loading;
   const loadingToastVisible = useDelayedVisibility(loading);
+  const busy = loading || chatState !== AiModelState.Ready;
 
   if (ctx.modelsLoading) {
     return (
@@ -169,7 +181,7 @@ const ChatRootScreen = () => {
           messages={ctx.chatHistory}
           historyPending={ctx.historyPending}
           onConversationCreated={ctx.onConversationCreated}
-          disabled={loading}
+          disabled={busy}
         />
       </BlurTargetView>
       <Toast

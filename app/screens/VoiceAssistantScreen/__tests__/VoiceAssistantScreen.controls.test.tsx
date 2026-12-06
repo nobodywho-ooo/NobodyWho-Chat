@@ -6,8 +6,22 @@ import { buildModel } from 'jest/factories/model';
 import { mockUseSlotModel } from 'jest/mock/hooks';
 import { ModelPipeline } from 'types';
 
+import {
+  VoiceAssistantRoute,
+  VoicePreferencesHeaderButton,
+  VoicePreferencesProvider,
+} from 'navigation';
+
 import type { VoiceStatus } from '../hooks';
-import { VoiceAssistantScreen } from '../VoiceAssistantScreen';
+
+// The voice tab as the chat stack puts it together: the preferences / close
+// button lives in the navigation header, beside the screen.
+const VoiceTab = () => (
+  <VoicePreferencesProvider>
+    <VoicePreferencesHeaderButton />
+    <VoiceAssistantRoute />
+  </VoicePreferencesProvider>
+);
 
 // Drive the screen through each phase of a turn directly: reaching 'thinking'
 // for real would mean recording, transcribing and generating first, and all this
@@ -51,23 +65,13 @@ const glowBlobsOf = (screen: Awaited<ReturnType<typeof render>>) =>
         ?.experimental_backgroundImage === 'string',
   );
 
-const renderAt = async (
-  status: VoiceStatus,
-  onCloseDrawer = jest.fn(),
-  hasAnswered = false,
-) => {
+const renderAt = async (status: VoiceStatus, hasAnswered = false) => {
   mockStatus = status;
   mockHasAnswered = hasAnswered;
-  const screen = await render(
-    <VoiceAssistantScreen
-      onCloseDrawer={onCloseDrawer}
-      onOpenModels={jest.fn()}
-    />,
-  );
+  const screen = await render(<VoiceTab />);
 
   return {
     screen,
-    onCloseDrawer,
     spinner:
       screen.container.queryAll(node => node.type === 'ActivityIndicator')[0] ??
       null,
@@ -145,7 +149,7 @@ test.each<VoiceStatus>([
 test('offers no preferences button once the assistant has answered', async () => {
   // Voice and language are load-time options, so an edit here would reload the
   // engine in the middle of a conversation.
-  const { screen } = await renderAt('idle', jest.fn(), true);
+  const { screen } = await renderAt('idle', true);
 
   expect(
     screen.queryByLabelText('screens.voiceAssistant.preferences'),
@@ -174,23 +178,22 @@ test('opening the preferences replaces the voice body', async () => {
   ).toBeNull();
 });
 
-test('the close button steps back to the voice body instead of closing the drawer', async () => {
-  const { screen, onCloseDrawer } = await renderAt('idle');
+test('the close button steps back to the voice body', async () => {
+  const { screen } = await renderAt('idle');
+
+  // Nothing to close on the voice body itself: it's a tab.
+  expect(screen.queryByLabelText('screens.voiceAssistant.close')).toBeNull();
 
   await fireEvent.press(
     screen.getByLabelText('screens.voiceAssistant.preferences'),
   );
   await fireEvent.press(screen.getByLabelText('screens.voiceAssistant.close'));
 
-  expect(onCloseDrawer).not.toHaveBeenCalled();
   expect(screen.getByText('screens.voiceAssistant.status.idle')).toBeTruthy();
   expect(
     screen.queryByText('screens.customizeAssistant.textToSpeech'),
   ).toBeNull();
-
-  // Back on the voice body, it closes the drawer again.
-  await fireEvent.press(screen.getByLabelText('screens.voiceAssistant.close'));
-  expect(onCloseDrawer).toHaveBeenCalledTimes(1);
+  expect(screen.queryByLabelText('screens.voiceAssistant.close')).toBeNull();
 });
 
 test('a turn starting while the panel is open takes it down', async () => {
@@ -204,9 +207,7 @@ test('a turn starting while the panel is open takes it down', async () => {
   ).toBeTruthy();
 
   mockStatus = 'listening';
-  await screen.rerender(
-    <VoiceAssistantScreen onCloseDrawer={jest.fn()} onOpenModels={jest.fn()} />,
-  );
+  await screen.rerender(<VoiceTab />);
 
   expect(
     screen.queryByText('screens.customizeAssistant.textToSpeech'),
@@ -224,9 +225,7 @@ test('an answer landing while the panel is open takes it down', async () => {
   );
 
   mockHasAnswered = true;
-  await screen.rerender(
-    <VoiceAssistantScreen onCloseDrawer={jest.fn()} onOpenModels={jest.fn()} />,
-  );
+  await screen.rerender(<VoiceTab />);
 
   expect(
     screen.queryByText('screens.customizeAssistant.textToSpeech'),

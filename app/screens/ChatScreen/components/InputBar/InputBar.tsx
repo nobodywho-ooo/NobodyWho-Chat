@@ -22,7 +22,6 @@ import { Card } from './components/GlassCard';
 import { SendButton } from './components/SendButton';
 import { useAttachTrayCollapse } from './hooks/useAttachTrayCollapse';
 import { useDrawerSwipeExclusion } from './hooks/useDrawerSwipeExclusion';
-import { useOpenVoiceAssistant } from './hooks/useOpenVoiceAssistant';
 import { useSyncedInputValue } from './hooks/useSyncedInputValue';
 import type { ChatColumn } from '../../hooks/useChatColumn';
 
@@ -110,7 +109,6 @@ const InputBarView: React.FC<InputBarProps> = ({
     onChangeText,
   );
   const handleLayout = useDrawerSwipeExclusion();
-  const openVoiceAssistant = useOpenVoiceAssistant();
 
   const featuresDisabled = disabled || isStreaming;
 
@@ -294,16 +292,6 @@ const InputBarView: React.FC<InputBarProps> = ({
                 disabled={featuresDisabled}
                 onPress={handleWebSearchPress}
                 testID="web-search-toggle"
-                style={styles.iconButtonSpacing}
-              />
-              <FeatureButton
-                icon={{
-                  iosIconName: 'waveform',
-                  androidIconName: 'graphic_eq',
-                }}
-                accessibilityLabel={t('components.inputBar.voiceAssistant')}
-                disabled={featuresDisabled}
-                onPress={openVoiceAssistant}
               />
             </View>
             <SendButton

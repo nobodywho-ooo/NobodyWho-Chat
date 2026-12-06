@@ -27,8 +27,6 @@ type Side = 'left' | 'right';
 interface CoordinationValue {
   openSide: Side | null;
   reportStatus: (side: Side, open: boolean) => void;
-  registerOpener: (side: Side, open: (() => void) | null) => void;
-  open: (side: Side) => void;
   // The mounted horizontal scroll gestures (MessageStarters, the models tabs),
   // so the drawer pans can require them to fail before activating (Android
   // scroll coordination).
@@ -43,8 +41,6 @@ interface CoordinationValue {
 const DrawerCoordinationContext = createContext<CoordinationValue>({
   openSide: null,
   reportStatus: () => undefined,
-  registerOpener: () => undefined,
-  open: () => undefined,
   scrollGestures: [],
   swipeExclusion: 0,
   reportSwipeExclusion: () => undefined,
@@ -57,7 +53,6 @@ export const DrawerCoordinationProvider: FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const [openSide, setOpenSide] = useState<Side | null>(null);
-  const openersRef = useRef<Partial<Record<Side, () => void>>>({});
 
   const reportStatus = useCallback((side: Side, open: boolean) => {
     setOpenSide(prev => {
@@ -70,25 +65,10 @@ export const DrawerCoordinationProvider: FC<{ children: ReactNode }> = ({
     });
   }, []);
 
-  const registerOpener = useCallback(
-    (side: Side, open: (() => void) | null) => {
-      if (open) {
-        openersRef.current[side] = open;
-      } else {
-        delete openersRef.current[side];
-      }
-    },
-    [],
-  );
-
-  const open = useCallback((side: Side) => {
-    openersRef.current[side]?.();
-  }, []);
-
   const [swipeExclusion, setSwipeExclusion] = useState(0);
 
   // Rounded and compared before storing: a layout pass reports subpixel heights
-  // and fires on every keyboard move, and each change re-renders both drawers.
+  // and fires on every keyboard move, and each change re-renders the drawer.
   const reportSwipeExclusion = useCallback((height: number) => {
     const rounded = Math.round(height);
     setSwipeExclusion(prev => (prev === rounded ? prev : rounded));
@@ -103,8 +83,6 @@ export const DrawerCoordinationProvider: FC<{ children: ReactNode }> = ({
     () => ({
       openSide,
       reportStatus,
-      registerOpener,
-      open,
       scrollGestures,
       swipeExclusion,
       reportSwipeExclusion,
@@ -112,8 +90,6 @@ export const DrawerCoordinationProvider: FC<{ children: ReactNode }> = ({
     [
       openSide,
       reportStatus,
-      registerOpener,
-      open,
       scrollGestures,
       swipeExclusion,
       reportSwipeExclusion,
@@ -169,36 +145,16 @@ export const DrawerStatusReporter: FC<{
   return null;
 };
 
-// Rendered inside a drawer's content (which receives that drawer's navigation)
-// to register an imperative open handle with the coordination context. The
-// latest navigation is read through a ref so the registered handle stays stable
-// across the navigation object's re-renders.
-export const DrawerOpenerReporter: FC<{
-  side: Side;
-  navigation: DrawerContentComponentProps['navigation'];
-}> = ({ side, navigation }) => {
-  const { registerOpener } = useDrawerCoordination();
-  const navigationRef = useRef(navigation);
-  navigationRef.current = navigation;
-
-  useEffect(() => {
-    registerOpener(side, () => navigationRef.current.openDrawer());
-    return () => registerOpener(side, null);
-  }, [side, registerOpener]);
-
-  return null;
-};
-
 const OPEN_THRESHOLD = 10;
 // A bound the drag can never reach, disabling activation in that direction.
 const NEVER = 10000;
 
 type HitSlop = Parameters<LegacyPanGesture['hitSlop']>[0];
 
-// Both drawers open on a swipe started anywhere on screen (swipeEdgeWidth is the
-// full window width), so a drag across the input bar — dragging a text selection
-// to copy it, most visibly — used to pull a drawer halfway in before snapping
-// back. Shrinking the pan's activation area from the bottom keeps it from ever
+// The menu drawer opens on a swipe started anywhere on screen (swipeEdgeWidth
+// is the full window width), so a drag across the input bar — dragging a text
+// selection to copy it, most visibly — used to pull the drawer halfway in
+// before snapping back. Shrinking the pan's activation area from the bottom keeps it from ever
 // receiving those touches: RNGH tests a negative hitSlop inset before it starts
 // processing a touch stream, natively, so nothing peeks while JS catches up.
 //
@@ -268,22 +224,6 @@ export const buildLeftDrawerGesture = (
     configureDrawerPan(
       gesture,
       isOpen ? [-OPEN_THRESHOLD, OPEN_THRESHOLD] : [-NEVER, OPEN_THRESHOLD],
-      isOpen,
-      scrollGestures,
-      swipeExclusion,
-    ),
-  );
-
-// Right drawer: left-ward drag opens; when open, a right-ward drag closes it.
-export const buildRightDrawerGesture = (
-  isOpen: boolean,
-  scrollGestures: NativeGesture[],
-  swipeExclusion: number,
-) =>
-  asConfigureGestureHandler(gesture =>
-    configureDrawerPan(
-      gesture,
-      isOpen ? [-OPEN_THRESHOLD, OPEN_THRESHOLD] : [-OPEN_THRESHOLD, NEVER],
       isOpen,
       scrollGestures,
       swipeExclusion,

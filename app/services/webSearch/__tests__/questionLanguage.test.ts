@@ -200,3 +200,21 @@ describe('detectQuestionLanguage over the multilingual corpus', () => {
     expect(perLanguage.filter(entry => !entry.endsWith('=100%'))).toEqual([]);
   });
 });
+
+describe('Polish', () => {
+  it('detects a Polish question', () => {
+    expect(
+      detectQuestionLanguage('Ile kosztuje najlepszy telewizor OLED?')?.code,
+    ).toBe('pl');
+  });
+});
+
+describe('shared Romance articles', () => {
+  it('keeps a French question with a repeated "la" in French', () => {
+    expect(
+      detectQuestionLanguage(
+        'Quelle est la hauteur de la Tour Eiffel et de la tour Montparnasse?',
+      )?.code,
+    ).toBe('fr');
+  });
+});

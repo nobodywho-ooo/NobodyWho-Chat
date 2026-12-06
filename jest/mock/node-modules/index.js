@@ -797,6 +797,16 @@ jest.mock('expo-router/react-navigation', () => ({
   useHeaderHeight: () => 0,
 }));
 
+// Outside a tabs navigator: no tab bar height, so screens fall back to the
+// bottom safe area.
+jest.mock('expo-router/tabs', () => {
+  const mockReact = require('react');
+  return {
+    BottomTabBarHeightContext: mockReact.createContext(undefined),
+    BottomTabBarHeightCallbackContext: mockReact.createContext(undefined),
+  };
+});
+
 jest.mock('expo-router/drawer', () => ({
   useDrawerStatus: () => 'open',
   useDrawerProgress: () => ({ value: 1 }),

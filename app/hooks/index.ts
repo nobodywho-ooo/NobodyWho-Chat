@@ -8,6 +8,7 @@ export * from './useDrawerMotion';
 export * from './useMessages';
 export * from './useCuratedModels';
 export * from './useDelayedVisibility';
+export * from './useHeldWhile';
 export * from './useDeleteConversation';
 export * from './useKeepAwakeWhile';
 export * from './useModelDownloader';

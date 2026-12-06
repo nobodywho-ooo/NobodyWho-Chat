@@ -255,17 +255,19 @@ const GlowBlob: React.FC<GlowBlobProps> = ({
 };
 
 interface EdgeGlowProps {
-  levels: GlowLevels;
+  levels?: GlowLevels;
   edge?: GlowEdge;
   paused?: boolean;
   opacity?: SharedValue<number>;
+  phase?: SharedValue<number>;
 }
 
 export const EdgeGlow: React.FC<EdgeGlowProps> = ({
-  levels,
+  levels: levelsProp,
   edge = 'bottom',
   paused = false,
   opacity,
+  phase: phaseProp,
 }) => {
   const { colors } = useStyled();
   const windowSize = useWindowDimensions();
@@ -283,8 +285,20 @@ export const EdgeGlow: React.FC<EdgeGlowProps> = ({
     [colors.edgeGlowBody, colors.edgeGlowHaze, colors.edgeGlowCore],
   );
 
+  const restLevel = useSharedValue(0);
+  const restLevels = useMemo<GlowLevels>(
+    () => ({
+      level: restLevel,
+      low: restLevel,
+      high: restLevel,
+      active: restLevel,
+    }),
+    [restLevel],
+  );
+  const levels = levelsProp ?? restLevels;
   const { level, active } = levels;
-  const phase = useSharedValue(0);
+  const ownPhase = useSharedValue(0);
+  const phase = phaseProp ?? ownPhase;
 
   const onFrame = useCallback(
     (info: FrameInfo) => {
