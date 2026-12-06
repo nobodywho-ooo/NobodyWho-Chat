@@ -1,8 +1,32 @@
+diff --git a/node_modules/react-native-screens/ios/RNSScreen.mm b/node_modules/react-native-screens/ios/RNSScreen.mm
+--- a/node_modules/react-native-screens/ios/RNSScreen.mm
++++ b/node_modules/react-native-screens/ios/RNSScreen.mm
+@@ -4,6 +4,7 @@
+ #import "RNSScreen.h"
+ #import "RNSScreenContainer.h"
+ #import "RNSScreenContentWrapper.h"
++#import "RNSScreenNavigationContainer.h"
+ #import "RNSScreenWindowTraits.h"
+ 
+ #import <React/RCTConversions.h>
+@@ -1621,7 +1622,12 @@
+ - (BOOL)hasNestedStack
+ {
+   for (UIViewController *vc in self.childViewControllers) {
+-    if ([vc isKindOfClass:[RNSNavigationController class]]) {
++    // Reffen patch: the container of a JS navigator (bottom tabs) is an `RNSNavigationController` too, but its bar is
++    // always hidden, so the screen's own header stays the visible one. Counted as a nested stack, that header was no
++    // longer measured on layout, only on appearance and option changes, both of which measure before UIKit lays the
++    // bar out with its new content: `useHeaderHeight` kept the bar's interim height (24 pt on the iPhone Duo).
++    if ([vc isKindOfClass:[RNSNavigationController class]] &&
++        ![vc isKindOfClass:[RNSContainerNavigationController class]]) {
+       return YES;
+     }
+   }
 diff --git a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
-index 12f2272..6f2e32e 100644
 --- a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
 +++ b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
-@@ -615,6 +615,29 @@ + (void)updateViewController:(UIViewController *)vc
+@@ -615,6 +615,29 @@
    if (shouldHide) {
      navitem.title = config.title;
  

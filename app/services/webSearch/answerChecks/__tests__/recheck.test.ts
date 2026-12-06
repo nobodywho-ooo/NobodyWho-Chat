@@ -110,4 +110,53 @@ describe('planAnswerRecheck', () => {
     expect(recheck.accepts('Rods cost from 90 EUR up.')).toBe(true);
     expect(recheck.accepts('Fishing rods cost 15 EUR.')).toBe(false);
   });
+
+  describe('a question with no figure to give', () => {
+    const question = 'How good is Qwen4 35B?';
+    const context =
+      '\n --- Source 1: Qwen4 35B model card --- \n ' +
+      'Qwen4 35B is a mixture-of-experts model from Alibaba that scores well on reasoning benchmarks. ' +
+      'Qwen4 35B API pricing: $0.55 per million input tokens, 25 requests per minute on the free tier. \n' +
+      ' --- End of Source 1 ---';
+    const draft =
+      'Qwen4 35B is a strong open model from Alibaba with good reasoning and coding performance for its size.';
+    const fieldDump =
+      'Date: December 4, 2026 Amount: $0.55 Count: 25 Name: Alibaba';
+
+    it('does not push a figure into a qualitative `fact` answer', () => {
+      expect(
+        planAnswerRecheck(draft, { question, context, intentKind: 'fact' }),
+      ).toBeNull();
+    });
+
+    it('rejects a field dump or an off-subject retry when a `specs` check fires', () => {
+      const recheck = planAnswerRecheck(draft, {
+        question,
+        context,
+        intentKind: 'specs',
+      })!;
+      expect(recheck.reason).toBe('missingEvidence');
+      expect(recheck.accepts(fieldDump)).toBe(false);
+      expect(recheck.accepts('It costs $0.55 per million input tokens.')).toBe(
+        false,
+      );
+      expect(
+        recheck.accepts(
+          'Qwen4 35B scores well on reasoning benchmarks and costs $0.55 per million input tokens.',
+        ),
+      ).toBe(true);
+    });
+  });
+
+  it('accepts a retry that lists its figures one label per line', () => {
+    const recheck = planAnswerRecheck(
+      'The sources contain no information about the price of a day pass.',
+      { question: SKI_QUESTION, context: SKI_CONTEXT, intentKind: 'price' },
+    )!;
+    expect(
+      recheck.accepts(
+        'Zermatt passes:\n- Day pass: 150.00 EUR\n- Two-day pass: 285.00 EUR\n- Season pass: 995.00 EUR',
+      ),
+    ).toBe(true);
+  });
 });

@@ -1599,7 +1599,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - react-native-keyboard-controller (1.22.7):
+  - react-native-keyboard-controller (1.22.8):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1613,7 +1613,7 @@ PODS:
     - React-graphics
     - React-ImageManager
     - React-jsi
-    - react-native-keyboard-controller/common (= 1.22.7)
+    - react-native-keyboard-controller/common (= 1.22.8)
     - React-NativeModulesApple
     - React-RCTFabric
     - React-renderercss
@@ -1623,7 +1623,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - react-native-keyboard-controller/common (1.22.7):
+  - react-native-keyboard-controller/common (1.22.8):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3122,7 +3122,7 @@ SPEC CHECKSUMS:
   React-microtasksnativemodule: 0207d6133274a7cbfc3d0dae326e3055c8cfcf9e
   React-mutationobservernativemodule: b97a67c29f724d18a92379e7390f24350acb433a
   react-native-background-downloader: 2b939b3d4e305c356255a54bbccfd19cf847b3f1
-  react-native-keyboard-controller: b0f7a2c7e3741625fcb3805ffbfcb3743df4c81e
+  react-native-keyboard-controller: f146a3a36a2bdce995989b771885f1b9a61b8e77
   react-native-menu: 02ebfbbe11b8bb07b85a008e99664d134d07fca4
   react-native-safe-area-context: 56700b839169ce88ffcec68c40447916fe512462
   react-native-webview: 72eb03565f0898a5f388a886cb58e4642437cbac

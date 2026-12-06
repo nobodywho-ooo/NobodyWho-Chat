@@ -15,6 +15,7 @@ interface SheetHeaderProps {
 }
 
 const CLOSE_ICON_SIZE = 22;
+const MIN_TITLE_SCALE = 0.7;
 
 export const SheetHeader: React.FC<SheetHeaderProps> = ({
   title,
@@ -26,7 +27,14 @@ export const SheetHeader: React.FC<SheetHeaderProps> = ({
 
   return (
     <View style={styles.row}>
-      <Text variant="h3" bold style={styles.title}>
+      <Text
+        variant="h3"
+        bold
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={MIN_TITLE_SCALE}
+        style={styles.title}
+      >
         {title}
       </Text>
       <Pressable

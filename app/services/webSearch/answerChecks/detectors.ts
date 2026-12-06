@@ -54,9 +54,9 @@ export const isWrongLanguageAnswer = (
 };
 
 const QUESTION_WANTS_DATE =
-  /\bwhen\b|\bwann\b|\bquand\b|\bcu[aá]ndo\b|\bquando\b|когда|कब/i;
+  /\bwhen\b|\bwann\b|\bquand\b|\bcu[aá]ndo\b|\bquando\b|\bwanneer\b|\bkiedy\b|когда|कब/i;
 const QUESTION_WANTS_AMOUNT =
-  /\bhow (?:much|many)\b|\bprice\b|\bcost\b|\brate\b|\bpopulation\b|сколько|कितन/i;
+  /\bhow (?:much|many)\b|\bprice\b|\bcost\b|\brate\b|\bpopulation\b|\bwie ?viele?\b|\bcombien\b|\bcu[aá]nt[oa]s?\b|\bquant[oaie]\b|\bquantos?\b|\bhoeveel\b|\bile\b|сколько|कितन/i;
 
 const DAY_AND_MONTH =
   /\b\d{1,2}\s?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i;
@@ -183,6 +183,19 @@ export const answerUsesNoRetrievedEvidence = (
   return true;
 };
 
+// `fact` covers questions with no figure to give ("how good is X?"): pushing a
+// figure into those made the small models answer with whatever number the
+// sources held (a price, a request quota) in place of an answer. A `fact`
+// question has to ask for an amount or a date in its own words.
+const questionAsksForFigure = (
+  question: string | undefined,
+  intent: WebIntentKind,
+): boolean =>
+  intent !== 'fact' ||
+  (!!question &&
+    (QUESTION_WANTS_AMOUNT.test(question) ||
+      QUESTION_WANTS_DATE.test(question)));
+
 export const buriesFigureContextOffers = (
   answer: string,
   question: string | undefined,
@@ -191,6 +204,7 @@ export const buriesFigureContextOffers = (
 ): boolean =>
   !!intent &&
   FIGURE_LEAD_INTENTS.has(intent) &&
+  questionAsksForFigure(question, intent) &&
   contextOffersFigureFor(question, context) &&
   !answerStatesFigure(leadSentence(answer), question);
 

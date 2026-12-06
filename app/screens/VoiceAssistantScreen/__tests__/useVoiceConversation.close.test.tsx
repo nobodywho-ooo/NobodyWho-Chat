@@ -92,6 +92,7 @@ const mockSpeechService = {
 };
 
 jest.mock('hooks', () => ({
+  useAppState: () => ({}),
   useSpeechService: () => mockSpeechService,
 }));
 

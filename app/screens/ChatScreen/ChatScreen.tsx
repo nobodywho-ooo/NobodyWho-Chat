@@ -1,5 +1,6 @@
 import React, {
   ComponentRef,
+  use,
   useCallback,
   useEffect,
   useMemo,
@@ -13,19 +14,22 @@ import { KeyboardAwareLegendList } from '@legendapp/list/keyboard';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { useHeaderHeight } from 'expo-router/react-navigation';
+import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { useIsFocused } from 'expo-router';
 import LinearGradient from 'react-native-linear-gradient';
 import {
-  AmbientGlow,
+  EdgeGlow,
   GlassScrollEdge,
   MessageListItem,
   ScrollToBottomButton,
   Toast,
+  useSharedGlow,
 } from 'components';
 import { useTheme } from 'context';
 import { DEFAULT_ASSISTANT_CONFIG } from 'database';
 import {
   useAppState,
+  useHeldWhile,
   useKeepAwakeWhile,
   useStableCallback,
   useStyled,
@@ -97,8 +101,10 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const headerInset = useHeaderHeight();
+  const keyboardOffset = use(BottomTabBarHeightContext) ?? insets.bottom;
   const titleInsets = useHeaderTitleInsets();
-  const { slots, chatPipeline } = useAiService();
+  const { slots, chatPipeline: liveChatPipeline } = useAiService();
+  const chatPipeline = useHeldWhile(liveChatPipeline, disabled);
   const column = useChatColumn();
   const { ttsModelIdInUse, sttModelIdInUse, assistantConfig } = useAppState();
   const startersEnabled =
@@ -151,7 +157,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     'mount',
   );
 
-  const list = useMessageListScroll(messages, headerInset, insets.bottom);
+  const list = useMessageListScroll(messages, headerInset, keyboardOffset);
   const { showConversation } = list;
 
   const {
@@ -163,7 +169,11 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     ramGB,
   } = useWebSearchToggle(conversationId);
 
-  const { thinking, canThink, toggle: toggleThinking } = useThinkingToggle();
+  const {
+    thinking,
+    canThink,
+    toggle: toggleThinking,
+  } = useThinkingToggle({ hold: disabled });
 
   const [toggleNotice, setToggleNotice] = useState<{
     id: number;
@@ -387,6 +397,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const hasMessages = messages.length > 0;
 
   const isEmptyChat = !hasMessages && !historyPending;
+  const glow = useSharedGlow(isEmptyChat, isFocused);
 
   const showStarters = startersEnabled && isEmptyChat && !attachExpanded;
   const messageStarters = useMemo(
@@ -408,8 +419,8 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   );
 
   const inputBarStyle = useMemo(
-    () => ({ paddingBottom: insets.bottom + INPUT_BAR_PADDING }),
-    [insets.bottom],
+    () => ({ paddingBottom: keyboardOffset + INPUT_BAR_PADDING }),
+    [keyboardOffset],
   );
 
   const onSend = useStableCallback(handleSend);
@@ -432,7 +443,12 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
             { backgroundColor: colors.surface },
           ]}
         >
-          <AmbientGlow visible={isEmptyChat} />
+          <EdgeGlow
+            edge="top"
+            paused={!isFocused || !isEmptyChat}
+            opacity={glow.opacity}
+            phase={glow.phase}
+          />
           <KeyboardAwareLegendList
             ref={list.listRef}
             data={messages}
@@ -450,7 +466,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
             onScroll={list.onScroll}
             contentInsetEndAdjustment={list.contentInsetEndAdjustment}
             keyboardLiftBehavior="whenAtEnd"
-            keyboardOffset={insets.bottom}
+            keyboardOffset={keyboardOffset}
             freeze={list.freeze}
             applyWorkaroundForContentInsetHitTestBug
             keyboardShouldPersistTaps="handled"
@@ -487,7 +503,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
         </Pressable>
       )}
       <KeyboardStickyView
-        offset={{ opened: insets.bottom }}
+        offset={{ opened: keyboardOffset }}
         style={styles.inputBarContainer}
         pointerEvents="box-none"
       >
@@ -551,7 +567,6 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
         <EmbeddingDownloadSheet
           chatModel={webChatModel}
           ramGB={ramGB}
-          required={embeddingPrompt.required}
           onClose={embeddingPrompt.close}
         />
       )}

@@ -16,8 +16,6 @@ export const SIDEBAR_WIDTH = 320;
 export const PHONE_MAX_WIDTH = 480;
 export const DRAWER_MAX_WIDTH = 360;
 
-export const VOICE_DRAWER_MAX_WIDTH = 480;
-
 export default StyleSheet.create({
   container: {
     flex: 1,

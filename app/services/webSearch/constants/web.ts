@@ -124,6 +124,7 @@ export const SEARCH_REGION_BY_LANGUAGE: Record<string, string> = {
   ja: 'jp-jp',
   ko: 'kr-kr',
   cs: 'cz-cs',
+  pl: 'pl-pl',
   sv: 'se-sv',
 };
 export const SCRAPE_MIN_DELAY_MS = 1500;

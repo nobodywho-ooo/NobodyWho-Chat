@@ -20,7 +20,7 @@ import { useTheme } from 'context';
 import { useStyled } from 'hooks';
 import { isAndroid, withAlpha } from 'helpers';
 
-import { AMBIENT_GLOW_HIDE_MS } from '../AmbientGlow/AmbientGlow';
+import { GLOW_HIDE_MS } from '../EdgeGlow/SharedGlow';
 import styles from './GlassScrollEdge.styles';
 
 const BLUR_INTENSITY = isAndroid ? 16 : 8;
@@ -29,8 +29,8 @@ const BLUR_FADE_HEIGHT = 32;
 const TOP_ALPHA = 0.92;
 const GRADIENT_STOPS = 10;
 
-const REVEAL_DELAY_MS = AMBIENT_GLOW_HIDE_MS * 0.55;
-const REVEAL_MS = AMBIENT_GLOW_HIDE_MS * 0.45;
+const REVEAL_DELAY_MS = GLOW_HIDE_MS * 0.55;
+const REVEAL_MS = GLOW_HIDE_MS * 0.45;
 const HIDE_MS = 200;
 
 const MaskedView = MaskedViewNative as unknown as React.ComponentType<

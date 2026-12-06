@@ -5,6 +5,7 @@
 // patch) would shift the nested stack's header down, then snap it back up.
 export const Routes = {
   chat: '/',
+  voice: '/voice',
   models: '/models',
   settings: '/settings',
   customizeAssistant: '/settings/customize-assistant',

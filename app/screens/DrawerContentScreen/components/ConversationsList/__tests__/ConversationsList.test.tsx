@@ -401,7 +401,7 @@ describe('long press menu', () => {
 
     await act(async () => menu.props.onOpenMenu());
     await act(async () =>
-      menu.props.onPressAction({ nativeEvent: { event: 'delete' } }),
+      menu.props.onPressAction({ nativeEvent: { event: 'rename' } }),
     );
     await act(async () => menu.props.onWillCloseMenu());
     await act(async () => menu.props.onCloseMenu());
@@ -411,24 +411,18 @@ describe('long press menu', () => {
     });
   });
 
-  test('delete asks first, and keeps the row grey until answered', async () => {
+  test('delete removes the conversation without asking', async () => {
     const screen = await renderList();
     await pick(screen, 'delete');
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
-    expect(mockDeleteConversation).not.toHaveBeenCalled();
-    expect(rowOf(screen, 'Conversation 2')).toHaveStyle({
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(mockDeleteConversation).toHaveBeenCalledWith(2);
+    expect(rowOf(screen, 'Conversation 2')).not.toHaveStyle({
       backgroundColor: lightColors.surfaceContainer,
     });
-
-    const buttons = alertSpy.mock.calls[0][2];
-    const confirm = buttons.find((b: any) => b.style === 'destructive');
-    await act(async () => confirm.onPress());
-
-    expect(mockDeleteConversation).toHaveBeenCalledWith(2);
   });
 
-  test('waits for the menu to close before asking, in either order', async () => {
+  test('waits for the menu to close before acting, in either order', async () => {
     const screen = await renderList();
     const menu = queryMenus(screen)[1];
 
@@ -438,7 +432,7 @@ describe('long press menu', () => {
       menu.props.onPressAction({ nativeEvent: { event: 'delete' } }),
     );
 
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(mockDeleteConversation).toHaveBeenCalledWith(2);
   });
 
   test('rename prompts with the current title and saves the new one', async () => {
