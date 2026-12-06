@@ -87,15 +87,15 @@ const AvailableModelsView: React.FC<AvailableModelsProps> = ({
             accessibilityLabel={t('screens.models.chooseModelTitle')}
             style={({ pressed }) => [styles.infoRow, pressed && styles.pressed]}
           >
+            <Text variant="body2" style={{ color: colors.onSurfaceVariant }}>
+              {t('screens.models.chooseModelTitle')}
+            </Text>
             <PlatformIcon
               iosIconName="info.circle"
               androidIconName="info"
               size={14}
               color={colors.primary}
             />
-            <Text variant="body2" style={{ color: colors.onSurfaceVariant }}>
-              {t('screens.models.chooseModelTitle')}
-            </Text>
           </Pressable>
         </View>
         {showFilters && (

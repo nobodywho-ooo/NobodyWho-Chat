@@ -109,7 +109,10 @@ export const Sheet: React.FC<SheetProps> = ({
         isFloating ? styles.floatingSurface : styles.standardSurface
       }
     >
-      <View style={height !== 'content' && styles.fill} testID={testID}>
+      <View
+        style={height === 'content' ? styles.shrink : styles.fill}
+        testID={testID}
+      >
         {!isFloating && (
           <View style={[styles.grabber, { backgroundColor: colors.border }]} />
         )}

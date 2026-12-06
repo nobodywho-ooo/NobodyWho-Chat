@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import React, { useCallback, useLayoutEffect, useState } from 'react';
+import { Alert, View } from 'react-native';
+import { Stack, useNavigation } from 'expo-router';
 import { HeaderScrollView } from 'components';
 import { useTranslation } from 'react-i18next';
-import { useKeepAwakeWhile, useModelDownloader, useStyled } from 'hooks';
-import { modelSizeLabel } from 'helpers';
+import { useModelDownloader, useStyled } from 'hooks';
+import { isIOS, modelSizeLabel } from 'helpers';
 import { Spacings } from 'style';
 import { Model } from 'types';
 
@@ -12,7 +13,8 @@ import { useAvailableModels } from './useAvailableModels';
 import {
   AvailableModels,
   DownloadedModelsSection,
-  DownloadingModels,
+  DownloadingModelsSheet,
+  DownloadsHeaderButton,
   InUseModels,
   ModelsTabs,
   type ModelsTab,
@@ -21,7 +23,9 @@ import {
 export const ModelsScreen: React.FC = () => {
   const { t } = useTranslation();
   const { colors } = useStyled();
+  const navigation = useNavigation();
   const [tab, setTab] = useState<ModelsTab>('discover');
+  const [isDownloadsSheetOpen, setDownloadsSheetOpen] = useState(false);
 
   const {
     downloads,
@@ -33,18 +37,62 @@ export const ModelsScreen: React.FC = () => {
     hasFetched,
     refetch,
   } = useAvailableModels();
-  const { startDownload, promptStopDownload } = useModelDownloader();
-  useKeepAwakeWhile(downloads.length > 0);
+  const { startDownload, promptStopDownload, promptStopDownloads } =
+    useModelDownloader();
+  const hasDownloads = downloads.length > 0;
 
-  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const pendingScrollModelIdRef = useRef<number | undefined>(undefined);
+  if (!hasDownloads && isDownloadsSheetOpen) {
+    setDownloadsSheetOpen(false);
+  }
 
-  const downloadModel = useCallback(
-    (model: Model) => {
-      pendingScrollModelIdRef.current = model.id;
-      startDownload(model);
-    },
-    [startDownload],
+  const openDownloadsSheet = useCallback(() => setDownloadsSheetOpen(true), []);
+  const closeDownloadsSheet = useCallback(
+    () => setDownloadsSheetOpen(false),
+    [],
+  );
+
+  const stopAllDownloads = useCallback(
+    () => promptStopDownloads(downloads.map(({ model }) => model)),
+    [downloads, promptStopDownloads],
+  );
+
+  const renderHeaderRight = useCallback(
+    () => (
+      <View style={styles.headerRight}>
+        <DownloadsHeaderButton onPress={openDownloadsSheet} />
+      </View>
+    ),
+    [openDownloadsSheet],
+  );
+
+  useLayoutEffect(() => {
+    if (isIOS) {
+      return;
+    }
+
+    navigation.setOptions({
+      headerRight: hasDownloads ? renderHeaderRight : undefined,
+    });
+  }, [navigation, renderHeaderRight, hasDownloads]);
+
+  const downloadsLabel = t('screens.models.downloadsInProgress', {
+    count: downloads.length,
+  });
+  const downloadsToolbar = isIOS && hasDownloads && (
+    <Stack.Toolbar placement="right">
+      <Stack.Toolbar.Button onPress={openDownloadsSheet}>
+        <Stack.Toolbar.Icon sf="arrow.down" />
+        <Stack.Toolbar.Label>{downloadsLabel}</Stack.Toolbar.Label>
+        <Stack.Toolbar.Badge
+          style={{
+            backgroundColor: colors.primary,
+            color: colors.ctaContentPrimary,
+          }}
+        >
+          {String(downloads.length)}
+        </Stack.Toolbar.Badge>
+      </Stack.Toolbar.Button>
+    </Stack.Toolbar>
   );
 
   const confirmDownload = useCallback(
@@ -60,27 +108,12 @@ export const ModelsScreen: React.FC = () => {
           {
             text: t('screens.models.confirmDownload'),
             isPreferred: true,
-            onPress: () => downloadModel(model),
+            onPress: () => startDownload(model),
           },
         ],
       ),
-    [t, downloadModel],
+    [t, startDownload],
   );
-
-  useEffect(() => {
-    const modelId = pendingScrollModelIdRef.current;
-    if (
-      modelId === undefined ||
-      !downloads.some(download => download.model.id === modelId)
-    ) {
-      return;
-    }
-
-    pendingScrollModelIdRef.current = undefined;
-    if (tab === 'discover' || tab === 'recommended') {
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
-    }
-  }, [downloads, tab]);
 
   const showModelInfo = useCallback(
     () =>
@@ -92,21 +125,14 @@ export const ModelsScreen: React.FC = () => {
   );
 
   return (
-    <HeaderScrollView
-      ref={scrollRef}
-      style={[styles.container, { backgroundColor: colors.surface }]}
-    >
-      <ModelsTabs selected={tab} onSelect={setTab} />
+    <>
+      {downloadsToolbar}
+      <HeaderScrollView
+        style={[styles.container, { backgroundColor: colors.surface }]}
+      >
+        <ModelsTabs selected={tab} onSelect={setTab} />
 
-      {(tab === 'discover' || tab === 'recommended') && (
-        <>
-          {downloads.length > 0 && (
-            <DownloadingModels
-              downloads={downloads}
-              onStopPress={promptStopDownload}
-            />
-          )}
-
+        {(tab === 'discover' || tab === 'recommended') && (
           <AvailableModels
             models={tab === 'recommended' ? recommendedModels : availableModels}
             isLoading={isLoading}
@@ -116,14 +142,21 @@ export const ModelsScreen: React.FC = () => {
             onRetry={refetch}
             onInfoPress={showModelInfo}
           />
-        </>
-      )}
+        )}
 
-      {tab === 'inUse' && <InUseModels models={inUseModels} />}
+        {tab === 'inUse' && <InUseModels models={inUseModels} />}
 
-      {tab === 'downloaded' && <DownloadedModelsSection />}
+        {tab === 'downloaded' && <DownloadedModelsSection />}
 
-      <View style={{ height: Spacings.lg }} />
-    </HeaderScrollView>
+        <View style={{ height: Spacings.lg }} />
+      </HeaderScrollView>
+      <DownloadingModelsSheet
+        visible={isDownloadsSheetOpen}
+        downloads={downloads}
+        onStopPress={promptStopDownload}
+        onStopAllPress={stopAllDownloads}
+        onClose={closeDownloadsSheet}
+      />
+    </>
   );
 };

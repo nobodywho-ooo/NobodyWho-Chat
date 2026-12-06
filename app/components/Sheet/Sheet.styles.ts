@@ -19,6 +19,9 @@ export default StyleSheet.create({
   fill: {
     flex: 1,
   },
+  shrink: {
+    flexShrink: 1,
+  },
   bottomFade: {
     position: 'absolute',
     left: 0,
