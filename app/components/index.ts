@@ -26,6 +26,8 @@ import { PlatformIcon } from './PlatformIcon/PlatformIcon';
 import { ScrollToBottomButton } from './ScrollToBottomButton/ScrollToBottomButton';
 import { SelectablePill } from './SelectablePill/SelectablePill';
 import { FloatingSheet } from './Sheet/FloatingSheet';
+import { Sheet, useSheetBottomClearance } from './Sheet/Sheet';
+import { SheetScrollView } from './Sheet/SheetScrollView';
 import { ShimmerText } from './ShimmerText/ShimmerText';
 import { Slider } from './Slider/Slider';
 import { Tag } from './Tag/Tag';
@@ -68,8 +70,11 @@ export {
   Text,
   TextToSpeechPreferences,
   FloatingSheet,
+  Sheet,
+  SheetScrollView,
   Toast,
   useSharedGlow,
+  useSheetBottomClearance,
   WebScrapeHost,
 };
 

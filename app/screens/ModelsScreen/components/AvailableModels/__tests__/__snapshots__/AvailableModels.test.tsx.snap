@@ -67,12 +67,6 @@ exports[`renders correctly AvailableModels on error 1`] = `
           ]
         }
       >
-        <PlatformIcon
-          androidIconName="info"
-          color="#b44618"
-          iosIconName="info.circle"
-          size={14}
-        />
         <Text
           style={
             {
@@ -83,6 +77,12 @@ exports[`renders correctly AvailableModels on error 1`] = `
         >
           screens.models.chooseModelTitle
         </Text>
+        <PlatformIcon
+          androidIconName="info"
+          color="#b44618"
+          iosIconName="info.circle"
+          size={14}
+        />
       </View>
     </View>
   </View>
@@ -188,12 +188,6 @@ exports[`renders correctly AvailableModels when everything is downloaded 1`] = `
           ]
         }
       >
-        <PlatformIcon
-          androidIconName="info"
-          color="#b44618"
-          iosIconName="info.circle"
-          size={14}
-        />
         <Text
           style={
             {
@@ -204,6 +198,12 @@ exports[`renders correctly AvailableModels when everything is downloaded 1`] = `
         >
           screens.models.chooseModelTitle
         </Text>
+        <PlatformIcon
+          androidIconName="info"
+          color="#b44618"
+          iosIconName="info.circle"
+          size={14}
+        />
       </View>
     </View>
   </View>
@@ -280,12 +280,6 @@ exports[`renders correctly AvailableModels while loading 1`] = `
           ]
         }
       >
-        <PlatformIcon
-          androidIconName="info"
-          color="#b44618"
-          iosIconName="info.circle"
-          size={14}
-        />
         <Text
           style={
             {
@@ -296,6 +290,12 @@ exports[`renders correctly AvailableModels while loading 1`] = `
         >
           screens.models.chooseModelTitle
         </Text>
+        <PlatformIcon
+          androidIconName="info"
+          color="#b44618"
+          iosIconName="info.circle"
+          size={14}
+        />
       </View>
     </View>
   </View>
@@ -377,12 +377,6 @@ exports[`renders correctly AvailableModels with a list of models 1`] = `
           ]
         }
       >
-        <PlatformIcon
-          androidIconName="info"
-          color="#b44618"
-          iosIconName="info.circle"
-          size={14}
-        />
         <Text
           style={
             {
@@ -393,6 +387,12 @@ exports[`renders correctly AvailableModels with a list of models 1`] = `
         >
           screens.models.chooseModelTitle
         </Text>
+        <PlatformIcon
+          androidIconName="info"
+          color="#b44618"
+          iosIconName="info.circle"
+          size={14}
+        />
       </View>
     </View>
   </View>

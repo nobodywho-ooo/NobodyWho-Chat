@@ -1,6 +1,7 @@
 import { AvailableModels } from './AvailableModels/AvailableModels';
 import { DownloadedModelsSection } from './DownloadedModelsSection/DownloadedModelsSection';
-import { DownloadingModels } from './DownloadingModels/DownloadingModels';
+import { DownloadingModelsSheet } from './DownloadingModelsSheet/DownloadingModelsSheet';
+import { DownloadsHeaderButton } from './DownloadsHeaderButton/DownloadsHeaderButton';
 import { InUseModels } from './InUseModels/InUseModels';
 import { ModelsTabs, type ModelsTab } from './ModelsTabs/ModelsTabs';
 import { SectionHeader } from './SectionHeader/SectionHeader';
@@ -8,7 +9,8 @@ import { SectionHeader } from './SectionHeader/SectionHeader';
 export {
   AvailableModels,
   DownloadedModelsSection,
-  DownloadingModels,
+  DownloadingModelsSheet,
+  DownloadsHeaderButton,
   InUseModels,
   ModelsTabs,
   SectionHeader,

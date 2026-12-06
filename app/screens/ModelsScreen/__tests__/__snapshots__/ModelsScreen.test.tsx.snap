@@ -369,12 +369,6 @@ exports[`0 models to download (network failure), 0 models downloaded and no mode
               ]
             }
           >
-            <PlatformIcon
-              androidIconName="info"
-              color="#b44618"
-              iosIconName="info.circle"
-              size={14}
-            />
             <Text
               style={
                 {
@@ -385,6 +379,12 @@ exports[`0 models to download (network failure), 0 models downloaded and no mode
             >
               screens.models.chooseModelTitle
             </Text>
+            <PlatformIcon
+              androidIconName="info"
+              color="#b44618"
+              iosIconName="info.circle"
+              size={14}
+            />
           </View>
         </View>
       </View>
@@ -801,12 +801,6 @@ exports[`0 models to download (network failure), 1 model downloaded and 1 in use
               ]
             }
           >
-            <PlatformIcon
-              androidIconName="info"
-              color="#b44618"
-              iosIconName="info.circle"
-              size={14}
-            />
             <Text
               style={
                 {
@@ -817,6 +811,12 @@ exports[`0 models to download (network failure), 1 model downloaded and 1 in use
             >
               screens.models.chooseModelTitle
             </Text>
+            <PlatformIcon
+              androidIconName="info"
+              color="#b44618"
+              iosIconName="info.circle"
+              size={14}
+            />
           </View>
         </View>
       </View>
@@ -1233,12 +1233,6 @@ exports[`2 models to download, 2 models downloaded and 1 in use 1`] = `
               ]
             }
           >
-            <PlatformIcon
-              androidIconName="info"
-              color="#b44618"
-              iosIconName="info.circle"
-              size={14}
-            />
             <Text
               style={
                 {
@@ -1249,6 +1243,12 @@ exports[`2 models to download, 2 models downloaded and 1 in use 1`] = `
             >
               screens.models.chooseModelTitle
             </Text>
+            <PlatformIcon
+              androidIconName="info"
+              color="#b44618"
+              iosIconName="info.circle"
+              size={14}
+            />
           </View>
         </View>
       </View>

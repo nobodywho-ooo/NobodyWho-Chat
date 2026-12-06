@@ -772,6 +772,7 @@ jest.mock('expo-router', () => {
     View: host('StackToolbarView'),
     Label: host('StackToolbarLabel'),
     Icon: host('StackToolbarIcon'),
+    Badge: host('StackToolbarBadge'),
     Spacer: host('StackToolbarSpacer'),
   });
   return {

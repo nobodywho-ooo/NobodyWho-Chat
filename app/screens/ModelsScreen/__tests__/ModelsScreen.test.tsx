@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, ScrollView } from 'react-native';
+import { Alert } from 'react-native';
 import { render, act, fireEvent } from '@testing-library/react-native';
 
 import {
@@ -62,15 +62,55 @@ test('0 models to download (network failure), 1 model downloaded and 1 in use', 
   expect(screen.toJSON()).toMatchSnapshot();
 });
 
-test('pressing a downloading model offers to stop the download', async () => {
+const downloadOf = (model: ReturnType<typeof buildModel>, progress = 0) => ({
+  model,
+  partsProgress: model.parts.map(p => ({ ...p, progress })),
+});
+
+test('no downloads header button while nothing downloads', async () => {
+  const screen = await render(<ModelsScreen />);
+  await act(async () => {});
+
+  expect(screen.queryByTestId('downloads-header-button')).toBeNull();
+  expect(
+    screen.container.queryAll(node => node.type === 'StackToolbar'),
+  ).toHaveLength(0);
+});
+
+test('iOS shows a native downloads button counting the downloads', async () => {
+  const first = buildModel(30, { parts: [part('chat-model', 1)] });
+  const second = buildModel(31, { parts: [part('chat-model', 3)] });
+  mockUseModelDownloads.mockReturnValue({
+    downloads: [downloadOf(first, 1), downloadOf(second, 0)],
+    loading: false,
+  });
+
+  const screen = await render(<ModelsScreen />);
+  await act(async () => {});
+
+  const [toolbar] = screen.container.queryAll(
+    node => node.type === 'StackToolbar',
+  );
+  expect(toolbar.props.placement).toBe('right');
+  expect(
+    screen.container.queryAll(node => node.type === 'StackToolbarIcon')[0].props
+      .sf,
+  ).toBe('arrow.down');
+  expect(
+    screen.container.queryAll(node => node.type === 'StackToolbarLabel')[0]
+      .props.label,
+  ).toBe('screens.models.downloadsInProgress');
+  expect(
+    screen.container.queryAll(node => node.type === 'StackToolbarBadge')[0]
+      .props.label,
+  ).toBe('2');
+  expect(screen.queryByTestId('downloads-header-button')).toBeNull();
+});
+
+test('the downloads sheet lists the downloads and offers to stop one', async () => {
   const downloading = buildModel(30, { parts: [part('chat-model', 1)] });
   mockUseModelDownloads.mockReturnValue({
-    downloads: [
-      {
-        model: downloading,
-        partsProgress: downloading.parts.map(p => ({ ...p, progress: 0.5 })),
-      },
-    ],
+    downloads: [downloadOf(downloading, 0.5)],
     loading: false,
   });
   const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -78,13 +118,24 @@ test('pressing a downloading model offers to stop the download', async () => {
   const screen = await render(<ModelsScreen />);
   await act(async () => {});
 
-  // The downloading card carries a downloadProgress; pressing it offers a
-  // two-button alert: stop the current download, or cancel and keep going.
-  const [card] = screen.container.queryAll(
-    node =>
-      node.type === 'ModelCard' && node.props.downloadProgress !== undefined,
+  const downloadingCards = () =>
+    screen.container.queryAll(
+      node =>
+        node.type === 'ModelCard' && node.props.downloadProgress !== undefined,
+    );
+
+  // The downloads no longer sit above the list: only the sheet shows them.
+  expect(downloadingCards()).toHaveLength(0);
+
+  const [button] = screen.container.queryAll(
+    node => node.type === 'StackToolbarButton',
   );
-  await act(() => card?.props.onPress(downloading));
+  await act(() => button.props.onPress());
+
+  // Pressing a downloading card offers a two-button alert: stop the current
+  // download, or cancel and keep going.
+  const [card] = downloadingCards();
+  await act(() => card.props.onPress(downloading));
 
   expect(alertSpy).toHaveBeenCalledWith(
     'screens.models.stopDownloadTitle',
@@ -166,15 +217,8 @@ test('in use and downloaded tabs show an empty state', async () => {
   ).toBeTruthy();
 });
 
-describe('scrolling to the top when a download starts', () => {
+describe('confirming a download', () => {
   const hooks = jest.requireMock('hooks');
-  // The mocked ScrollView shares one scrollTo jest.fn across instances.
-  const scrollTo = (ScrollView.prototype as unknown as { scrollTo: jest.Mock })
-    .scrollTo;
-  const downloadOf = (model: ReturnType<typeof buildModel>) => ({
-    model,
-    partsProgress: model.parts.map(p => ({ ...p, progress: 0 })),
-  });
 
   let startDownload: jest.Mock;
   let alertSpy: jest.SpyInstance<void, Parameters<typeof Alert.alert>>;
@@ -186,7 +230,6 @@ describe('scrolling to the top when a download starts', () => {
       startDownload,
       promptStopDownload: jest.fn(),
     });
-    scrollTo.mockClear();
   });
 
   afterEach(() => {
@@ -212,9 +255,9 @@ describe('scrolling to the top when a download starts', () => {
     await act(async () => button?.onPress?.());
   };
 
-  test('waits for the pressed model to appear among the downloads', async () => {
+  test('downloads the model once confirmed', async () => {
     const model = buildModel(20, { parts: [part('chat-model', 1)] });
-    const screen = await renderAndPress(model);
+    await renderAndPress(model);
 
     expect(startDownload).not.toHaveBeenCalled();
     expect(alertSpy).toHaveBeenCalledWith(
@@ -225,31 +268,6 @@ describe('scrolling to the top when a download starts', () => {
     await answerConfirm('screens.models.confirmDownload');
 
     expect(startDownload).toHaveBeenCalledWith(model);
-    expect(scrollTo).not.toHaveBeenCalled();
-
-    mockUseModelDownloads.mockReturnValue({
-      downloads: [downloadOf(model)],
-      loading: false,
-    });
-    await screen.rerender(<ModelsScreen />);
-
-    expect(scrollTo).toHaveBeenCalledTimes(1);
-    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
-  });
-
-  test('another model starting to download does not scroll', async () => {
-    const model = buildModel(20, { parts: [part('chat-model', 1)] });
-    const other = buildModel(30, { parts: [part('chat-model', 1)] });
-    const screen = await renderAndPress(model);
-    await answerConfirm('screens.models.confirmDownload');
-
-    mockUseModelDownloads.mockReturnValue({
-      downloads: [downloadOf(other)],
-      loading: false,
-    });
-    await screen.rerender(<ModelsScreen />);
-
-    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   test('cancelling the confirmation does not download', async () => {
@@ -259,4 +277,38 @@ describe('scrolling to the top when a download starts', () => {
 
     expect(startDownload).not.toHaveBeenCalled();
   });
+});
+
+test('the downloads sheet Stop button offers to stop every download', async () => {
+  const first = buildModel(30, { parts: [part('chat-model', 1)] });
+  const second = buildModel(31, { parts: [part('chat-model', 1)] });
+  mockUseModelDownloads.mockReturnValue({
+    downloads: [downloadOf(first, 0.5), downloadOf(second, 0.2)],
+    loading: false,
+  });
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+
+  const screen = await render(<ModelsScreen />);
+  await act(async () => {});
+
+  const [button] = screen.container.queryAll(
+    node => node.type === 'StackToolbarButton',
+  );
+  await act(() => button.props.onPress());
+  await fireEvent.press(
+    screen.getByTestId('downloading-models-sheet-stop-all'),
+  );
+
+  expect(alertSpy).toHaveBeenCalledWith(
+    'screens.models.stopDownloadTitle',
+    'screens.models.stopDownloadMessage',
+    [
+      expect.objectContaining({
+        text: 'screens.models.stopDownload',
+        style: 'destructive',
+      }),
+      expect.objectContaining({ text: 'common.cancel', style: 'cancel' }),
+    ],
+  );
+  alertSpy.mockRestore();
 });
