@@ -1,9 +1,10 @@
-import type { Message } from 'react-native-nobodywho';
+import type { Message, Prompt } from 'react-native-nobodywho';
 import type { ChatToolSpec } from '../../tools';
 import { estimatePromptTokens } from '../../webSearch/constants/context-window';
 import {
   APPLE_DEFAULT_CONTEXT_SIZE,
   AppleChatEngine,
+  PAST_IMAGE_NOTE,
   toAppleMessages,
   trimToFit,
 } from '../apple/AppleChatEngine';
@@ -684,5 +685,132 @@ describe('trimToFit', () => {
   test('does not start the transcript on an answer', () => {
     const trimmed = trimToFit(messages, 380);
     expect(trimmed[1]?.role).toBe('user');
+  });
+});
+
+describe('image prompts (iOS 27)', () => {
+  // Shaped like a nobodywho Prompt: its parts are uniffi ContentPart enums.
+  const prompt = (...parts: object[]) =>
+    ({ _parts: parts, _jsonString: null }) as unknown as Prompt;
+  const text = (value: string) => ({ tag: 'Text', inner: { text: value } });
+  const image = (path: string) => ({ tag: 'Image', inner: { path } });
+  const audio = (path: string) => ({ tag: 'Audio', inner: { path } });
+
+  test('sends the images with the prompt and keeps them in the history', async () => {
+    const fake = createNative();
+    const engine = createEngine(fake.asNative, { acceptsImages: true });
+
+    const stream = engine.ask(
+      prompt(text('What is this?'), image('/docs/cat.jpg'), audio('/a.wav')),
+    );
+    fake.update('A cat.');
+    fake.complete();
+    await stream.completed();
+
+    expect(fake.lastCall().messages).toEqual([
+      { role: 'system', content: 'Be brief.' },
+      {
+        role: 'user',
+        content: 'What is this?',
+        attachments: [{ type: 'image', url: '/docs/cat.jpg' }],
+      },
+    ]);
+    expect(await engine.getChatHistory()).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'What is this?' },
+          { type: 'image', path: '/docs/cat.jpg' },
+        ],
+      },
+      { role: 'assistant', content: 'A cat.' },
+    ]);
+  });
+
+  test('sends an image with no text', () => {
+    const fake = createNative();
+    createEngine(fake.asNative, { acceptsImages: true }).ask(
+      prompt(image('/docs/cat.jpg')),
+    );
+
+    expect(fake.lastCall().messages[1]).toEqual({
+      role: 'user',
+      content: '',
+      attachments: [{ type: 'image', url: '/docs/cat.jpg' }],
+    });
+  });
+
+  test('earlier images become a note: the module takes them on the last message only', async () => {
+    const fake = createNative();
+    const engine = createEngine(fake.asNative, { acceptsImages: true });
+    await engine.setChatHistory([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'What is this?' },
+          { type: 'image', path: '/docs/cat.jpg' },
+        ],
+      },
+      { role: 'assistant', content: 'A cat.' },
+      { role: 'user', content: [{ type: 'image', path: '/docs/dog.jpg' }] },
+      { role: 'assistant', content: 'A dog.' },
+    ]);
+
+    engine.ask('Which is bigger?');
+
+    expect(fake.lastCall().messages).toEqual([
+      { role: 'system', content: 'Be brief.' },
+      { role: 'user', content: `What is this?\n\n${PAST_IMAGE_NOTE}` },
+      { role: 'assistant', content: 'A cat.' },
+      { role: 'user', content: PAST_IMAGE_NOTE },
+      { role: 'assistant', content: 'A dog.' },
+      { role: 'user', content: 'Which is bigger?' },
+    ]);
+  });
+
+  test('a model without image input gets a note, never an attachment', () => {
+    const fake = createNative();
+    createEngine(fake.asNative).ask(
+      prompt(text('What is this?'), image('/docs/cat.jpg')),
+    );
+
+    expect(fake.lastCall().messages[1]).toEqual({
+      role: 'user',
+      content: `What is this?\n\n${PAST_IMAGE_NOTE}`,
+    });
+  });
+
+  test('a prompt without images stays plain text', () => {
+    const fake = createNative();
+    createEngine(fake.asNative, { acceptsImages: true }).ask(
+      prompt(text('Hi'), audio('/a.wav')),
+    );
+
+    expect(fake.lastCall().messages[1]).toEqual({
+      role: 'user',
+      content: 'Hi',
+    });
+  });
+
+  test('keeps the images when retrying with less history', async () => {
+    const fake = createNative();
+    const engine = createEngine(fake.asNative, { acceptsImages: true });
+    await engine.setChatHistory([
+      { role: 'user', content: 'Earlier' },
+      { role: 'assistant', content: 'Answer' },
+    ]);
+
+    engine.ask(prompt(text('What is this?'), image('/docs/cat.jpg')));
+    fake.fail('CONTEXT_WINDOW_EXCEEDED');
+
+    expect(fake.native.generateStream).toHaveBeenCalledTimes(2);
+    expect(fake.lastCall().messages).toEqual([
+      { role: 'system', content: 'Be brief.' },
+      {
+        role: 'user',
+        content: 'What is this?',
+        attachments: [{ type: 'image', url: '/docs/cat.jpg' }],
+      },
+    ]);
   });
 });

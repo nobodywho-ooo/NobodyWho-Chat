@@ -107,6 +107,20 @@ describe('syncSystemModels', () => {
     expect(mockSelectModelIfSlotFree).not.toHaveBeenCalled();
   });
 
+  test('takes images where the OS says the model does (iOS 27)', async () => {
+    mockGetAppleModelInfo.mockResolvedValue({
+      ...info('available'),
+      supportsImagePrompts: true,
+    });
+
+    await syncSystemModels();
+
+    expect(mockInsertModel.mock.calls[0][0]).toMatchObject({
+      id: APPLE_FOUNDATION_MODEL_ID,
+      pipeline: ModelPipeline.imageTextToText,
+    });
+  });
+
   test('an unusable Apple model lets go of the chat slot it holds, keeping its row', async () => {
     mockGetAppleModelInfo.mockResolvedValue(
       info('appleIntelligenceNotEnabled'),

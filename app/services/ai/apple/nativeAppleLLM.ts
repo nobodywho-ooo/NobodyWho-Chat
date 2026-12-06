@@ -79,6 +79,7 @@ export interface AppleModelInfo {
   supportedLanguages: string[];
   supportsReasoning: boolean;
   supportsTokenCounting: boolean;
+  supportsImagePrompts: boolean;
   contextSize?: number;
 }
 
@@ -88,6 +89,7 @@ const UNAVAILABLE: AppleModelInfo = {
   supportedLanguages: [],
   supportsReasoning: false,
   supportsTokenCounting: false,
+  supportsImagePrompts: false,
 };
 
 // The library's name for the model to ask for: 'system' is
@@ -115,6 +117,7 @@ export const getAppleModelInfo = async (
       supportedLanguages: info.supportedLanguages ?? [],
       supportsReasoning: info.supportsReasoning ?? false,
       supportsTokenCounting: info.supportsTokenCounting ?? false,
+      supportsImagePrompts: info.supportsImagePrompts ?? false,
       contextSize:
         typeof info.contextSize === 'number' && info.contextSize > 0
           ? info.contextSize

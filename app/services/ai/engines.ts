@@ -30,6 +30,7 @@ import {
 
 import { buildChatTools, chatToolSpecs } from '../tools';
 import { AppleChatEngine } from './apple/AppleChatEngine';
+import { appleChatPipeline } from './apple/appleSystemModel';
 import {
   APPLE_SYSTEM_MODEL_KEY,
   getAppleModelInfo,
@@ -247,9 +248,10 @@ const openAppleChat: ChatOpen = async (model, opts) => {
       tools: useTools ? chatToolSpecs() : [],
       countsTokens:
         info.supportsTokenCounting && key === APPLE_SYSTEM_MODEL_KEY,
+      acceptsImages: info.supportsImagePrompts,
     }),
     state: {
-      chatPipeline: ModelPipeline.textGeneration,
+      chatPipeline: appleChatPipeline(info),
       chatCanThink: canThink,
       chatThinkOpen: undefined,
     },

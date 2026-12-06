@@ -21,6 +21,13 @@ import {
   getAppleModelInfo,
 } from './nativeAppleLLM';
 
+export const appleChatPipeline = (
+  info: Pick<AppleModelInfo, 'supportsImagePrompts'>,
+): ModelPipeline.textGeneration | ModelPipeline.imageTextToText =>
+  info.supportsImagePrompts
+    ? ModelPipeline.imageTextToText
+    : ModelPipeline.textGeneration;
+
 export const appleFoundationModel = (
   info: AppleModelInfo,
   variant?: AppleModelVariant,
@@ -35,7 +42,7 @@ export const appleFoundationModel = (
   toolCalling: true,
   huggingfaceUrl: '',
   parts: [],
-  pipeline: ModelPipeline.textGeneration,
+  pipeline: appleChatPipeline(info),
   tags: [AGENTIC_TAG],
   languages: info.supportedLanguages,
   supportedFileFormat: [],

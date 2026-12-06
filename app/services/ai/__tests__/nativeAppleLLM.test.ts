@@ -25,7 +25,19 @@ test('reports what the OS says about the model', async () => {
     supportedLanguages: ['en'],
     supportsReasoning: false,
     supportsTokenCounting: false,
+    supportsImagePrompts: false,
     contextSize: 4096,
+  });
+});
+
+test('passes on image prompt support (iOS 27)', async () => {
+  mockGetModelInfo.mockResolvedValue({
+    availability: 'available',
+    supportsImagePrompts: true,
+  });
+
+  await expect(getAppleModelInfo()).resolves.toMatchObject({
+    supportsImagePrompts: true,
   });
 });
 
