@@ -88,6 +88,12 @@ export const getAppleModelVariant = async (): Promise<
   }
 };
 
+const MAX_PARAMETERS_B_WITHOUT_TOOLS = 3;
+
+export const appleModelSupportsToolCalling = (
+  parameterCountBillions: number,
+): boolean => parameterCountBillions > MAX_PARAMETERS_B_WITHOUT_TOOLS;
+
 // The system model's size in billions of parameters, or 0 when unknown (which
 // hides the label). Only iOS 27+ names the variant; before that there is just
 // the ~3B model. An iOS 27 device that couldn't say stays unknown rather than

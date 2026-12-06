@@ -1,6 +1,9 @@
 import { Platform } from 'react-native';
 
-import { appleParameterCountBillions } from '../apple/appleModelVariant';
+import {
+  appleParameterCountBillions,
+  appleModelSupportsToolCalling,
+} from '../apple/appleModelVariant';
 
 const mockAppleModelVariant = jest.fn();
 const mockRequireOptionalNativeModule = jest.fn();
@@ -46,6 +49,19 @@ describe('appleParameterCountBillions', () => {
     expect(
       appleParameterCountBillions({ id: 'unknown', displayName: 'Next' }),
     ).toBe(0);
+  });
+});
+
+describe('appleModelSupportsToolCalling', () => {
+  test('a model above 3B gets tools', () => {
+    expect(appleModelSupportsToolCalling(20)).toBe(true);
+    expect(appleModelSupportsToolCalling(3.5)).toBe(true);
+  });
+
+  test('3B, smaller or unknown (0) gets none', () => {
+    expect(appleModelSupportsToolCalling(3)).toBe(false);
+    expect(appleModelSupportsToolCalling(1)).toBe(false);
+    expect(appleModelSupportsToolCalling(0)).toBe(false);
   });
 });
 
