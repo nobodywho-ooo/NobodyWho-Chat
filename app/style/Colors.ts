@@ -11,6 +11,8 @@ export type NWColors = {
   ctaBorderOutline: string;
   surface: string;
   surfaceSecondary: string;
+  surfaceMuted: string;
+  surfaceSelectable: string;
   onSurface: string;
   onSurfaceVariant: string;
   onSurfaceDisabled: string;
@@ -49,6 +51,8 @@ export const lightColors: NWColors = {
   ctaBorderOutline: '#9f9f9f',
   surface: '#FFFFFF',
   surfaceSecondary: '#f7f7f7',
+  surfaceMuted: '#f7f7f7',
+  surfaceSelectable: '#f7f7f7',
   onSurface: '#000000',
   onSurfaceVariant: '#7c7c7c',
   onSurfaceDisabled: '#c1c1c1',
@@ -86,7 +90,9 @@ export const darkColors: NWColors = {
   ctaSurfaceOutline: 'transparent',
   ctaBorderOutline: '#cacaca',
   surface: '#121212',
-  surfaceSecondary: '#2d2d2d',
+  surfaceSecondary: '#000000',
+  surfaceMuted: '#2d2d2d',
+  surfaceSelectable: '#2d2d2d',
   onSurface: '#FFFFFF',
   onSurfaceVariant: '#d8d8d8',
   onSurfaceDisabled: '#8d8d8d',

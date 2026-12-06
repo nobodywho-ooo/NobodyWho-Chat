@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`renders correctly CustomizeAssistantScreen 1`] = `
+exports[`on Android renders correctly CustomizeAssistantScreen 1`] = `
 <View
   style={
     {
@@ -25,7 +25,9 @@ exports[`renders correctly CustomizeAssistantScreen 1`] = `
           "paddingRight": 0,
           "paddingTop": 16,
         },
-        false,
+        {
+          "paddingBottom": 20,
+        },
       ]
     }
     contentInset={
@@ -260,19 +262,16 @@ exports[`renders correctly CustomizeAssistantScreen 1`] = `
             }
           }
         >
-          <RCTSwitch
+          <AndroidSwitch
             accessibilityRole="switch"
+            enabled={true}
+            on={true}
             onChange={[Function]}
             onResponderTerminationRequest={[Function]}
             onStartShouldSetResponder={[Function]}
-            onTintColor="#b44618"
-            style={
-              {
-                "alignSelf": "flex-start",
-              }
-            }
             thumbTintColor="#FFFFFF"
-            value={true}
+            trackColorForTrue="#b44618"
+            trackTintColor="#b44618"
           />
         </View>
       </View>
@@ -317,19 +316,16 @@ exports[`renders correctly CustomizeAssistantScreen 1`] = `
             }
           }
         >
-          <RCTSwitch
+          <AndroidSwitch
             accessibilityRole="switch"
+            enabled={true}
+            on={true}
             onChange={[Function]}
             onResponderTerminationRequest={[Function]}
             onStartShouldSetResponder={[Function]}
-            onTintColor="#b44618"
-            style={
-              {
-                "alignSelf": "flex-start",
-              }
-            }
             thumbTintColor="#FFFFFF"
-            value={true}
+            trackColorForTrue="#b44618"
+            trackTintColor="#b44618"
           />
         </View>
       </View>
@@ -374,20 +370,16 @@ exports[`renders correctly CustomizeAssistantScreen 1`] = `
             }
           }
         >
-          <RCTSwitch
+          <AndroidSwitch
             accessibilityRole="switch"
+            enabled={true}
+            on={false}
             onChange={[Function]}
             onResponderTerminationRequest={[Function]}
             onStartShouldSetResponder={[Function]}
-            onTintColor="#b44618"
-            style={
-              {
-                "alignSelf": "flex-start",
-              }
-            }
             testID="message-starters-switch"
             thumbTintColor="#FFFFFF"
-            value={false}
+            trackColorForTrue="#b44618"
           />
         </View>
       </View>
@@ -475,5 +467,199 @@ exports[`renders correctly CustomizeAssistantScreen 1`] = `
       </View>
     </View>
   </RCTScrollView>
+</View>
+`;
+
+exports[`on iOS renders correctly the form 1`] = `
+<View
+  style={
+    {
+      "flex": 1,
+    }
+  }
+>
+  <Host
+    seedColor="#b44618"
+    style={
+      {
+        "flex": 1,
+      }
+    }
+  >
+    <Form
+      modifiers={
+        [
+          {
+            "args": [
+              "hidden",
+            ],
+            "modifier": "scrollContentBackground",
+          },
+          {
+            "args": [
+              "#f7f7f7",
+            ],
+            "modifier": "background",
+          },
+          {
+            "args": [
+              "scrollEdgeEffectHidden",
+              {
+                "edges": "top",
+              },
+            ],
+            "modifier": "createModifier",
+          },
+        ]
+      }
+    >
+      <Section>
+        <SectionFooter>
+          <Text>
+            screens.customizeAssistant.temperatureSubtitle
+          </Text>
+        </SectionFooter>
+        <LabeledContent
+          label="screens.customizeAssistant.temperature"
+        >
+          <Text
+            modifiers={
+              [
+                {
+                  "args": [],
+                  "modifier": "monospacedDigit",
+                },
+              ]
+            }
+          >
+            0.8
+          </Text>
+        </LabeledContent>
+        <SwiftUISlider
+          max={2}
+          min={0}
+          onEditingChanged={[Function]}
+          onValueChange={[Function]}
+          step={0.1}
+          value={0.8}
+        />
+      </Section>
+      <Section>
+        <SectionHeader>
+          <Text>
+            screens.customizeAssistant.systemPrompt
+          </Text>
+        </SectionHeader>
+        <SectionFooter>
+          <Text>
+            screens.customizeAssistant.systemPromptSubtitle
+          </Text>
+        </SectionFooter>
+        <SwiftUITextField
+          axis="vertical"
+          modifiers={
+            [
+              {
+                "args": [
+                  {
+                    "max": 12,
+                    "min": 4,
+                  },
+                ],
+                "modifier": "lineLimit",
+              },
+            ]
+          }
+          onFocusChange={[Function]}
+          onTextChange={[Function]}
+          placeholder="screens.customizeAssistant.systemPromptPlaceholder"
+          text={
+            {
+              "value": "You are a helpful assistant running on a smartphone.",
+            }
+          }
+        />
+      </Section>
+      <Section>
+        <SectionFooter>
+          <Text>
+            screens.customizeAssistant.thinkingSubtitle
+          </Text>
+        </SectionFooter>
+        <Toggle
+          isOn={true}
+          label="screens.customizeAssistant.thinking"
+          onIsOnChange={[Function]}
+        />
+      </Section>
+      <Section>
+        <SectionFooter>
+          <Text>
+            screens.customizeAssistant.toolCallingSubtitle
+          </Text>
+        </SectionFooter>
+        <Toggle
+          isOn={true}
+          label="screens.customizeAssistant.toolCalling"
+          onIsOnChange={[Function]}
+        />
+      </Section>
+      <Section>
+        <SectionFooter>
+          <Text>
+            screens.customizeAssistant.messageStartersSubtitle
+          </Text>
+        </SectionFooter>
+        <Toggle
+          isOn={false}
+          label="screens.customizeAssistant.messageStarters"
+          onIsOnChange={[Function]}
+        />
+      </Section>
+      <Section>
+        <SectionFooter>
+          <Text>
+            screens.customizeAssistant.maxTokensSubtitle
+          </Text>
+        </SectionFooter>
+        <LabeledContent
+          label="screens.customizeAssistant.maxTokens"
+        >
+          <HStack
+            spacing={12}
+          >
+            <Text
+              modifiers={
+                [
+                  {
+                    "args": [],
+                    "modifier": "monospacedDigit",
+                  },
+                ]
+              }
+            >
+              8000
+            </Text>
+            <Stepper
+              label="screens.customizeAssistant.maxTokens"
+              max={12000}
+              min={500}
+              modifiers={
+                [
+                  {
+                    "args": [],
+                    "modifier": "labelsHidden",
+                  },
+                ]
+              }
+              onValueChange={[Function]}
+              step={500}
+              value={8000}
+            />
+          </HStack>
+        </LabeledContent>
+      </Section>
+    </Form>
+  </Host>
 </View>
 `;

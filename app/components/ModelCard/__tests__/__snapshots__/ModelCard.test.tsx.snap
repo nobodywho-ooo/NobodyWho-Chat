@@ -60,10 +60,7 @@ exports[`renders correctly ModelCard 1`] = `
           "padding": 11.5,
         },
         {
-          "backgroundColor": "#FFFFFF",
-        },
-        {
-          "boxShadow": "0px 4px 16px rgba(0, 0, 0, 0.08)",
+          "borderColor": "#e1e1e1",
         },
         undefined,
       ]
@@ -437,10 +434,7 @@ exports[`renders correctly ModelCard when model is downloaded 1`] = `
           "padding": 11.5,
         },
         {
-          "backgroundColor": "#FFFFFF",
-        },
-        {
-          "boxShadow": "0px 4px 16px rgba(0, 0, 0, 0.08)",
+          "borderColor": "#e1e1e1",
         },
         undefined,
       ]
@@ -808,10 +802,7 @@ exports[`renders correctly ModelCard when model is downloading 1`] = `
           "padding": 11.5,
         },
         {
-          "backgroundColor": "#FFFFFF",
-        },
-        {
-          "boxShadow": "0px 4px 16px rgba(0, 0, 0, 0.08)",
+          "borderColor": "#e1e1e1",
         },
         undefined,
       ]
@@ -999,10 +990,7 @@ exports[`renders correctly ModelCard when model is selected 1`] = `
           "padding": 11.5,
         },
         {
-          "backgroundColor": "#FFFFFF",
-        },
-        {
-          "boxShadow": "0px 4px 16px rgba(0, 0, 0, 0.08)",
+          "borderColor": "#e1e1e1",
         },
         {
           "borderColor": "#000000",

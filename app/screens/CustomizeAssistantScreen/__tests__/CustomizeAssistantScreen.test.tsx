@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { render, fireEvent, act } from '@testing-library/react-native';
 
 import { getAppState, setAppState, DEFAULT_ASSISTANT_CONFIG } from 'database';
@@ -26,163 +27,303 @@ const renderScreen = async () => {
   return screen;
 };
 
-test('renders correctly CustomizeAssistantScreen', async () => {
-  const screen = await renderScreen();
-  expect(screen.toJSON()).toMatchSnapshot();
-});
-
-test('toggling thinking persists the config', async () => {
-  const screen = await renderScreen();
-
-  const [thinkingSwitch] = screen.getAllByRole('switch');
-  await fireEvent(thinkingSwitch, 'valueChange', false);
-
-  expect(getAppState().assistantConfig).toEqual({
-    ...DEFAULT_ASSISTANT_CONFIG,
-    thinking: false,
-  });
-});
-
-test('toggling tool calling persists the config', async () => {
-  const screen = await renderScreen();
-
-  const [, toolCallingSwitch] = screen.getAllByRole('switch');
-  await fireEvent(toolCallingSwitch, 'valueChange', false);
-
-  expect(getAppState().assistantConfig).toEqual({
-    ...DEFAULT_ASSISTANT_CONFIG,
-    toolCalling: false,
-  });
-});
-
-test('message starters are off by default, and toggling persists the config', async () => {
-  const screen = await renderScreen();
-
-  const startersSwitch = screen.getByTestId('message-starters-switch');
-  expect(startersSwitch.props.value).toBe(false);
-
-  await fireEvent(startersSwitch, 'valueChange', true);
-
-  expect(getAppState().assistantConfig).toEqual({
-    ...DEFAULT_ASSISTANT_CONFIG,
-    messageStarters: true,
-  });
-});
-
-test('the stepper changes max tokens by 500 and clamps at both ends', async () => {
-  const screen = await renderScreen();
-
-  const plus = screen.getByLabelText(
-    'screens.customizeAssistant.increaseMaxTokens',
-  );
-  const minus = screen.getByLabelText(
-    'screens.customizeAssistant.decreaseMaxTokens',
-  );
-
-  // One press moves exactly one step off the default.
-  await fireEvent.press(plus);
-  expect(getAppState().assistantConfig?.contextSize).toBe(
-    DEFAULT_ASSISTANT_CONFIG.contextSize + TOKENS_STEP,
-  );
-
-  // Walking the rest of the way up lands on the ceiling, and the press past it
-  // is inert — the default no longer sits at the maximum, so this is the only
-  // thing actually covering the upper clamp.
-  const upPresses =
-    (TOKENS_MAX - DEFAULT_ASSISTANT_CONFIG.contextSize) / TOKENS_STEP;
-  for (let i = 1; i < upPresses; i++) {
-    await fireEvent.press(plus);
-  }
-  expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MAX);
-
-  await fireEvent.press(plus);
-  expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MAX);
-
-  // And back down to the floor, where the decrease button is likewise inert.
-  const downPresses = (TOKENS_MAX - TOKENS_MIN) / TOKENS_STEP;
-  for (let i = 0; i < downPresses; i++) {
-    await fireEvent.press(minus);
-  }
-  expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MIN);
-
-  await fireEvent.press(minus);
-  expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MIN);
-});
-
-test('editing the system prompt persists on end editing', async () => {
-  const screen = await renderScreen();
-
-  const input = screen.getByPlaceholderText(
-    'screens.customizeAssistant.systemPromptPlaceholder',
-  );
-  await fireEvent.changeText(input, 'You are a pirate.');
-  // Typing alone is not persisted yet — only the local state changes.
-  expect(getAppState().assistantConfig).toBeUndefined();
-
-  await fireEvent(input, 'endEditing');
-  expect(getAppState().assistantConfig).toEqual({
-    ...DEFAULT_ASSISTANT_CONFIG,
-    systemPrompt: 'You are a pirate.',
-  });
-});
-
-test('pending changes are persisted when the screen closes', async () => {
-  const screen = await renderScreen();
-
-  const input = screen.getByPlaceholderText(
-    'screens.customizeAssistant.systemPromptPlaceholder',
-  );
-  await fireEvent.changeText(input, 'You are a pirate.');
-  expect(getAppState().assistantConfig).toBeUndefined();
-
-  await screen.unmount();
-  expect(getAppState().assistantConfig).toEqual({
-    ...DEFAULT_ASSISTANT_CONFIG,
-    systemPrompt: 'You are a pirate.',
-  });
-});
-
-// --- Speech to text --------------------------------------------------------
-// The language is a load-time option, so picking one here has to reach the
-// stored config: that is what the navigator reloads the engine from.
-describe('with a transcription model in use', () => {
+describe('on Android', () => {
   beforeEach(() => {
-    // Whisper matches no TTS engine, so only the speech-to-text block renders.
-    mockUseSlotModel.mockReturnValue(
-      buildModel(11, {
-        pipeline: ModelPipeline.speechToText,
-        family: 'Whisper',
-      }),
-    );
+    jest.replaceProperty(Platform, 'OS', 'android');
   });
 
-  test('picking a language persists its Whisper code', async () => {
-    const screen = await renderScreen();
-    await fireEvent.press(
-      screen.getByLabelText('screens.customizeAssistant.speechToText'),
-    );
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
-    await fireEvent.press(screen.getByLabelText('Danish'));
+  // RN's AndroidSwitch host: `on` is its value, and it reports a flip
+  // through onChange's nativeEvent.
+  const switches = (screen: Awaited<ReturnType<typeof renderScreen>>) =>
+    screen.container.queryAll(node => node.type === 'AndroidSwitch');
+
+  const flip = (node: ReturnType<typeof switches>[number], value: boolean) =>
+    fireEvent(node, 'change', { nativeEvent: { value } });
+
+  test('renders correctly CustomizeAssistantScreen', async () => {
+    const screen = await renderScreen();
+    expect(screen.toJSON()).toMatchSnapshot();
+  });
+
+  test('toggling thinking persists the config', async () => {
+    const screen = await renderScreen();
+
+    const [thinkingSwitch] = switches(screen);
+    await flip(thinkingSwitch, false);
 
     expect(getAppState().assistantConfig).toEqual({
       ...DEFAULT_ASSISTANT_CONFIG,
-      sttLanguage: 'da',
+      thinking: false,
     });
   });
 
-  test('picking Automatic clears the language back to auto-detection', async () => {
-    await setAppState({
-      assistantConfig: { ...DEFAULT_ASSISTANT_CONFIG, sttLanguage: 'da' },
-    });
+  test('toggling tool calling persists the config', async () => {
     const screen = await renderScreen();
-    await fireEvent.press(
-      screen.getByLabelText('screens.customizeAssistant.speechToText'),
+
+    const [, toolCallingSwitch] = switches(screen);
+    await flip(toolCallingSwitch, false);
+
+    expect(getAppState().assistantConfig).toEqual({
+      ...DEFAULT_ASSISTANT_CONFIG,
+      toolCalling: false,
+    });
+  });
+
+  test('message starters are off by default, and toggling persists the config', async () => {
+    const screen = await renderScreen();
+
+    const startersSwitch = screen.getByTestId('message-starters-switch');
+    expect(startersSwitch.props.on).toBe(false);
+
+    await flip(startersSwitch, true);
+
+    expect(getAppState().assistantConfig).toEqual({
+      ...DEFAULT_ASSISTANT_CONFIG,
+      messageStarters: true,
+    });
+  });
+
+  test('the stepper changes max tokens by 500 and clamps at both ends', async () => {
+    const screen = await renderScreen();
+
+    const plus = screen.getByLabelText(
+      'screens.customizeAssistant.increaseMaxTokens',
+    );
+    const minus = screen.getByLabelText(
+      'screens.customizeAssistant.decreaseMaxTokens',
     );
 
-    await fireEvent.press(
-      screen.getByLabelText('screens.customizeAssistant.sttLanguageAutomatic'),
+    // One press moves exactly one step off the default.
+    await fireEvent.press(plus);
+    expect(getAppState().assistantConfig?.contextSize).toBe(
+      DEFAULT_ASSISTANT_CONFIG.contextSize + TOKENS_STEP,
     );
 
-    expect(getAppState().assistantConfig?.sttLanguage).toBeUndefined();
+    // Walking the rest of the way up lands on the ceiling, and the press past it
+    // is inert — the default no longer sits at the maximum, so this is the only
+    // thing actually covering the upper clamp.
+    const upPresses =
+      (TOKENS_MAX - DEFAULT_ASSISTANT_CONFIG.contextSize) / TOKENS_STEP;
+    for (let i = 1; i < upPresses; i++) {
+      await fireEvent.press(plus);
+    }
+    expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MAX);
+
+    await fireEvent.press(plus);
+    expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MAX);
+
+    // And back down to the floor, where the decrease button is likewise inert.
+    const downPresses = (TOKENS_MAX - TOKENS_MIN) / TOKENS_STEP;
+    for (let i = 0; i < downPresses; i++) {
+      await fireEvent.press(minus);
+    }
+    expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MIN);
+
+    await fireEvent.press(minus);
+    expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MIN);
+  });
+
+  test('editing the system prompt persists on end editing', async () => {
+    const screen = await renderScreen();
+
+    const input = screen.getByPlaceholderText(
+      'screens.customizeAssistant.systemPromptPlaceholder',
+    );
+    await fireEvent.changeText(input, 'You are a pirate.');
+    // Typing alone is not persisted yet — only the local state changes.
+    expect(getAppState().assistantConfig).toBeUndefined();
+
+    await fireEvent(input, 'endEditing');
+    expect(getAppState().assistantConfig).toEqual({
+      ...DEFAULT_ASSISTANT_CONFIG,
+      systemPrompt: 'You are a pirate.',
+    });
+  });
+
+  test('pending changes are persisted when the screen closes', async () => {
+    const screen = await renderScreen();
+
+    const input = screen.getByPlaceholderText(
+      'screens.customizeAssistant.systemPromptPlaceholder',
+    );
+    await fireEvent.changeText(input, 'You are a pirate.');
+    expect(getAppState().assistantConfig).toBeUndefined();
+
+    await screen.unmount();
+    expect(getAppState().assistantConfig).toEqual({
+      ...DEFAULT_ASSISTANT_CONFIG,
+      systemPrompt: 'You are a pirate.',
+    });
+  });
+
+  // --- Speech to text --------------------------------------------------------
+  // The language is a load-time option, so picking one here has to reach the
+  // stored config: that is what the navigator reloads the engine from.
+  describe('with a transcription model in use', () => {
+    beforeEach(() => {
+      // Whisper matches no TTS engine, so only the speech-to-text block renders.
+      mockUseSlotModel.mockReturnValue(
+        buildModel(11, {
+          pipeline: ModelPipeline.speechToText,
+          family: 'Whisper',
+        }),
+      );
+    });
+
+    test('picking a language persists its Whisper code', async () => {
+      const screen = await renderScreen();
+      await fireEvent.press(
+        screen.getByLabelText('screens.customizeAssistant.speechToText'),
+      );
+
+      await fireEvent.press(screen.getByLabelText('Danish'));
+
+      expect(getAppState().assistantConfig).toEqual({
+        ...DEFAULT_ASSISTANT_CONFIG,
+        sttLanguage: 'da',
+      });
+    });
+
+    test('picking Automatic clears the language back to auto-detection', async () => {
+      await setAppState({
+        assistantConfig: { ...DEFAULT_ASSISTANT_CONFIG, sttLanguage: 'da' },
+      });
+      const screen = await renderScreen();
+      await fireEvent.press(
+        screen.getByLabelText('screens.customizeAssistant.speechToText'),
+      );
+
+      await fireEvent.press(
+        screen.getByLabelText(
+          'screens.customizeAssistant.sttLanguageAutomatic',
+        ),
+      );
+
+      expect(getAppState().assistantConfig?.sttLanguage).toBeUndefined();
+    });
+  });
+});
+
+// --- iOS: SwiftUI Form ------------------------------------------------------
+// The controls are host mocks of @expo/ui: find them by type and label, and
+// drive them through their native callbacks.
+describe('on iOS', () => {
+  const control = (
+    screen: Awaited<ReturnType<typeof renderScreen>>,
+    type: string,
+    label?: string,
+  ) =>
+    screen.container.queryAll(
+      node =>
+        node.type === type &&
+        (label === undefined || node.props.label === label),
+    )[0];
+
+  test('renders correctly the form', async () => {
+    const screen = await renderScreen();
+    expect(screen.toJSON()).toMatchSnapshot();
+  });
+
+  test('explains each setting in its section footer', async () => {
+    const screen = await renderScreen();
+
+    expect(
+      screen.getByText('screens.customizeAssistant.temperatureSubtitle'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('screens.customizeAssistant.thinkingSubtitle'),
+    ).toBeTruthy();
+  });
+
+  test('toggling thinking persists the config', async () => {
+    const screen = await renderScreen();
+
+    await fireEvent(
+      control(screen, 'Toggle', 'screens.customizeAssistant.thinking'),
+      'isOnChange',
+      false,
+    );
+
+    expect(getAppState().assistantConfig).toEqual({
+      ...DEFAULT_ASSISTANT_CONFIG,
+      thinking: false,
+    });
+  });
+
+  test('the temperature is saved when the slider is released', async () => {
+    const screen = await renderScreen();
+    const slider = control(screen, 'SwiftUISlider');
+
+    await fireEvent(slider, 'valueChange', 1.5);
+    expect(getAppState().assistantConfig).toBeUndefined();
+    expect(screen.getByText('1.5')).toBeTruthy();
+
+    await fireEvent(slider, 'editingChanged', false);
+    expect(getAppState().assistantConfig).toEqual({
+      ...DEFAULT_ASSISTANT_CONFIG,
+      temperature: 1.5,
+    });
+  });
+
+  test('the stepper saves max tokens within its bounds', async () => {
+    const screen = await renderScreen();
+    const stepper = control(
+      screen,
+      'Stepper',
+      'screens.customizeAssistant.maxTokens',
+    );
+
+    expect(stepper.props).toMatchObject({
+      min: TOKENS_MIN,
+      max: TOKENS_MAX,
+      step: TOKENS_STEP,
+    });
+
+    await fireEvent(stepper, 'valueChange', TOKENS_MAX);
+    expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MAX);
+  });
+
+  test('the system prompt is saved when the field loses focus', async () => {
+    const screen = await renderScreen();
+    const field = control(screen, 'SwiftUITextField');
+
+    await fireEvent(field, 'textChange', 'You are a pirate.');
+    expect(getAppState().assistantConfig).toBeUndefined();
+
+    await fireEvent(field, 'focusChange', false);
+    expect(getAppState().assistantConfig).toEqual({
+      ...DEFAULT_ASSISTANT_CONFIG,
+      systemPrompt: 'You are a pirate.',
+    });
+  });
+
+  describe('with a transcription model in use', () => {
+    beforeEach(() => {
+      mockUseSlotModel.mockReturnValue(
+        buildModel(11, {
+          pipeline: ModelPipeline.speechToText,
+          family: 'Whisper',
+        }),
+      );
+    });
+
+    test('picking a language persists its Whisper code, Automatic clears it', async () => {
+      const screen = await renderScreen();
+      const picker = control(
+        screen,
+        'Picker',
+        'screens.customizeAssistant.sttLanguage',
+      );
+
+      await fireEvent(picker, 'selectionChange', 'da');
+      expect(getAppState().assistantConfig?.sttLanguage).toBe('da');
+
+      await fireEvent(picker, 'selectionChange', '');
+      expect(getAppState().assistantConfig?.sttLanguage).toBeUndefined();
+    });
   });
 });

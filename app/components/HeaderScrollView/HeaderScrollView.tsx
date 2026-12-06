@@ -40,6 +40,7 @@ export const HeaderScrollView: React.FC<HeaderScrollViewProps> = ({
   ref,
   ...props
 }) => {
+  const { backgroundColor } = StyleSheet.flatten(props.style) ?? {};
   const headerHeight = useHeaderHeight();
   const { bottom, left, right } = useSafeAreaInsets();
   const blurTargetRef = useRef<ComponentRef<typeof View>>(null);
@@ -70,7 +71,13 @@ export const HeaderScrollView: React.FC<HeaderScrollViewProps> = ({
           ]}
         />
       </BlurTargetView>
-      <GlassScrollEdge anchor={headerHeight} blurTarget={blurTargetRef} />
+      <GlassScrollEdge
+        anchor={headerHeight}
+        blurTarget={blurTargetRef}
+        color={
+          typeof backgroundColor === 'string' ? backgroundColor : undefined
+        }
+      />
     </View>
   );
 };

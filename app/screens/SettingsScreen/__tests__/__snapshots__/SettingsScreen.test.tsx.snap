@@ -8,152 +8,522 @@ exports[`renders correctly SettingsScreen 1`] = `
     }
   }
 >
-  <RCTScrollView
-    contentContainerStyle={
-      [
-        {
-          "paddingBottom": 20,
-        },
-        {
-          "paddingLeft": 0,
-          "paddingRight": 0,
-          "paddingTop": 0,
-        },
-        false,
-      ]
-    }
-    contentInset={
-      {
-        "bottom": 0,
-      }
-    }
-    contentInsetAdjustmentBehavior="never"
-    scrollIndicatorInsets={
-      {
-        "bottom": 0,
-        "top": 0,
-      }
-    }
+  <Host
+    seedColor="#b44618"
     style={
-      [
-        {
-          "flex": 1,
-          "paddingHorizontal": 16,
-          "paddingTop": 16,
-        },
-        {
-          "backgroundColor": "#FFFFFF",
-        },
-      ]
+      {
+        "flex": 1,
+      }
     }
   >
-    <View>
-      <Text>
-        screens.settings.app
-      </Text>
-      <ListItem
-        androidIconName="tune"
-        iconColor="#b44618"
-        iosIconName="slider.horizontal.3"
-        onPress={[Function]}
-        subtitle="screens.settings.customizeSubtitle"
-        title="screens.settings.customize"
-      />
-      <ListItem
-        androidIconName="translate"
-        iconColor="#b44618"
-        iosIconName="character.bubble"
-        onPress={[Function]}
-        subtitle="screens.settings.languageSubtitle"
-        title="screens.settings.language"
-      />
-      <ListItem
-        androidIconName="mail"
-        iconColor="#b44618"
-        iosIconName="envelope"
-        onPress={[Function]}
-        subtitle="screens.settings.feedbackSubtitle"
-        title="screens.settings.feedback"
-      />
-      <ListItem
-        androidIconName="star"
-        iconColor="#b44618"
-        iosIconName="star"
-        onPress={[Function]}
-        subtitle="screens.settings.rateAppSubtitle"
-        title="screens.settings.rateApp"
-      />
-      <Text
-        style={
+    <Form
+      modifiers={
+        [
           {
-            "paddingTop": 20,
-          }
-        }
-      >
-        screens.settings.about
-      </Text>
-      <ListItem
-        androidIconName="code"
-        iconColor="#e27426"
-        iosIconName="chevron.left.forwardslash.chevron.right"
-        onPress={[Function]}
-        subtitle="screens.settings.nobodywhoGithubSubtitle"
-        title="screens.settings.nobodywhoGithub"
-      />
-      <ListItem
-        androidIconName="link"
-        iconColor="#e27426"
-        iosIconName="link"
-        onPress={[Function]}
-        subtitle="screens.settings.linksSubtitle"
-        title="screens.settings.links"
-      />
-      <ListItem
-        androidIconName="description"
-        iconColor="#e27426"
-        iosIconName="doc.text"
-        onPress={[Function]}
-        subtitle="screens.settings.termsSubtitle"
-        title="screens.settings.terms"
-      />
-      <ListItem
-        androidIconName="privacy_tip"
-        iconColor="#e27426"
-        iosIconName="lock.shield"
-        onPress={[Function]}
-        subtitle="screens.settings.privacyPolicySubtitle"
-        title="screens.settings.privacyPolicy"
-      />
-      <ListItem
-        androidIconName="license"
-        iconColor="#e27426"
-        iosIconName="checkmark.seal.fill"
-        onPress={[Function]}
-        subtitle="screens.settings.acknowledgementsSubtitle"
-        title="screens.settings.acknowledgements"
-      />
-      <Text
-        bold={true}
-        style={
+            "args": [
+              "hidden",
+            ],
+            "modifier": "scrollContentBackground",
+          },
           {
-            "paddingTop": 64,
-          }
-        }
-        variant="h3"
-      >
-        Local AI by NobodyWho
-      </Text>
-      <Text
-        style={
+            "args": [
+              "#f7f7f7",
+            ],
+            "modifier": "background",
+          },
           {
-            "paddingTop": 8,
-          }
-        }
-        variant="body2"
-      >
-        version 1.0.0 • build 1
-      </Text>
-    </View>
-  </RCTScrollView>
+            "args": [
+              "scrollEdgeEffectHidden",
+              {
+                "edges": "top",
+              },
+            ],
+            "modifier": "createModifier",
+          },
+        ]
+      }
+    >
+      <Section>
+        <SectionHeader>
+          <Text>
+            screens.settings.app
+          </Text>
+        </SectionHeader>
+        <SwiftUIButton
+          onPress={[Function]}
+        >
+          <HStack
+            spacing={8}
+          >
+            <Label
+              modifiers={
+                [
+                  {
+                    "args": [
+                      "primary",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              title="screens.settings.customize"
+            />
+            <Spacer />
+            <SwiftUIImage
+              modifiers={
+                [
+                  {
+                    "args": [
+                      {
+                        "textStyle": "footnote",
+                        "weight": "semibold",
+                      },
+                    ],
+                    "modifier": "font",
+                  },
+                  {
+                    "args": [
+                      "gray",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              systemName="chevron.right"
+            />
+          </HStack>
+        </SwiftUIButton>
+        <SwiftUIButton
+          onPress={[Function]}
+        >
+          <HStack
+            spacing={8}
+          >
+            <Label
+              modifiers={
+                [
+                  {
+                    "args": [
+                      "primary",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              title="screens.settings.language"
+            />
+            <Spacer />
+            <SwiftUIImage
+              modifiers={
+                [
+                  {
+                    "args": [
+                      {
+                        "textStyle": "footnote",
+                        "weight": "semibold",
+                      },
+                    ],
+                    "modifier": "font",
+                  },
+                  {
+                    "args": [
+                      "gray",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              systemName="chevron.right"
+            />
+          </HStack>
+        </SwiftUIButton>
+        <SwiftUIButton
+          onPress={[Function]}
+        >
+          <HStack
+            spacing={8}
+          >
+            <Label
+              modifiers={
+                [
+                  {
+                    "args": [
+                      "primary",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              title="screens.settings.feedback"
+            />
+            <Spacer />
+            <SwiftUIImage
+              modifiers={
+                [
+                  {
+                    "args": [
+                      {
+                        "textStyle": "footnote",
+                        "weight": "semibold",
+                      },
+                    ],
+                    "modifier": "font",
+                  },
+                  {
+                    "args": [
+                      "gray",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              systemName="chevron.right"
+            />
+          </HStack>
+        </SwiftUIButton>
+        <SwiftUIButton
+          onPress={[Function]}
+        >
+          <HStack
+            spacing={8}
+          >
+            <Label
+              modifiers={
+                [
+                  {
+                    "args": [
+                      "primary",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              title="screens.settings.rateApp"
+            />
+            <Spacer />
+            <SwiftUIImage
+              modifiers={
+                [
+                  {
+                    "args": [
+                      {
+                        "textStyle": "footnote",
+                        "weight": "semibold",
+                      },
+                    ],
+                    "modifier": "font",
+                  },
+                  {
+                    "args": [
+                      "gray",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              systemName="chevron.right"
+            />
+          </HStack>
+        </SwiftUIButton>
+      </Section>
+      <Section>
+        <SectionHeader>
+          <Text>
+            screens.settings.about
+          </Text>
+        </SectionHeader>
+        <SectionFooter>
+          <VStack
+            modifiers={
+              [
+                {
+                  "args": [
+                    {
+                      "maxWidth": Infinity,
+                    },
+                  ],
+                  "modifier": "frame",
+                },
+                {
+                  "args": [
+                    {
+                      "top": 32,
+                    },
+                  ],
+                  "modifier": "padding",
+                },
+              ]
+            }
+            spacing={4}
+          >
+            <Text
+              modifiers={
+                [
+                  {
+                    "args": [
+                      {
+                        "textStyle": "headline",
+                      },
+                    ],
+                    "modifier": "font",
+                  },
+                  {
+                    "args": [
+                      "primary",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+            >
+              Local AI by NobodyWho
+            </Text>
+            <Text
+              modifiers={
+                [
+                  {
+                    "args": [
+                      {
+                        "textStyle": "footnote",
+                      },
+                    ],
+                    "modifier": "font",
+                  },
+                  {
+                    "args": [
+                      "secondary",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+            >
+              version 1.0.0 • build 1
+            </Text>
+          </VStack>
+        </SectionFooter>
+        <SwiftUIButton
+          onPress={[Function]}
+        >
+          <HStack
+            spacing={8}
+          >
+            <Label
+              modifiers={
+                [
+                  {
+                    "args": [
+                      "primary",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              title="screens.settings.nobodywhoGithub"
+            />
+            <Spacer />
+            <SwiftUIImage
+              modifiers={
+                [
+                  {
+                    "args": [
+                      {
+                        "textStyle": "footnote",
+                        "weight": "semibold",
+                      },
+                    ],
+                    "modifier": "font",
+                  },
+                  {
+                    "args": [
+                      "gray",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              systemName="chevron.right"
+            />
+          </HStack>
+        </SwiftUIButton>
+        <SwiftUIButton
+          onPress={[Function]}
+        >
+          <HStack
+            spacing={8}
+          >
+            <Label
+              modifiers={
+                [
+                  {
+                    "args": [
+                      "primary",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              title="screens.settings.links"
+            />
+            <Spacer />
+            <SwiftUIImage
+              modifiers={
+                [
+                  {
+                    "args": [
+                      {
+                        "textStyle": "footnote",
+                        "weight": "semibold",
+                      },
+                    ],
+                    "modifier": "font",
+                  },
+                  {
+                    "args": [
+                      "gray",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              systemName="chevron.right"
+            />
+          </HStack>
+        </SwiftUIButton>
+        <SwiftUIButton
+          onPress={[Function]}
+        >
+          <HStack
+            spacing={8}
+          >
+            <Label
+              modifiers={
+                [
+                  {
+                    "args": [
+                      "primary",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              title="screens.settings.terms"
+            />
+            <Spacer />
+            <SwiftUIImage
+              modifiers={
+                [
+                  {
+                    "args": [
+                      {
+                        "textStyle": "footnote",
+                        "weight": "semibold",
+                      },
+                    ],
+                    "modifier": "font",
+                  },
+                  {
+                    "args": [
+                      "gray",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              systemName="chevron.right"
+            />
+          </HStack>
+        </SwiftUIButton>
+        <SwiftUIButton
+          onPress={[Function]}
+        >
+          <HStack
+            spacing={8}
+          >
+            <Label
+              modifiers={
+                [
+                  {
+                    "args": [
+                      "primary",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              title="screens.settings.privacyPolicy"
+            />
+            <Spacer />
+            <SwiftUIImage
+              modifiers={
+                [
+                  {
+                    "args": [
+                      {
+                        "textStyle": "footnote",
+                        "weight": "semibold",
+                      },
+                    ],
+                    "modifier": "font",
+                  },
+                  {
+                    "args": [
+                      "gray",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              systemName="chevron.right"
+            />
+          </HStack>
+        </SwiftUIButton>
+        <SwiftUIButton
+          onPress={[Function]}
+        >
+          <HStack
+            spacing={8}
+          >
+            <Label
+              modifiers={
+                [
+                  {
+                    "args": [
+                      "primary",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              title="screens.settings.acknowledgements"
+            />
+            <Spacer />
+            <SwiftUIImage
+              modifiers={
+                [
+                  {
+                    "args": [
+                      {
+                        "textStyle": "footnote",
+                        "weight": "semibold",
+                      },
+                    ],
+                    "modifier": "font",
+                  },
+                  {
+                    "args": [
+                      "gray",
+                    ],
+                    "modifier": "foregroundStyle",
+                  },
+                ]
+              }
+              systemName="chevron.right"
+            />
+          </HStack>
+        </SwiftUIButton>
+      </Section>
+    </Form>
+  </Host>
 </View>
 `;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import {
   render,
   fireEvent,
@@ -43,92 +43,150 @@ const findRow = async (title: string) => {
 const respondWith = (body: unknown) =>
   mockFetch(async () => ({ ok: true, json: async () => body }));
 
-test('lists the model licences first, then the others', async () => {
-  respondWith(licences);
-  await render(<AcknowledgementsScreen />);
+describe('on Android', () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+  });
 
-  await findRow('LFM2.5');
-  const texts = screen.container
-    .queryAll(
-      node =>
-        typeof node.props.title === 'string' ||
-        typeof node.props.children === 'string',
-    )
-    .map(node => node.props.title ?? node.props.children);
-  const order = [
-    'screens.acknowledgements.models',
-    'LFM2.5',
-    'Silero VAD',
-    'screens.acknowledgements.others',
-    'screens.acknowledgements.webSearch',
-    'screens.acknowledgements.searchProviders',
-    'DuckDuckGo',
-    'Brave Search',
-    'Mojeek',
-  ].map(text => texts.indexOf(text));
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
-  expect(order).not.toContain(-1);
-  expect([...order].sort((a, b) => a - b)).toEqual(order);
-  expect(byTitle('LFM2.5').props.subtitle).toBe('LFM Open License v1.0');
+  test('lists the model licences first, then the others', async () => {
+    respondWith(licences);
+    await render(<AcknowledgementsScreen />);
+
+    await findRow('LFM2.5');
+    const texts = screen.container
+      .queryAll(
+        node =>
+          typeof node.props.title === 'string' ||
+          typeof node.props.children === 'string',
+      )
+      .map(node => node.props.title ?? node.props.children);
+    const order = [
+      'screens.acknowledgements.models',
+      'LFM2.5',
+      'Silero VAD',
+      'screens.acknowledgements.others',
+      'screens.acknowledgements.webSearch',
+      'screens.acknowledgements.searchProviders',
+      'DuckDuckGo',
+      'Brave Search',
+      'Mojeek',
+    ].map(text => texts.indexOf(text));
+
+    expect(order).not.toContain(-1);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(byTitle('LFM2.5').props.subtitle).toBe('LFM Open License v1.0');
+  });
+
+  test('pressing a model licence opens its url', async () => {
+    respondWith(licences);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await render(<AcknowledgementsScreen />);
+
+    await fireEvent.press(await findRow('Silero VAD'));
+
+    expect(openURL).toHaveBeenCalledWith(licences[1].url);
+    openURL.mockRestore();
+  });
+
+  test('pressing the web search licence opens the Private Mind licence', async () => {
+    respondWith(licences);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await render(<AcknowledgementsScreen />);
+
+    await fireEvent.press(await findRow('screens.acknowledgements.webSearch'));
+
+    expect(openURL).toHaveBeenCalledWith(
+      'https://github.com/software-mansion-labs/private-mind/blob/main/LICENSE',
+    );
+    openURL.mockRestore();
+  });
+
+  test('keeps the other licences and offers a retry when the models fail', async () => {
+    const fetchMock = mockFetch(async () => ({ ok: false, status: 500 }));
+    await render(<AcknowledgementsScreen />);
+
+    expect(
+      await screen.findByText('screens.acknowledgements.loadFailed'),
+    ).toBeTruthy();
+    expect(byTitle('screens.acknowledgements.webSearch')).toBeTruthy();
+
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      json: async () => licences,
+    }));
+    await fireEvent.press(byTitle('common.retry'));
+
+    expect(await findRow('LFM2.5')).toBeTruthy();
+    expect(
+      screen.queryByText('screens.acknowledgements.loadFailed'),
+    ).toBeNull();
+  });
+
+  test('credits the web search providers, opening their terms as external links', async () => {
+    respondWith(licences);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await render(<AcknowledgementsScreen />);
+
+    const duckDuckGo = await findRow('DuckDuckGo');
+    expect(duckDuckGo.props.subtitle).toBe(
+      'screens.acknowledgements.searchResultsAndIcons',
+    );
+    expect(duckDuckGo.props.external).toBe(true);
+    expect(byTitle('LFM2.5').props.external).toBe(true);
+
+    await fireEvent.press(duckDuckGo);
+
+    expect(openURL).toHaveBeenCalledWith('https://duckduckgo.com/terms');
+    openURL.mockRestore();
+  });
 });
 
-test('pressing a model licence opens its url', async () => {
-  respondWith(licences);
-  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-  await render(<AcknowledgementsScreen />);
+describe('on iOS', () => {
+  test('lists each group in its own section, licence types as row values', async () => {
+    respondWith(licences);
+    await render(<AcknowledgementsScreen />);
 
-  await fireEvent.press(await findRow('Silero VAD'));
+    await findRow('LFM2.5');
+    const sections = screen.container.queryAll(node => node.type === 'Section');
+    expect(sections).toHaveLength(3);
+    expect(screen.getByText('LFM Open License v1.0')).toBeTruthy();
+    expect(
+      screen.queryByText('screens.acknowledgements.searchResultsAndIcons'),
+    ).toBeNull();
+  });
 
-  expect(openURL).toHaveBeenCalledWith(licences[1].url);
-  openURL.mockRestore();
-});
+  test('pressing a licence opens its url', async () => {
+    respondWith(licences);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await render(<AcknowledgementsScreen />);
 
-test('pressing the web search licence opens the Private Mind licence', async () => {
-  respondWith(licences);
-  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-  await render(<AcknowledgementsScreen />);
+    await fireEvent.press(await findRow('Silero VAD'));
 
-  await fireEvent.press(await findRow('screens.acknowledgements.webSearch'));
+    expect(openURL).toHaveBeenCalledWith(licences[1].url);
+    openURL.mockRestore();
+  });
 
-  expect(openURL).toHaveBeenCalledWith(
-    'https://github.com/software-mansion-labs/private-mind/blob/main/LICENSE',
-  );
-  openURL.mockRestore();
-});
+  test('offers a retry when the models fail', async () => {
+    const fetchMock = mockFetch(async () => ({ ok: false, status: 500 }));
+    await render(<AcknowledgementsScreen />);
 
-test('keeps the other licences and offers a retry when the models fail', async () => {
-  const fetchMock = mockFetch(async () => ({ ok: false, status: 500 }));
-  await render(<AcknowledgementsScreen />);
+    expect(
+      await screen.findByText('screens.acknowledgements.loadFailed'),
+    ).toBeTruthy();
 
-  expect(
-    await screen.findByText('screens.acknowledgements.loadFailed'),
-  ).toBeTruthy();
-  expect(byTitle('screens.acknowledgements.webSearch')).toBeTruthy();
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      json: async () => licences,
+    }));
+    const [retry] = screen.container.queryAll(
+      node => node.props.label === 'common.retry',
+    );
+    await fireEvent.press(retry);
 
-  fetchMock.mockImplementation(async () => ({
-    ok: true,
-    json: async () => licences,
-  }));
-  await fireEvent.press(byTitle('common.retry'));
-
-  expect(await findRow('LFM2.5')).toBeTruthy();
-  expect(screen.queryByText('screens.acknowledgements.loadFailed')).toBeNull();
-});
-
-test('credits the web search providers, opening their terms as external links', async () => {
-  respondWith(licences);
-  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-  await render(<AcknowledgementsScreen />);
-
-  const duckDuckGo = await findRow('DuckDuckGo');
-  expect(duckDuckGo.props.subtitle).toBe(
-    'screens.acknowledgements.searchResultsAndIcons',
-  );
-  expect(duckDuckGo.props.external).toBe(true);
-  expect(byTitle('LFM2.5').props.external).toBe(true);
-
-  await fireEvent.press(duckDuckGo);
-
-  expect(openURL).toHaveBeenCalledWith('https://duckduckgo.com/terms');
-  openURL.mockRestore();
+    expect(await findRow('LFM2.5')).toBeTruthy();
+  });
 });

@@ -61,10 +61,12 @@ const toSections = (models: readonly Model[]): ModelSection[] =>
 
 interface DownloadedModelsProps {
   deleteMode: boolean;
+  bordered?: boolean;
 }
 
 export const DownloadedModels: React.FC<DownloadedModelsProps> = ({
   deleteMode,
+  bordered = true,
 }) => {
   const { t } = useTranslation();
   const { colors } = useStyled();
@@ -174,6 +176,7 @@ export const DownloadedModels: React.FC<DownloadedModelsProps> = ({
             <ModelCard
               key={model.id}
               isDownloaded
+              bordered={bordered}
               deleteMode={deleteMode && !isSystemModel(model)}
               isSelected={inUseIdFor(model.pipeline) === model.id}
               model={model}

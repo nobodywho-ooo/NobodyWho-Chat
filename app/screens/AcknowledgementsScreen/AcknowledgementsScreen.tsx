@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Platform } from 'react-native';
+import {
+  Button,
+  ProgressView,
+  Section,
+  Text as SwiftUIText,
+} from '@expo/ui/swift-ui';
+import { foregroundStyle } from '@expo/ui/swift-ui/modifiers';
 import { useTranslation } from 'react-i18next';
 import {
   APP_LICENCES,
@@ -9,7 +16,14 @@ import {
   WEB_SEARCH_PROVIDERS,
 } from 'helpers';
 import { useStyled } from 'hooks';
-import { ErrorView, HeaderScrollView, ListItem, Text } from 'components';
+import {
+  ErrorView,
+  HeaderScrollView,
+  ListItem,
+  NativeForm,
+  NativeFormRow,
+  Text,
+} from 'components';
 import { Spacings } from 'style';
 import { ModelLicence } from 'types';
 
@@ -72,13 +86,72 @@ export const AcknowledgementsScreen: React.FC = () => {
     ));
   };
 
+  if (Platform.OS === 'ios') {
+    const sectionHeader = (key: string) => (
+      <SwiftUIText>{t(`screens.acknowledgements.${key}`)}</SwiftUIText>
+    );
+
+    const renderNativeModelLicences = () => {
+      if (modelLicences === 'loading') {
+        return <ProgressView />;
+      }
+
+      if (modelLicences === 'failed') {
+        return (
+          <>
+            <SwiftUIText modifiers={[foregroundStyle('secondary')]}>
+              {t('screens.acknowledgements.loadFailed')}
+            </SwiftUIText>
+            <Button label={t('common.retry')} onPress={load} />
+          </>
+        );
+      }
+
+      return modelLicences.map(licence => (
+        <NativeFormRow
+          key={licence.id}
+          title={licence.modelName}
+          value={licence.licenceType}
+          external
+          onPress={() => openExternalUrl(licence.url)}
+        />
+      ));
+    };
+
+    return (
+      <NativeForm>
+        <Section header={sectionHeader('models')}>
+          {renderNativeModelLicences()}
+        </Section>
+        <Section header={sectionHeader('others')}>
+          {APP_LICENCES.map(licence => (
+            <NativeFormRow
+              key={licence.titleKey}
+              title={t(licence.titleKey)}
+              value={licence.licenceType}
+              external
+              onPress={() => openExternalUrl(licence.url)}
+            />
+          ))}
+        </Section>
+        <Section header={sectionHeader('searchProviders')}>
+          {WEB_SEARCH_PROVIDERS.map(provider => (
+            <NativeFormRow
+              key={provider.name}
+              title={provider.name}
+              external
+              onPress={() => openExternalUrl(provider.url)}
+            />
+          ))}
+        </Section>
+      </NativeForm>
+    );
+  }
+
   return (
     <HeaderScrollView
       style={[styles.container, { backgroundColor: colors.surface }]}
-      contentContainerStyle={[
-        styles.content,
-        { paddingBottom: Spacings.xl },
-      ]}
+      contentContainerStyle={[styles.content, { paddingBottom: Spacings.xl }]}
     >
       <Text variant="h3" style={styles.heading}>
         {t('screens.acknowledgements.models')}

@@ -44,7 +44,7 @@ export const SelectablePill: React.FC<SelectablePillProps> = ({
         {
           backgroundColor: selected
             ? colors.ctaSurfacePrimary
-            : colors.surfaceSecondary,
+            : colors.surfaceSelectable,
           borderColor: selected ? 'transparent' : colors.border,
         },
         pressed && { opacity: 0.7 },

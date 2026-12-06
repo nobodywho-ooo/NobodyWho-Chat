@@ -54,7 +54,7 @@ export const DownloadedModelsSection: React.FC = () => {
       </View>
 
       {hasModels ? (
-        <DownloadedModels deleteMode={deleteMode} />
+        <DownloadedModels deleteMode={deleteMode} bordered={false} />
       ) : (
         <Text>{t('screens.downloadedModels.noModelDownloaded')}</Text>
       )}

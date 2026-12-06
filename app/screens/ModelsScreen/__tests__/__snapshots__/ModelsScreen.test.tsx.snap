@@ -39,7 +39,7 @@ exports[`0 models to download (network failure), 0 models downloaded and no mode
           "paddingHorizontal": 16,
         },
         {
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#f7f7f7",
         },
       ]
     }
@@ -471,7 +471,7 @@ exports[`0 models to download (network failure), 1 model downloaded and 1 in use
           "paddingHorizontal": 16,
         },
         {
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#f7f7f7",
         },
       ]
     }
@@ -903,7 +903,7 @@ exports[`2 models to download, 2 models downloaded and 1 in use 1`] = `
           "paddingHorizontal": 16,
         },
         {
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#f7f7f7",
         },
       ]
     }
@@ -1253,6 +1253,7 @@ exports[`2 models to download, 2 models downloaded and 1 in use 1`] = `
         </View>
       </View>
       <ModelCard
+        bordered={false}
         model={
           {
             "author": "Author",
@@ -1274,6 +1275,7 @@ exports[`2 models to download, 2 models downloaded and 1 in use 1`] = `
         onPress={[Function]}
       />
       <ModelCard
+        bordered={false}
         model={
           {
             "author": "Author",

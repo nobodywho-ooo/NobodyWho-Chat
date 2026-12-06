@@ -53,10 +53,11 @@ interface GlassScrollEdgeProps {
   anchor: number;
   blurTarget?: RefObject<ComponentRef<typeof View> | null>;
   visible?: boolean;
+  color?: string;
 }
 
 export const GlassScrollEdge = React.memo(
-  ({ anchor, blurTarget, visible = true }: GlassScrollEdgeProps) => {
+  ({ anchor, blurTarget, visible = true, color }: GlassScrollEdgeProps) => {
     const theme = useTheme();
     const { colors } = useStyled();
 
@@ -84,9 +85,10 @@ export const GlassScrollEdge = React.memo(
 
     const dimStyle = useAnimatedStyle(() => ({ opacity: shown.get() }));
 
+    const dimColor = color ?? colors.surface;
     const dimColors = useMemo(
-      () => DIM_STOPS.map(({ alpha }) => withAlpha(colors.surface, alpha)),
-      [colors.surface],
+      () => DIM_STOPS.map(({ alpha }) => withAlpha(dimColor, alpha)),
+      [dimColor],
     );
 
     if (anchor <= 0) {

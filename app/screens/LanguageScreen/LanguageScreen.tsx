@@ -1,5 +1,7 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import { Picker, Section, Text as SwiftUIText } from '@expo/ui/swift-ui';
+import { labelsHidden, pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useTranslation } from 'react-i18next';
 import {
   APP_LANGUAGES,
@@ -10,7 +12,7 @@ import {
   setLanguagePreference,
 } from 'i18n';
 import { useStyled } from 'hooks';
-import { HeaderScrollView, PlatformIcon, Text } from 'components';
+import { HeaderScrollView, NativeForm, PlatformIcon, Text } from 'components';
 import { Spacings } from 'style';
 
 import styles from './LanguageScreen.styles';
@@ -60,6 +62,8 @@ const LanguageRow: React.FC<LanguageRowProps> = ({
   );
 };
 
+const SYSTEM = 'system';
+
 export const LanguageScreen: React.FC = () => {
   const { t } = useTranslation();
   const { colors } = useStyled();
@@ -73,19 +77,46 @@ export const LanguageScreen: React.FC = () => {
     setLanguagePreference(language);
   }, []);
 
+  const systemSubtitle = t('screens.language.systemSubtitle', {
+    language: APP_LANGUAGE_NAMES[getDeviceLanguage()],
+  });
+
+  if (Platform.OS === 'ios') {
+    return (
+      <NativeForm>
+        <Section footer={<SwiftUIText>{systemSubtitle}</SwiftUIText>}>
+          <Picker
+            label={t('navigation.language')}
+            selection={preference ?? SYSTEM}
+            onSelectionChange={(selection: string) =>
+              select(
+                selection === SYSTEM ? undefined : (selection as AppLanguage),
+              )
+            }
+            modifiers={[pickerStyle('inline'), labelsHidden()]}
+          >
+            <SwiftUIText modifiers={[tag(SYSTEM)]}>
+              {t('screens.language.system')}
+            </SwiftUIText>
+            {APP_LANGUAGES.map(language => (
+              <SwiftUIText key={language} modifiers={[tag(language)]}>
+                {APP_LANGUAGE_NAMES[language]}
+              </SwiftUIText>
+            ))}
+          </Picker>
+        </Section>
+      </NativeForm>
+    );
+  }
+
   return (
     <HeaderScrollView
       style={[styles.container, { backgroundColor: colors.surface }]}
-      contentContainerStyle={[
-        styles.content,
-        { paddingBottom: Spacings.xl },
-      ]}
+      contentContainerStyle={[styles.content, { paddingBottom: Spacings.xl }]}
     >
       <LanguageRow
         title={t('screens.language.system')}
-        subtitle={t('screens.language.systemSubtitle', {
-          language: APP_LANGUAGE_NAMES[getDeviceLanguage()],
-        })}
+        subtitle={systemSubtitle}
         selected={preference === undefined}
         onPress={() => select(undefined)}
       />

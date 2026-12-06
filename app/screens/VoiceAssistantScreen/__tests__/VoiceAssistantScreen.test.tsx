@@ -1,7 +1,10 @@
 import React from 'react';
-import { render, act } from '@testing-library/react-native';
+import { Platform } from 'react-native';
+import { render, act, fireEvent } from '@testing-library/react-native';
 
+import { getAppState, setAppState } from 'database';
 import { buildModel } from 'jest/factories/model';
+import { mockUseSlotModel } from 'jest/mock/hooks';
 import { ModelPipeline } from 'types';
 import { AiServiceProvider, useAiService } from 'services';
 
@@ -43,13 +46,13 @@ const CaptureService = () => {
   return null;
 };
 
-const renderScreen = async () =>
+const renderScreen = async (showPreferences = false) =>
   await render(
     <AiServiceProvider>
       <CaptureService />
       <VoiceAssistantScreen
         onOpenModels={jest.fn()}
-        showPreferences={false}
+        showPreferences={showPreferences}
         onCanOpenPreferencesChange={jest.fn()}
       />
     </AiServiceProvider>,
@@ -87,4 +90,43 @@ test('stays unavailable until the voice detection model is loaded too', async ()
 
   expect(screen.queryByText('screens.voiceAssistant.setup.title')).toBeNull();
   expect(screen.getByText('screens.voiceAssistant.status.idle')).toBeTruthy();
+});
+
+describe('preferences', () => {
+  beforeEach(async () => {
+    // Whisper matches no TTS engine, so only the speech-to-text block renders.
+    mockUseSlotModel.mockReturnValue(sttModel);
+    await setAppState({ assistantConfig: undefined });
+  });
+
+  afterEach(() => {
+    mockUseSlotModel.mockReturnValue(undefined);
+    jest.restoreAllMocks();
+  });
+
+  test('iOS shows the native sections, and picking a language saves it', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const screen = await renderScreen(true);
+
+    const [picker] = screen.container.queryAll(
+      node =>
+        node.type === 'Picker' &&
+        node.props.label === 'screens.customizeAssistant.sttLanguage',
+    );
+    await fireEvent(picker, 'selectionChange', 'da');
+
+    expect(getAppState().assistantConfig?.sttLanguage).toBe('da');
+  });
+
+  test('Android keeps the accordion', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const screen = await renderScreen(true);
+
+    expect(
+      screen.getByLabelText('screens.customizeAssistant.speechToText'),
+    ).toBeTruthy();
+    expect(
+      screen.container.queryAll(node => node.type === 'Picker'),
+    ).toHaveLength(0);
+  });
 });

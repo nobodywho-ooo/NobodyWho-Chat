@@ -104,6 +104,7 @@ exports[`renders downloaded models with one selected 1`] = `
             Text generation
           </Text>
           <ModelCard
+            bordered={true}
             deleteMode={false}
             isDownloaded={true}
             isSelected={false}
@@ -128,6 +129,7 @@ exports[`renders downloaded models with one selected 1`] = `
             onPress={[Function]}
           />
           <ModelCard
+            bordered={true}
             deleteMode={false}
             isDownloaded={true}
             isSelected={true}

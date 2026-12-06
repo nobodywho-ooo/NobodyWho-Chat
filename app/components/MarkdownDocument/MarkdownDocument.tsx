@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
+import { Platform } from 'react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 import { getMarkdownStyle, openExternalUrl } from 'helpers';
 import { useStyled, useThemeMode } from 'hooks';
@@ -26,9 +27,14 @@ export const MarkdownDocument: React.FC<MarkdownDocumentProps> = ({
     openExternalUrl(url);
   }, []);
 
+  const backgroundColor = Platform.select({
+    ios: colors.surfaceSecondary,
+    default: colors.surface,
+  });
+
   return (
     <HeaderScrollView
-      style={[styles.container, { backgroundColor: colors.surface }]}
+      style={[styles.container, { backgroundColor }]}
       contentContainerStyle={styles.content}
     >
       <EnrichedMarkdownText

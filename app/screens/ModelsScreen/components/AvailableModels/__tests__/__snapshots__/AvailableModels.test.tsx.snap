@@ -397,6 +397,7 @@ exports[`renders correctly AvailableModels with a list of models 1`] = `
     </View>
   </View>
   <ModelCard
+    bordered={false}
     model={
       {
         "author": "Author",
@@ -418,6 +419,7 @@ exports[`renders correctly AvailableModels with a list of models 1`] = `
     onPress={[MockFunction]}
   />
   <ModelCard
+    bordered={false}
     model={
       {
         "author": "Author",

@@ -127,7 +127,12 @@ const AvailableModelsView: React.FC<AvailableModelsProps> = ({
 
       {showModels &&
         visibleModels.map(model => (
-          <ModelCard key={model.id} model={model} onPress={onModelPress} />
+          <ModelCard
+            key={model.id}
+            bordered={false}
+            model={model}
+            onPress={onModelPress}
+          />
         ))}
 
       {hasFetched && !hasError && models.length === 0 && (
