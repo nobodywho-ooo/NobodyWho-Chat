@@ -63,8 +63,6 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   const bottomInset = use(BottomTabBarHeightContext) ?? insets.bottom;
 
   const isFocused = useIsFocused();
-  // Shared with the chat tab, which shows it while it's empty: it fades in
-  // only when coming from a chat that hid it.
   const glow = useSharedGlow(true, isFocused);
 
   const assistantConfig =
