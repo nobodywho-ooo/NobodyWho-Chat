@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Picker, Section, Text as SwiftUIText } from '@expo/ui/swift-ui';
+import { pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useTranslation } from 'react-i18next';
 import { AssistantConfig } from 'database';
 import { ttsEngineForModel } from 'helpers';
@@ -19,11 +21,8 @@ interface TextToSpeechPreferencesProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export const TextToSpeechPreferences: React.FC<
-  TextToSpeechPreferencesProps
-> = ({ voice, language, onChange, style }) => {
+export const useTextToSpeechOptions = () => {
   const { t } = useTranslation();
-  const { colors } = useStyled();
   const currentTtsModel = useSlotModel(ModelSlot.tts);
 
   // Voice and language are load-time options every engine takes, but each in
@@ -47,10 +46,6 @@ export const TextToSpeechPreferences: React.FC<
     [currentTtsModel, engine],
   );
 
-  if (voices.length === 0 && languages.length === 0) {
-    return null;
-  }
-
   // Supertonic presets are M1…M5/F1…F5, which read as "Male 1"/"Female 3";
   // every other engine names its voices ("bf_emma"), so show the code as-is.
   const voiceLabel = (code: string) => {
@@ -63,6 +58,20 @@ export const TextToSpeechPreferences: React.FC<
     }
     return code;
   };
+
+  return { voices, languages, voiceLabel };
+};
+
+export const TextToSpeechPreferences: React.FC<
+  TextToSpeechPreferencesProps
+> = ({ voice, language, onChange, style }) => {
+  const { t } = useTranslation();
+  const { colors } = useStyled();
+  const { voices, languages, voiceLabel } = useTextToSpeechOptions();
+
+  if (voices.length === 0 && languages.length === 0) {
+    return null;
+  }
 
   return (
     <Accordion
@@ -111,5 +120,71 @@ export const TextToSpeechPreferences: React.FC<
         </>
       )}
     </Accordion>
+  );
+};
+
+type TextToSpeechSectionProps = Omit<TextToSpeechPreferencesProps, 'style'>;
+
+export const TextToSpeechSection: React.FC<TextToSpeechSectionProps> = ({
+  voice,
+  language,
+  onChange,
+}) => {
+  const { t } = useTranslation();
+  const { voices, languages, voiceLabel } = useTextToSpeechOptions();
+
+  if (voices.length === 0 && languages.length === 0) {
+    return null;
+  }
+
+  const footer = [
+    voices.length > 0 && t('screens.customizeAssistant.voiceSubtitle'),
+    languages.length > 0 && t('screens.customizeAssistant.languageSubtitle'),
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <Section
+      header={
+        <SwiftUIText>
+          {t('screens.customizeAssistant.textToSpeech')}
+        </SwiftUIText>
+      }
+      footer={<SwiftUIText>{footer}</SwiftUIText>}
+    >
+      {voices.length > 0 && (
+        <Picker
+          label={t('screens.customizeAssistant.voice')}
+          selection={voice ?? null}
+          onSelectionChange={(code: string | null) =>
+            code !== null && onChange({ ttsVoice: code })
+          }
+          modifiers={[pickerStyle('menu')]}
+        >
+          {voices.map(code => (
+            <SwiftUIText key={code} modifiers={[tag(code)]}>
+              {voiceLabel(code)}
+            </SwiftUIText>
+          ))}
+        </Picker>
+      )}
+      {languages.length > 0 && (
+        <Picker
+          label={t('screens.customizeAssistant.language')}
+          selection={language ?? null}
+          onSelectionChange={(code: string | null) =>
+            code !== null && onChange({ ttsLanguage: code })
+          }
+          modifiers={[pickerStyle('menu')]}
+        >
+          {languages.map(option => (
+            <SwiftUIText key={option.code} modifiers={[tag(option.code)]}>
+              {option.name}
+            </SwiftUIText>
+          ))}
+        </Picker>
+      )}
+    </Section>
   );
 };

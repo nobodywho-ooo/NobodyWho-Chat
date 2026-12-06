@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Switch, TextInput, View } from 'react-native';
+import { Platform, Switch, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   AssistantConfig,
@@ -18,14 +18,25 @@ import {
 } from 'components';
 import { Spacings } from 'style';
 
+import { CustomizeAssistantForm } from './components/CustomizeAssistantForm/CustomizeAssistantForm';
+import {
+  TEMPERATURE_MAX,
+  TEMPERATURE_MIN,
+  TEMPERATURE_STEP,
+  TOKENS_MAX,
+  TOKENS_MIN,
+  TOKENS_STEP,
+} from './CustomizeAssistantScreen.constants';
 import styles from './CustomizeAssistantScreen.styles';
 
-export const TEMPERATURE_MIN = 0;
-export const TEMPERATURE_MAX = 2;
-export const TEMPERATURE_STEP = 0.1;
-export const TOKENS_MIN = 500;
-export const TOKENS_MAX = 12000;
-export const TOKENS_STEP = 500;
+export {
+  TEMPERATURE_MAX,
+  TEMPERATURE_MIN,
+  TEMPERATURE_STEP,
+  TOKENS_MAX,
+  TOKENS_MIN,
+  TOKENS_STEP,
+};
 
 export const CustomizeAssistantScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -57,6 +68,16 @@ export const CustomizeAssistantScreen: React.FC = () => {
     },
     [],
   );
+
+  if (Platform.OS === 'ios') {
+    return (
+      <CustomizeAssistantForm
+        config={config}
+        setLocal={setLocal}
+        savePreference={savePreference}
+      />
+    );
+  }
 
   const switchColors = {
     trackColor: { true: colors.primary },

@@ -34,7 +34,7 @@ export const WebSourceBadge: React.FC<WebSourceBadgeProps> = ({ source }) => {
       style={({ pressed }) => [
         styles.badgeContainer,
         {
-          backgroundColor: colors.surfaceSecondary,
+          backgroundColor: colors.surfaceMuted,
           borderColor: colors.border,
         },
         pressed && styles.pressedContainer,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import {
   render,
   fireEvent,
@@ -22,6 +22,29 @@ beforeEach(() => {
 
 test('renders correctly SettingsScreen', async () => {
   expect((await render(<SettingsScreen />)).toJSON()).toMatchSnapshot();
+});
+
+test('iOS renders native SwiftUI sections without subtitles', async () => {
+  const screen = await render(<SettingsScreen />);
+
+  expect(screen.getByText('screens.settings.app')).toBeTruthy();
+  expect(screen.getByText('screens.settings.about')).toBeTruthy();
+  expect(screen.getByText('Local AI by NobodyWho')).toBeTruthy();
+  expect(screen.queryByText('screens.settings.customizeSubtitle')).toBeNull();
+});
+
+test('Android keeps the list with subtitles', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const screen = await render(<SettingsScreen />);
+
+  expect(getRow(screen, 'screens.settings.customize').props.subtitle).toBe(
+    'screens.settings.customizeSubtitle',
+  );
+
+  await fireEvent.press(getRow(screen, 'screens.settings.language'));
+
+  expect(mockRouter.push).toHaveBeenCalledWith('/settings/language');
+  jest.restoreAllMocks();
 });
 
 // Models moved to the drawer, next to the conversations.

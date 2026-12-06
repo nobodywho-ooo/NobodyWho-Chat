@@ -1,0 +1,9 @@
+{
+  "name": "swiftui-modifiers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SwiftUI modifiers @expo/ui doesn't have, registered with its ViewModifierRegistry.",
+  "license": "UNLICENSED",
+  "author": "NobodyWho",
+  "homepage": "https://nobodywho.ai"
+}

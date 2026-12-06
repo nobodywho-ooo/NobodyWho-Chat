@@ -17,7 +17,7 @@ export const InUseModels: React.FC<InUseModelsProps> = ({ models }) => {
       <SectionHeader title={t('screens.models.inUse')} />
       {models.length === 0 && <Text>{t('screens.models.noModelInUse')}</Text>}
       {models.map(model => (
-        <ModelCard key={model.id} isSelected model={model} />
+        <ModelCard key={model.id} isSelected bordered={false} model={model} />
       ))}
     </>
   );

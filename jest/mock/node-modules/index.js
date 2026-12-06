@@ -815,6 +815,73 @@ jest.mock('expo-router/drawer', () => ({
 
 jest.mock('expo-symbols', () => ({ SymbolView: 'SymbolView' }));
 
+// @expo/ui SwiftUI views as host elements named after the component. Slot-like
+// props (Section header/footer, Label icon) render as named children, like the
+// native Slot views, so their text stays queryable. Button keeps onPress, so
+// fireEvent.press on anything inside a row reaches it. Controls keep their
+// callbacks (onIsOnChange, onValueChange, onSelectionChange…) for fireEvent.
+jest.mock('@expo/ui/swift-ui', () => {
+  const mockReact = require('react');
+  const slot = (name, node) =>
+    node ? mockReact.createElement(name, null, node) : null;
+  const view =
+    name =>
+    ({ children, ...props }) =>
+      mockReact.createElement(name, props, children);
+  return {
+    Host: view('Host'),
+    Form: view('Form'),
+    List: view('List'),
+    HStack: view('HStack'),
+    VStack: view('VStack'),
+    Spacer: view('Spacer'),
+    Text: view('Text'),
+    Image: view('SwiftUIImage'),
+    Button: view('SwiftUIButton'),
+    Toggle: view('Toggle'),
+    Slider: view('SwiftUISlider'),
+    Stepper: view('Stepper'),
+    TextField: view('SwiftUITextField'),
+    Picker: view('Picker'),
+    LabeledContent: view('LabeledContent'),
+    ProgressView: view('ProgressView'),
+    useNativeState: initialValue => {
+      const [state] = mockReact.useState(() => ({ value: initialValue }));
+      return state;
+    },
+    Section: ({ header, footer, children, ...props }) =>
+      mockReact.createElement(
+        'Section',
+        props,
+        slot('SectionHeader', header),
+        slot('SectionFooter', footer),
+        children,
+      ),
+    Label: ({ icon, children, ...props }) =>
+      mockReact.createElement(
+        'Label',
+        props,
+        slot('LabelIcon', icon),
+        children,
+      ),
+  };
+});
+
+// Every modifier is a plain { modifier, args } record.
+jest.mock(
+  '@expo/ui/swift-ui/modifiers',
+  () =>
+    new Proxy(
+      { __esModule: true },
+      {
+        get: (target, name) =>
+          name in target
+            ? target[name]
+            : (...args) => ({ modifier: name, args }),
+      },
+    ),
+);
+
 // The native sheet as a host element, mounted only while open (its `lazy`
 // behaviour). Tests close it through its props: onIndexChange(0) is a drag
 // down or a scrim tap.

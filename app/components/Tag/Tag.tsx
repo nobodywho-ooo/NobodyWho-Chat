@@ -31,7 +31,7 @@ export const Tag: React.FC<TagProps> = ({
   const { textColor, backgroundColor } = {
     default: {
       textColor: colors.onSurfaceVariant,
-      backgroundColor: colors.surfaceSecondary,
+      backgroundColor: colors.surfaceMuted,
     },
     highlight: {
       textColor: colors.onSurface,

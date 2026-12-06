@@ -51,7 +51,7 @@ const SourceRow: React.FC<SourceRowProps> = ({ source, isLast }) => {
       <View
         style={[
           styles.faviconContainer,
-          { backgroundColor: colors.surfaceSecondary },
+          { backgroundColor: colors.surfaceMuted },
         ]}
       >
         {url ? (

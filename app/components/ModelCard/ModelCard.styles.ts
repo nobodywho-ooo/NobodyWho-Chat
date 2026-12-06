@@ -1,7 +1,6 @@
 import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
 import { isIOS } from 'helpers';
 import { NWColors, Spacings } from 'style';
-import { Theme } from 'types';
 
 const BORDER_WIDTH = 1;
 const BORDER_WIDTH_IOS = 1.5;
@@ -20,12 +19,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: Spacings.md - (BORDER_WIDTH_IOS - BORDER_WIDTH),
     marginBottom: Spacings.md,
-  },
-  raisedLightIOS: {
-    boxShadow: '0px 4px 16px rgba(0, 0, 0, 0.08)',
-  },
-  raisedDarkIOS: {
-    boxShadow: '0px 4px 16px rgba(0, 0, 0, 0.6)',
   },
   headerContainer: {
     flexDirection: 'row',
@@ -68,19 +61,20 @@ export default styles;
 
 interface ContainerStyleOptions {
   isSelected?: boolean;
-  theme: Theme;
+  bordered: boolean;
   colors: NWColors;
 }
 
 const iosContainerStyle = ({
   isSelected,
-  theme,
+  bordered,
   colors,
 }: ContainerStyleOptions): StyleProp<ViewStyle> => [
   styles.container,
   styles.containerIOS,
-  { backgroundColor: colors.surfaceRaised },
-  theme === 'light' ? styles.raisedLightIOS : styles.raisedDarkIOS,
+  bordered
+    ? { borderColor: colors.border }
+    : { backgroundColor: colors.surfaceRaised },
   isSelected && { borderColor: colors.onSurface },
 ];
 

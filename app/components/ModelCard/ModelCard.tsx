@@ -3,7 +3,6 @@ import { Pressable, StyleProp, View, ViewStyle } from 'react-native';
 import type { AndroidIconName, IosIconName } from 'types';
 import { useTranslation } from 'react-i18next';
 import { useStyled } from 'hooks';
-import { useTheme } from 'context';
 import {
   getFamilyIcon,
   getPipelineIcon,
@@ -27,6 +26,7 @@ const ACTION_ICON_SIZE = 24;
 
 interface ModelCardProps {
   style?: StyleProp<ViewStyle>;
+  bordered?: boolean;
   isSelected?: boolean;
   isDownloaded?: boolean;
   deleteMode?: boolean;
@@ -37,6 +37,7 @@ interface ModelCardProps {
 
 const ModelCardView: React.FC<ModelCardProps> = ({
   style,
+  bordered = true,
   isSelected,
   isDownloaded,
   deleteMode,
@@ -45,7 +46,6 @@ const ModelCardView: React.FC<ModelCardProps> = ({
   onPress,
 }) => {
   const { colors } = useStyled();
-  const theme = useTheme();
   const { t } = useTranslation();
   const { name, parameterCountBillions, sizeGB, pipeline, tags, family } =
     model;
@@ -74,7 +74,7 @@ const ModelCardView: React.FC<ModelCardProps> = ({
       accessibilityLabel={name}
       style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }, style]}
     >
-      <View style={getContainerStyle({ isSelected, theme, colors })}>
+      <View style={getContainerStyle({ isSelected, bordered, colors })}>
         <View style={styles.headerContainer}>
           {FamilyIcon && (
             <View style={styles.logoContainer}>

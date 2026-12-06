@@ -2600,6 +2600,9 @@ PODS:
     - SDWebImage/Core (~> 5.17)
   - SocketRocket (0.7.1):
     - ReactNativeDependencies
+  - SwiftUIModifiers (1.0.0):
+    - ExpoModulesCore
+    - ExpoUI
   - SystemModelInfo (1.0.0):
     - ExpoModulesCore
   - uniffi-bindgen-react-native (0.31.0-6):
@@ -2748,6 +2751,7 @@ DEPENDENCIES:
   - RNSVG (from `../node_modules/react-native-svg`)
   - RNWorklets (from `../node_modules/react-native-worklets`)
   - SocketRocket (from `build/rndeps-facades/SocketRocket`)
+  - SwiftUIModifiers (from `../modules/swiftui-modifiers/ios`)
   - SystemModelInfo (from `../modules/system-model-info/ios`)
   - uniffi-bindgen-react-native (from `../node_modules/uniffi-bindgen-react-native`)
   - Yoga (from `build/rncore-facades/Yoga`)
@@ -3031,6 +3035,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-worklets"
   SocketRocket:
     :path: build/rndeps-facades/SocketRocket
+  SwiftUIModifiers:
+    :path: "../modules/swiftui-modifiers/ios"
   SystemModelInfo:
     :path: "../modules/system-model-info/ios"
   uniffi-bindgen-react-native:
@@ -3178,6 +3184,7 @@ SPEC CHECKSUMS:
   SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
   SDWebImageWebPCoder: 0e06e365080397465cc73a7a9b472d8a3bd0f377
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
+  SwiftUIModifiers: 3dbd073751b1162ff840e170bb225eced224a131
   SystemModelInfo: eada17cdf63589dfb08e8441c64596a261b8dd91
   uniffi-bindgen-react-native: 2e8cb736eb89ee5ee87237c663cf586f8dc95710
   Yoga: d1c536142c5ff8ec8cd856ab2a7c227a1d875c8e

@@ -111,7 +111,7 @@ export default function MenuDrawerLayout() {
           headerShown: false,
           drawerStyle: [
             {
-              backgroundColor: colors.surfaceSecondary,
+              backgroundColor: colors.surfaceMuted,
               width: frame.width,
               overflow: 'hidden',
               borderTopRightRadius: isSidebarLayout ? 0 : Spacings.xxxl,

@@ -2,6 +2,7 @@ import React, { use, useCallback, useEffect } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   View,
@@ -12,10 +13,13 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  NativeForm,
   PlatformIcon,
   SpeechToTextPreferences,
+  SpeechToTextSection,
   Text,
   TextToSpeechPreferences,
+  TextToSpeechSection,
   EdgeGlow,
   useSharedGlow,
 } from 'components';
@@ -116,6 +120,26 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
       ? colors.ctaSurfaceSecondary
       : colors.ctaSurfacePrimary,
   };
+
+  if (Platform.OS === 'ios' && showPreferences) {
+    return (
+      <View
+        style={[styles.container, { backgroundColor: colors.surfaceSecondary }]}
+      >
+        <NativeForm>
+          <TextToSpeechSection
+            voice={assistantConfig.ttsVoice}
+            language={assistantConfig.ttsLanguage}
+            onChange={savePreference}
+          />
+          <SpeechToTextSection
+            language={assistantConfig.sttLanguage}
+            onChange={savePreference}
+          />
+        </NativeForm>
+      </View>
+    );
+  }
 
   return (
     <View

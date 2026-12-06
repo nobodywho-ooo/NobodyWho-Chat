@@ -124,12 +124,12 @@ export const ModelsScreen: React.FC = () => {
     [t],
   );
 
+  const backgroundColor = isIOS ? colors.surfaceSecondary : colors.surface;
+
   return (
     <>
       {downloadsToolbar}
-      <HeaderScrollView
-        style={[styles.container, { backgroundColor: colors.surface }]}
-      >
+      <HeaderScrollView style={[styles.container, { backgroundColor }]}>
         <ModelsTabs selected={tab} onSelect={setTab} />
 
         {(tab === 'discover' || tab === 'recommended') && (

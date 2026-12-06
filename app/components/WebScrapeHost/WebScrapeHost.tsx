@@ -79,10 +79,7 @@ export const WebScrapeHost: React.FC = () => {
             onMessage={handleMessage}
             onLoadEnd={handleLoadEnd}
             onNavigationStateChange={handleNavigationStateChange}
-            style={[
-              styles.webview,
-              { backgroundColor: colors.surfaceSecondary },
-            ]}
+            style={[styles.webview, { backgroundColor: colors.surfaceMuted }]}
           />
         </View>
 

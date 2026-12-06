@@ -16,6 +16,7 @@ import { IconButton, IconButtonIconProps } from './IconButton/IconButton';
 import { iconButtonSize } from './IconButton/IconButton.styles';
 import { ListItem } from './ListItem/ListItem';
 import { MarkdownDocument } from './MarkdownDocument/MarkdownDocument';
+import { NativeForm, NativeFormRow } from './NativeForm/NativeForm';
 import { MessageListItem } from './MessageListItem/MessageListItem';
 import { ModelCard } from './ModelCard/ModelCard';
 import {
@@ -33,8 +34,14 @@ import { Slider } from './Slider/Slider';
 import { Tag } from './Tag/Tag';
 import { Text, fontSizes } from './Text/Text';
 import { Toast } from './Toast/Toast';
-import { SpeechToTextPreferences } from './SpeechToTextPreferences/SpeechToTextPreferences';
-import { TextToSpeechPreferences } from './TextToSpeechPreferences/TextToSpeechPreferences';
+import {
+  SpeechToTextPreferences,
+  SpeechToTextSection,
+} from './SpeechToTextPreferences/SpeechToTextPreferences';
+import {
+  TextToSpeechPreferences,
+  TextToSpeechSection,
+} from './TextToSpeechPreferences/TextToSpeechPreferences';
 import { WebScrapeHost } from './WebScrapeHost/WebScrapeHost';
 
 export {
@@ -55,6 +62,8 @@ export {
   ListItem,
   MarkdownDocument,
   MessageListItem,
+  NativeForm,
+  NativeFormRow,
   ModelCard,
   ModelFeatureTags,
   hasModelFeatureTags,
@@ -66,9 +75,11 @@ export {
   ShimmerText,
   Slider,
   SpeechToTextPreferences,
+  SpeechToTextSection,
   Tag,
   Text,
   TextToSpeechPreferences,
+  TextToSpeechSection,
   FloatingSheet,
   Sheet,
   SheetScrollView,

@@ -1,5 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
+import { Picker, Section, Text as SwiftUIText } from '@expo/ui/swift-ui';
+import { pickerStyle, tag } from '@expo/ui/swift-ui/modifiers';
 import { useTranslation } from 'react-i18next';
 import { AssistantConfig } from 'database';
 import { STT_LANGUAGE_OPTIONS } from 'helpers';
@@ -55,5 +57,55 @@ export const SpeechToTextPreferences: React.FC<
         ))}
       </View>
     </Accordion>
+  );
+};
+
+const AUTOMATIC = '';
+
+export const SpeechToTextSection: React.FC<SpeechToTextPreferencesProps> = ({
+  language,
+  onChange,
+}) => {
+  const { t } = useTranslation();
+  const currentSttModel = useSlotModel(ModelSlot.stt);
+
+  if (currentSttModel === undefined) {
+    return null;
+  }
+
+  return (
+    <Section
+      header={
+        <SwiftUIText>
+          {t('screens.customizeAssistant.speechToText')}
+        </SwiftUIText>
+      }
+      footer={
+        <SwiftUIText>
+          {t('screens.customizeAssistant.sttLanguageSubtitle')}
+        </SwiftUIText>
+      }
+    >
+      <Picker
+        label={t('screens.customizeAssistant.sttLanguage')}
+        selection={language ?? AUTOMATIC}
+        onSelectionChange={(code: string) =>
+          onChange({ sttLanguage: code === AUTOMATIC ? undefined : code })
+        }
+        modifiers={[pickerStyle('menu')]}
+      >
+        <SwiftUIText modifiers={[tag(AUTOMATIC)]}>
+          {t('screens.customizeAssistant.sttLanguageAutomatic')}
+        </SwiftUIText>
+        {STT_LANGUAGE_OPTIONS.map(option => (
+          <SwiftUIText
+            key={option.code}
+            modifiers={[tag(option.code ?? AUTOMATIC)]}
+          >
+            {option.name}
+          </SwiftUIText>
+        ))}
+      </Picker>
+    </Section>
   );
 };
