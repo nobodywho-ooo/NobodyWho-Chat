@@ -50,6 +50,7 @@ export interface AppleChatEngineOptions {
   thinking: boolean;
   tools: ChatToolSpec[];
   countsTokens?: boolean;
+  acceptsImages?: boolean;
 }
 
 type AppleStreamEntry =
@@ -70,29 +71,48 @@ const contentText = (content: Message['content']): string => {
   return '';
 };
 
-// Text only: the system model takes no audio, and the app offers no image
-// input for it (its pipeline is textGeneration).
-const promptText = (message: string | Prompt): string => {
+type ContentPart = Extract<Message['content'], unknown[]>[number];
+
+type PromptPart = {
+  tag?: unknown;
+  inner?: { text?: unknown; path?: unknown };
+};
+
+const promptContent = (message: string | Prompt): Message['content'] => {
   if (typeof message === 'string') {
     return message;
   }
 
   const { _parts: parts, _jsonString: json } = message as unknown as {
-    _parts: { inner?: { text?: unknown } }[] | null;
+    _parts: PromptPart[] | null;
     _jsonString: string | null;
   };
 
-  if (parts) {
-    return parts
-      .map(part =>
-        typeof part.inner?.text === 'string' ? part.inner.text : '',
-      )
-      .join(' ')
-      .trim();
+  if (!parts) {
+    return json ?? '';
   }
 
-  return json ?? '';
+  const content: ContentPart[] = [];
+
+  for (const { tag, inner } of parts) {
+    if (tag === 'Text' && typeof inner?.text === 'string') {
+      content.push({ type: 'text', text: inner.text });
+    } else if (tag === 'Image' && typeof inner?.path === 'string') {
+      content.push({ type: 'image', path: inner.path });
+    }
+  }
+
+  return content.some(part => part.type === 'image')
+    ? content
+    : contentText(content);
 };
+
+const imagePaths = (content: Message['content']): string[] =>
+  Array.isArray(content)
+    ? content.flatMap(part => (part.type === 'image' ? [part.path] : []))
+    : [];
+
+export const PAST_IMAGE_NOTE = '[An image was attached to this message.]';
 
 const ERROR_KINDS: Record<string, ChatEngineErrorKind> = {
   GUARDRAIL_VIOLATION: 'refused',
@@ -118,9 +138,14 @@ const toEngineError = (code: string | undefined, message: string) => {
 // assistant text. Tool exchanges kept in history (helpers/chatHistory.ts
 // expands them for nobodywho) are dropped: Foundation Models reruns tools
 // itself, and a tool output whose call it didn't make fails the request.
+//
+// Images (iOS 27, attachImages) go only with the last message, the one being
+// answered: the module rejects attachments anywhere else. An earlier message
+// keeps a note in their place, so the model knows what its answer was about.
 export const toAppleMessages = (
   systemPrompt: string | undefined,
   history: Message[],
+  attachImages = false,
 ): AppleMessage[] => {
   const messages: AppleMessage[] = [];
 
@@ -128,21 +153,44 @@ export const toAppleMessages = (
     messages.push({ role: 'system', content: systemPrompt });
   }
 
-  for (const message of history) {
+  history.forEach((message, index) => {
     if (message.role === 'tool') {
-      continue;
+      return;
     }
 
     const text = contentText(message.content);
-    const content =
-      message.role === 'assistant' ? stripThinkingBlocks(text) : text;
 
-    if (content.length === 0) {
-      continue;
+    if (message.role === 'assistant') {
+      const content = stripThinkingBlocks(text);
+
+      if (content.length > 0) {
+        messages.push({ role: 'assistant', content });
+      }
+
+      return;
     }
 
-    messages.push({ role: message.role, content });
-  }
+    const images = message.role === 'user' ? imagePaths(message.content) : [];
+
+    if (images.length > 0 && attachImages && index === history.length - 1) {
+      messages.push({
+        role: 'user',
+        content: text,
+        attachments: images.map(path => ({ type: 'image', url: path })),
+      });
+
+      return;
+    }
+
+    const content =
+      images.length > 0
+        ? [text, PAST_IMAGE_NOTE].filter(Boolean).join('\n\n')
+        : text;
+
+    if (content.length > 0) {
+      messages.push({ role: message.role, content });
+    }
+  });
 
   return messages;
 };
@@ -179,6 +227,7 @@ export class AppleChatEngine implements ChatEngine {
   private readonly modelKey: string | undefined;
   private readonly contextSize: number;
   private readonly canThink: boolean;
+  private readonly acceptsImages: boolean;
   private readonly tools: ChatToolSpec[];
   private toolsEnabled = true;
   private history: Message[] = [];
@@ -196,6 +245,7 @@ export class AppleChatEngine implements ChatEngine {
     this.modelKey = opts.modelKey;
     this.contextSize = opts.contextSize ?? APPLE_DEFAULT_CONTEXT_SIZE;
     this.canThink = opts.canThink;
+    this.acceptsImages = opts.acceptsImages ?? false;
     this.tools = opts.tools;
     this.systemPrompt = opts.systemPrompt;
     this.templateVariables = { enable_thinking: opts.thinking };
@@ -208,7 +258,7 @@ export class AppleChatEngine implements ChatEngine {
   ask(message: string | Prompt): ChatTokenStream {
     const turn: Message[] = [
       ...this.history,
-      { role: 'user', content: promptText(message) },
+      { role: 'user', content: promptContent(message) },
     ];
 
     return this.generate(turn);
@@ -309,7 +359,7 @@ export class AppleChatEngine implements ChatEngine {
       return stream;
     }
 
-    const all = toAppleMessages(this.systemPrompt, turn);
+    const all = toAppleMessages(this.systemPrompt, turn, this.acceptsImages);
 
     if (all[all.length - 1]?.role !== 'user') {
       stream.fail(

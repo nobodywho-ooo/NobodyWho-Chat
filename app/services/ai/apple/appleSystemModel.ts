@@ -13,6 +13,7 @@ import {
 import {
   AppleModelVariant,
   appleParameterCountBillions,
+  appleModelSupportsToolCalling,
   getAppleModelVariant,
 } from './appleModelVariant';
 import {
@@ -21,25 +22,37 @@ import {
   getAppleModelInfo,
 } from './nativeAppleLLM';
 
+export const appleChatPipeline = (
+  info: Pick<AppleModelInfo, 'supportsImagePrompts'>,
+): ModelPipeline.textGeneration | ModelPipeline.imageTextToText =>
+  info.supportsImagePrompts
+    ? ModelPipeline.imageTextToText
+    : ModelPipeline.textGeneration;
+
 export const appleFoundationModel = (
   info: AppleModelInfo,
   variant?: AppleModelVariant,
-): Model => ({
-  id: APPLE_FOUNDATION_MODEL_ID,
-  name: 'Apple Intelligence',
-  sizeGB: 0,
-  parameterCountBillions: appleParameterCountBillions(variant),
-  author: 'Apple',
-  family: 'apple',
-  thinking: info.supportsReasoning,
-  toolCalling: true,
-  huggingfaceUrl: '',
-  parts: [],
-  pipeline: ModelPipeline.textGeneration,
-  tags: [AGENTIC_TAG],
-  languages: info.supportedLanguages,
-  supportedFileFormat: [],
-});
+): Model => {
+  const parameterCountBillions = appleParameterCountBillions(variant);
+  const toolCalling = appleModelSupportsToolCalling(parameterCountBillions);
+
+  return {
+    id: APPLE_FOUNDATION_MODEL_ID,
+    name: 'Apple Intelligence',
+    sizeGB: 0,
+    parameterCountBillions,
+    author: 'Apple',
+    family: 'apple',
+    thinking: info.supportsReasoning,
+    toolCalling,
+    huggingfaceUrl: '',
+    parts: [],
+    pipeline: appleChatPipeline(info),
+    tags: toolCalling ? [AGENTIC_TAG] : [],
+    languages: info.supportedLanguages,
+    supportedFileFormat: [],
+  };
+};
 
 const AVAILABILITY: Record<AppleAvailability, SystemModelAvailability> = {
   available: 'available',
