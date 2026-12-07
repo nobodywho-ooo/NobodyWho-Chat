@@ -36,9 +36,9 @@ const curatedModels = {
   availabilityOf: (curated: unknown) => mockAvailabilityOf(curated),
 } as unknown as CuratedModels;
 
-const renderChoice = (chatModels: Model[], onFinish = jest.fn()) =>
+const renderChoice = (chatModel: Model, onFinish = jest.fn()) =>
   render(
-    <OnboardingContext.Provider value={{ chatModels, onFinish, curatedModels }}>
+    <OnboardingContext.Provider value={{ chatModel, onFinish, curatedModels }}>
       <TextModelChoice />
     </OnboardingContext.Provider>,
   );
@@ -50,17 +50,17 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-test('offers the chat models it is given, in that order', async () => {
-  await renderChoice([firstPick, recommended]);
+test('offers the chat model it is given', async () => {
+  await renderChoice(recommended);
 
   screen.getByText('screens.onboarding.header');
   screen.getByText('screens.onboarding.title');
   screen.getByText('screens.onboarding.subtitle');
-  expect(cardNames()).toEqual([firstPick.name, recommended.name]);
+  expect(cardNames()).toEqual([recommended.name]);
 });
 
-test('pressing a model opens the voice choice for it', async () => {
-  await renderChoice([firstPick, recommended]);
+test('pressing the model opens the voice choice for it', async () => {
+  await renderChoice(recommended);
 
   await fireEvent.press(screen.getByLabelText(recommended.name));
 
@@ -87,7 +87,7 @@ test.each<[string, CuratedAvailability]>([
   'goes straight to the text download when %s',
   async (_case, voiceAvailability) => {
     mockAvailabilityOf.mockReturnValueOnce(voiceAvailability);
-    await renderChoice([firstPick, recommended]);
+    await renderChoice(recommended);
 
     await fireEvent.press(screen.getByLabelText(recommended.name));
 
@@ -100,7 +100,7 @@ test.each<[string, CuratedAvailability]>([
 
 test('puts Skip in the header and leaves going back alone', async () => {
   const onFinish = jest.fn();
-  await renderChoice([firstPick], onFinish);
+  await renderChoice(firstPick, onFinish);
 
   const options = mockSetOptions.mock.lastCall[0];
   expect(options.headerBackVisible).toBe(true);

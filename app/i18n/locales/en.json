@@ -253,7 +253,6 @@
       "tags": {
         "agentic": "Agentic capabilities",
         "anyLanguage": "Any language",
-        "best": "Best",
         "clever": "Clever",
         "danish": "Danish",
         "european": "European",
@@ -263,8 +262,7 @@
         "needsBigContext": "Needs big context size",
         "powerful": "Powerful",
         "recommended": "Recommended",
-        "simpleTasks": "Simple tasks",
-        "sota": "SOTA"
+        "simpleTasks": "Simple tasks"
       }
     },
     "webScrapeHost": {
@@ -284,7 +282,7 @@
   "screens": {
     "onboarding": {
       "welcome": {
-        "title": "Welcome to",
+        "title": "Welcome",
         "assistant": {
           "title": "AI Assistant",
           "subtitle": "A clever assistant that runs entirely on your phone. No account, no internet needed."
@@ -304,9 +302,8 @@
         "continue": "Continue"
       },
       "header": "Get started",
-      "voiceHeader": "A little extra",
-      "title": "Choose your text model",
-      "subtitle": "Pick a text model to chat with. You can download more anytime later.",
+      "title": "The best model for your phone",
+      "subtitle": "A great model to start with local AI, picked for your phone. You can download more anytime later.",
       "modalityTitle": "Add voice?",
       "modalitySubtitle": "Voice models let you talk to the assistant and hear its replies out loud.",
       "modalityWithSearchTitle": "Add voice and web search?",

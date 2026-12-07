@@ -8,7 +8,7 @@ import {
   CURATED_VOICE_PIPELINE_MODELS,
   ModelInventory,
   ModelSetup,
-  onboardingChatModels,
+  onboardingChatModel,
   curatedAvailability,
 } from '../curatedModels';
 
@@ -188,39 +188,53 @@ describe('curatedAvailability', () => {
   });
 });
 
-describe('onboardingChatModels', () => {
-  const recommended = buildModel(10, {
-    tags: ['Recommended'],
-    order: 2,
-    parts: [part(1)],
-  });
-  const firstPick = buildModel(11, {
+describe('onboardingChatModel', () => {
+  const bonsai = buildModel(15, {
     tags: ['Great First Pick'],
-    order: 1,
-    parts: [part(0.5)],
+    parts: [part(0.57)],
+  });
+  const lfm3 = buildModel(26, {
+    tags: ['Agentic capabilities', 'Recommended'],
+    parts: [part(1.1)],
+  });
+  const gemmaVision = buildModel(27, {
+    pipeline: ModelPipeline.imageAudioTextToText,
+    tags: ['Recommended', 'Agentic capabilities'],
+    parts: [part(2.5), { ...part(1), type: 'projection-model' }],
   });
   const untagged = buildModel(12, { parts: [part(0.1)] });
+  const models = [gemmaVision, untagged, lfm3, bonsai, stt];
 
-  test('offers the suggested chat models in catalogue order', () => {
-    expect(
-      onboardingChatModels({
-        models: [recommended, firstPick, untagged, stt],
-        ramGB: 8,
-      }),
-    ).toEqual([firstPick, recommended]);
+  test.each([
+    ['a 4 GB phone', 3.6, bonsai],
+    ['a 6 GB phone', 5.6, bonsai],
+    ['an 8 GB phone', 7.4, lfm3],
+    ['a 10 GB phone', 9.3, lfm3],
+    ['a 12 GB phone', 10.9, gemmaVision],
+    ['a 16 GB phone', 14.8, gemmaVision],
+    ['a phone whose RAM cannot be read', undefined, lfm3],
+  ])('offers %s a single suggested model', (_case, ramGB, expected) => {
+    expect(onboardingChatModel({ models, ramGB })).toBe(expected);
   });
 
-  test('drops the ones the device cannot run', () => {
-    // 2.75 GB on iOS leaves 0.75 GB.
+  test('offers the largest suggested model when there are fewer', () => {
+    expect(onboardingChatModel({ models: [bonsai, lfm3], ramGB: 10.9 })).toBe(
+      lfm3,
+    );
+  });
+
+  test('skips the suggested models the device cannot run', () => {
+    // iPhone 15 Pro: Gemma 4 vision does not fit, the next one down is offered.
     expect(
-      onboardingChatModels({ models: [recommended, firstPick], ramGB: 2.75 }),
-    ).toEqual([firstPick]);
+      onboardingChatModel({ models: [bonsai, gemmaVision], ramGB: 7.4 }),
+    ).toBe(bonsai);
   });
 
   test('offers none when no suggested model fits, whatever else does', () => {
+    // 2.5 GB on iOS leaves 0.5 GB.
     expect(
-      onboardingChatModels({ models: [recommended, untagged], ramGB: 2.5 }),
-    ).toEqual([]);
+      onboardingChatModel({ models: [bonsai, untagged], ramGB: 2.5 }),
+    ).toBeUndefined();
   });
 });
 

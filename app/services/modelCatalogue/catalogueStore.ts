@@ -228,6 +228,12 @@ const getSnapshot = (): CatalogueSnapshot => {
 export const useModelCatalogue = (): CatalogueSnapshot =>
   useSyncExternalStore(subscribe, getSnapshot);
 
+const getDeviceRamSnapshot = (): number | undefined => ramGB?.value;
+
+// The device RAM in GB; undefined until read, or when the platform can't tell.
+export const useDeviceRamGB = (): number | undefined =>
+  useSyncExternalStore(subscribe, getDeviceRamSnapshot);
+
 // Tests only: forget everything held in memory (the disk copy is re-read).
 export const resetModelCatalogueForTests = () => {
   cached = undefined;

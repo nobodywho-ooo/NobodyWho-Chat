@@ -50,9 +50,10 @@ describe('filterModelsByDeviceMemory', () => {
   test('keeps models that fit in usable memory and drops the rest', async () => {
     const fits = buildModel(1, { parts: [part('chat-model', 5.5)] });
     const tooBig = buildModel(2, { parts: [part('chat-model', 6.5)] });
-    // 4 + 1*2 = 6 GB, exactly the usable budget -> kept.
+    // 2 + 1*2, plus 2 for the vision micro-batch = 6 GB, exactly the usable
+    // budget -> kept.
     const fitsWithProjection = buildModel(3, {
-      parts: [part('chat-model', 4), part('projection-model', 1)],
+      parts: [part('chat-model', 2), part('projection-model', 1)],
     });
 
     const result = await filterModelsByDeviceMemory([
@@ -107,6 +108,25 @@ describe('fitsInDeviceMemory', () => {
 
     expect(fitsInDeviceMemory([chat, voice], RAM_GB)).toBe(true);
     expect(fitsInDeviceMemory([chat, voice, moreVoice], RAM_GB)).toBe(false);
+  });
+
+  test('leaves a vision model room for its larger micro-batch', () => {
+    // Gemma 4 E2B vision: 2.5 + 1*2 + 2.5 = 7 GB.
+    const gemmaVision = buildModel(1, {
+      parts: [part('chat-model', 2.5), part('projection-model', 1)],
+    });
+    // Qwen3.5 0.8B vision: 0.5 + 0.2*2 + 0.5 = 1.4 GB.
+    const qwenVision = buildModel(2, {
+      parts: [part('chat-model', 0.5), part('projection-model', 0.2)],
+    });
+
+    // iPhone 15 Pro: 7.4 - 2 = 5.4 GB usable.
+    expect(fitsInDeviceMemory([gemmaVision], 7.4)).toBe(false);
+    expect(fitsInDeviceMemory([qwenVision], 7.4)).toBe(true);
+    // A 12 GB iPhone: 11.1 - 2 = 9.1 GB usable.
+    expect(fitsInDeviceMemory([gemmaVision], 11.1)).toBe(true);
+    // A 4 GB iPhone: 3.6 - 2 = 1.6 GB usable.
+    expect(fitsInDeviceMemory([qwenVision], 3.6)).toBe(true);
   });
 
   test('takes the models to fit when the device RAM is unknown', () => {

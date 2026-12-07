@@ -13,7 +13,6 @@ const locales = { en, da, fr, es, pt };
 const CATALOGUE_TAGS = [
   'Agentic capabilities',
   'Any language',
-  'Best',
   'Clever',
   'Danish',
   'European',
@@ -24,7 +23,6 @@ const CATALOGUE_TAGS = [
   'Powerful',
   'Recommended',
   'Simple tasks',
-  'SOTA',
 ];
 
 const i18n = i18next.createInstance();

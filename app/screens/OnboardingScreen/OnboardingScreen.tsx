@@ -1,5 +1,6 @@
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
-import { DeviceCatalogue, log, onboardingChatModels } from 'helpers';
+import { DeviceCatalogue, log, onboardingChatModel } from 'helpers';
+import { Model } from 'types';
 import { getDeviceCatalogue } from 'services';
 
 import { LoadingScreen } from '../LoadingScreen/LoadingScreen';
@@ -14,7 +15,10 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   onFinish,
   children,
 }) => {
-  const [catalogue, setCatalogue] = useState<DeviceCatalogue>();
+  const [onboarding, setOnboarding] = useState<{
+    catalogue: DeviceCatalogue;
+    chatModel: Model;
+  }>();
 
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
@@ -30,13 +34,15 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
           return;
         }
 
-        if (onboardingChatModels(loaded).length === 0) {
+        const chatModel = onboardingChatModel(loaded);
+
+        if (chatModel === undefined) {
           // Nothing to set up for the user: no onboarding.
           onFinishRef.current();
           return;
         }
 
-        setCatalogue(loaded);
+        setOnboarding({ catalogue: loaded, chatModel });
       } catch (error) {
         log('OnboardingScreen getDeviceCatalogue', error);
         if (isMounted) {
@@ -52,12 +58,16 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
     };
   }, []);
 
-  if (catalogue === undefined) {
+  if (onboarding === undefined) {
     return <LoadingScreen />;
   }
 
   return (
-    <OnboardingProvider catalogue={catalogue} onFinish={onFinish}>
+    <OnboardingProvider
+      catalogue={onboarding.catalogue}
+      chatModel={onboarding.chatModel}
+      onFinish={onFinish}
+    >
       {children}
     </OnboardingProvider>
   );

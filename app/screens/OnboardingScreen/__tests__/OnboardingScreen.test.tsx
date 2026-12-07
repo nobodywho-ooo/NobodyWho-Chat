@@ -34,7 +34,7 @@ const part = (sizeGB: number) => ({
   sizeGB,
 });
 
-const firstPick = buildModel(1, {
+const firstPick = buildModel(15, {
   tags: ['Great First Pick'],
   parts: [part(1)],
 });
@@ -99,7 +99,7 @@ test('leaves for the app when no suggested text model fits the device', async ()
   expect(choices()).toEqual([]);
 });
 
-test('fetches once and hands the catalogue to the choices', async () => {
+test('fetches once and hands the catalogue and its model to the choices', async () => {
   const onFinish = jest.fn();
   const { rerender } = await render(
     <OnboardingScreen onFinish={onFinish}>{null}</OnboardingScreen>,
@@ -113,6 +113,7 @@ test('fetches once and hands the catalogue to the choices', async () => {
   expect(mockGetDeviceCatalogue).toHaveBeenCalledTimes(1);
   const [onboardingChoices] = choices();
   expect(onboardingChoices.props.catalogue).toBe(catalogue);
+  expect(onboardingChoices.props.chatModel).toBe(firstPick);
   expect(onboardingChoices.props.onFinish).toBe(nextOnFinish);
   expect(onFinish).not.toHaveBeenCalled();
 });

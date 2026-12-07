@@ -1,11 +1,16 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { render, waitFor } from '@testing-library/react-native';
+import { mockGetTotalMemory } from 'jest/mock/node-modules';
+import { resetModelCatalogueForTests } from 'services';
 import { lightColors } from 'style';
 import { APPLE_FOUNDATION_MODEL_ID, Model, ModelPipeline } from 'types';
 
 import { ModelCard } from '../ModelCard';
 
 jest.unmock('../ModelCard');
+
+// The device RAM is read once and kept: start every test without it.
+beforeEach(() => resetModelCatalogueForTests());
 
 const mockModel: Model = {
   id: 1,
@@ -103,6 +108,15 @@ test('shows a heavy processing tag when the model size is above 2 GB', async () 
   const { getAllByText } = await render(<ModelCard model={bigModel} />);
 
   expect(getAllByText(HEAVY_PROCESSING_LABEL)).toHaveLength(1);
+});
+
+test('does not show a heavy processing tag on a 12 GB phone', async () => {
+  // A "12 GB" phone reports ~10.9 GB.
+  mockGetTotalMemory.mockResolvedValueOnce(10.9 * 1024 ** 3);
+  const bigModel: Model = { ...mockModel, sizeGB: 2.5 };
+  const { queryByText } = await render(<ModelCard model={bigModel} />);
+
+  await waitFor(() => expect(queryByText(HEAVY_PROCESSING_LABEL)).toBeNull());
 });
 
 test('does not show a heavy processing tag when the model size is 2 GB or below', async () => {

@@ -18,6 +18,7 @@ export default StyleSheet.create({
   content: {
     ...Layout.content,
     flexGrow: 1,
+    justifyContent: 'flex-end',
   },
   headerContainer: {
     flexGrow: 1,
@@ -29,8 +30,11 @@ export default StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
   },
+  children: {
+    gap: Spacings.sm,
+  },
   subtitle: {
-    paddingTop: Spacings.sm,
-    paddingBottom: Spacings.xxl,
+    paddingTop: Spacings.xs,
+    paddingBottom: Spacings.xl,
   },
 });

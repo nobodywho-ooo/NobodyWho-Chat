@@ -25,7 +25,7 @@ export const VoiceChoice: React.FC = () => {
   const { t } = useTranslation();
   const { colors } = useStyled();
   const {
-    chatModels,
+    chatModel,
     curatedModels: { availabilityOf, ramGB },
   } = useOnboarding();
   const modelId = Number(params.modelId);
@@ -58,11 +58,10 @@ export const VoiceChoice: React.FC = () => {
       const embeddingModel = searchAvailability.models.find(({ pipeline }) =>
         isEmbeddingPipeline(pipeline),
       );
-      const chatModel = chatModels.find(({ id }) => id === modelId);
 
       return canRerankWithEmbeddings(chatModel, embeddingModel, ramGB);
     },
-    [availabilityOf, chatModels, modelId, ramGB],
+    [availabilityOf, chatModel, modelId, ramGB],
   );
 
   const offersTextAndSearch = useMemo(
@@ -86,7 +85,6 @@ export const VoiceChoice: React.FC = () => {
 
   return (
     <OnboardingStep
-      header={t('screens.onboarding.voiceHeader')}
       title={t(
         offersSearch
           ? 'screens.onboarding.modalityWithSearchTitle'

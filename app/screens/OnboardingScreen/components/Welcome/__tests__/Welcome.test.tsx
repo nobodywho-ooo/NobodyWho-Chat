@@ -11,13 +11,11 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-test('greets with the app name', async () => {
+test('greets the user', async () => {
   await renderWelcome();
 
-  screen.getByText('screens.onboarding.welcome.title', { exact: false });
-  screen.getByText('nobodywho chat', { exact: false });
-  // Only the brand is coloured; "chat" keeps the title's colour.
-  screen.getByText('nobodywho');
+  screen.getByText('screens.onboarding.welcome.title');
+  expect(screen.queryByText('nobodywho', { exact: false })).toBeNull();
 });
 
 test('presents each feature with its title and subtitle', async () => {

@@ -14,7 +14,7 @@ export const TextModelChoice: React.FC = () => {
   const router = useRouter();
   const { t } = useTranslation();
   const {
-    chatModels,
+    chatModel,
     curatedModels: { availabilityOf },
   } = useOnboarding();
 
@@ -54,13 +54,7 @@ export const TextModelChoice: React.FC = () => {
       title={t('screens.onboarding.title')}
       subtitle={t('screens.onboarding.subtitle')}
     >
-      {chatModels.map(model => (
-        <OnboardingModelCard
-          key={model.id}
-          model={model}
-          onPress={handlePress}
-        />
-      ))}
+      <OnboardingModelCard model={chatModel} onPress={handlePress} />
     </OnboardingStep>
   );
 };

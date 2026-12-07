@@ -4,7 +4,7 @@ export const DOT_HEIGHT = 105.556;
 export const FRAME_WIDTH = DOT_WIDTH * 3;
 export const FRAME_HEIGHT = DOT_HEIGHT * 3;
 
-export const LOGO_WIDTH = 112;
+export const LOGO_WIDTH = 88;
 
 export interface Cell {
   column: number;

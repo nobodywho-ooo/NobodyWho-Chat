@@ -10,7 +10,6 @@ import { ProgressBar } from './ProgressBar/ProgressBar';
 import { RenameConversationDialog } from './RenameConversationDialog/RenameConversationDialog';
 import { ErrorView } from './ErrorView/ErrorView';
 import { GlassScrollEdge } from './GlassScrollEdge/GlassScrollEdge';
-import { GradientText } from './GradientText/GradientText';
 import { HeaderScrollView } from './HeaderScrollView/HeaderScrollView';
 import { IconButton, IconButtonIconProps } from './IconButton/IconButton';
 import { iconButtonSize } from './IconButton/IconButton.styles';
@@ -55,7 +54,6 @@ export {
   ErrorView,
   fontSizes,
   GlassScrollEdge,
-  GradientText,
   HeaderScrollView,
   IconButton,
   iconButtonSize,

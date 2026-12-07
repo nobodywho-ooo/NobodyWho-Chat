@@ -253,7 +253,6 @@
       "tags": {
         "agentic": "Agentiske evner",
         "anyLanguage": "Alle sprog",
-        "best": "Bedst",
         "clever": "Klog",
         "danish": "Dansk",
         "european": "Europæisk",
@@ -263,8 +262,7 @@
         "needsBigContext": "Kræver stor kontekst",
         "powerful": "Kraftfuld",
         "recommended": "Anbefalet",
-        "simpleTasks": "Simple opgaver",
-        "sota": "SOTA"
+        "simpleTasks": "Simple opgaver"
       }
     },
     "webScrapeHost": {
@@ -284,7 +282,7 @@
   "screens": {
     "onboarding": {
       "welcome": {
-        "title": "Velkommen til",
+        "title": "Velkommen",
         "assistant": {
           "title": "AI-assistent",
           "subtitle": "En klog assistent, der kører helt på din telefon. Ingen konto og intet internet nødvendigt."
@@ -304,9 +302,8 @@
         "continue": "Fortsæt"
       },
       "header": "Kom i gang",
-      "voiceHeader": "Lidt ekstra",
-      "title": "Vælg din tekstmodel",
-      "subtitle": "Vælg en tekstmodel at chatte med. Du kan altid downloade flere senere.",
+      "title": "Den bedste model til din telefon",
+      "subtitle": "En god model at starte med lokal AI på, valgt til din telefon. Du kan altid downloade flere senere.",
       "modalityTitle": "Tilføj stemme?",
       "modalitySubtitle": "Med stemmemodeller kan du tale med assistenten og høre dens svar læst højt.",
       "modalityWithSearchTitle": "Tilføj stemme og websøgning?",

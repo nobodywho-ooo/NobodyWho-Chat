@@ -253,7 +253,6 @@
       "tags": {
         "agentic": "Capacités agentiques",
         "anyLanguage": "Toutes les langues",
-        "best": "Le meilleur",
         "clever": "Intelligent",
         "danish": "Danois",
         "european": "Européen",
@@ -263,8 +262,7 @@
         "needsBigContext": "Nécessite un grand contexte",
         "powerful": "Puissant",
         "recommended": "Recommandé",
-        "simpleTasks": "Tâches simples",
-        "sota": "SOTA"
+        "simpleTasks": "Tâches simples"
       }
     },
     "webScrapeHost": {
@@ -284,7 +282,7 @@
   "screens": {
     "onboarding": {
       "welcome": {
-        "title": "Bienvenue sur",
+        "title": "Bienvenue",
         "assistant": {
           "title": "Assistant IA",
           "subtitle": "Un assistant intelligent qui fonctionne entièrement sur votre téléphone. Sans compte, sans Internet."
@@ -304,9 +302,8 @@
         "continue": "Continuer"
       },
       "header": "Démarrer",
-      "voiceHeader": "Un petit plus",
-      "title": "Choisissez votre modèle de texte",
-      "subtitle": "Choisissez un modèle de texte avec lequel discuter. Vous pourrez en télécharger d’autres à tout moment.",
+      "title": "Le meilleur modèle pour votre téléphone",
+      "subtitle": "Un excellent modèle pour débuter avec l’IA locale, choisi pour votre téléphone. Vous pourrez en télécharger d’autres à tout moment.",
       "modalityTitle": "Ajouter la voix ?",
       "modalitySubtitle": "Les modèles vocaux vous permettent de parler à l’assistant et d’entendre ses réponses à voix haute.",
       "modalityWithSearchTitle": "Ajouter la voix et la recherche web ?",

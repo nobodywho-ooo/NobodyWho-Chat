@@ -6,7 +6,6 @@ export default StyleSheet.create({
     borderWidth: 1,
     borderRadius: 12,
     padding: Spacings.md,
-    marginBottom: Spacings.sm,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacings.md,

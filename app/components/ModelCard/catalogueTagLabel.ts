@@ -3,7 +3,6 @@ import { type TFunction } from 'i18next';
 const TAG_KEYS: Record<string, string> = {
   'Agentic capabilities': 'agentic',
   'Any language': 'anyLanguage',
-  Best: 'best',
   Clever: 'clever',
   Danish: 'danish',
   European: 'european',
@@ -14,7 +13,6 @@ const TAG_KEYS: Record<string, string> = {
   Powerful: 'powerful',
   Recommended: 'recommended',
   'Simple tasks': 'simpleTasks',
-  SOTA: 'sota',
 };
 
 export const catalogueTagLabel = (tag: string, t: TFunction): string => {

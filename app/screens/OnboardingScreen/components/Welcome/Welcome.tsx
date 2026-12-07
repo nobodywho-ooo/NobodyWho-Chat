@@ -2,7 +2,7 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { Button, GradientText, PlatformIcon, Text } from 'components';
+import { Button, PlatformIcon, Text } from 'components';
 import { haptics } from 'helpers';
 import { useStyled } from 'hooks';
 import { Spacings, Layout } from 'style';
@@ -64,15 +64,6 @@ export const Welcome: React.FC = () => {
       >
         <Text variant="h1" accessibilityRole="header" style={styles.title}>
           {t('screens.onboarding.welcome.title')}
-          {'\n'}
-          <GradientText
-            variant="h1"
-            from={colors.brandGradientStart}
-            to={colors.brandGradientEnd}
-          >
-            nobodywho
-          </GradientText>{' '}
-          chat
         </Text>
 
         <View style={styles.featuresContainer}>
@@ -103,7 +94,7 @@ export const Welcome: React.FC = () => {
       <Button
         title={t('screens.onboarding.welcome.continue')}
         testID="onboarding-continue-button"
-        variant="secondary"
+        variant="primary"
         onPress={() => {
           haptics.medium();
           router.replace(Routes.onboardingTextModel);

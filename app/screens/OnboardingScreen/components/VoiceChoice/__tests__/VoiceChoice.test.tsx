@@ -29,12 +29,12 @@ const mockDownloads = {
 const curatedModels = mockDownloads as unknown as CuratedModels;
 
 const recommended = buildModel(1, { tags: ['Recommended'] });
-const chatModels = [recommended];
+const chatModel = recommended;
 
 const renderChoice = (modelId = recommended.id, onFinish = jest.fn()) => {
   mockUseLocalSearchParams.mockReturnValue({ modelId: String(modelId) });
   return render(
-    <OnboardingContext.Provider value={{ chatModels, onFinish, curatedModels }}>
+    <OnboardingContext.Provider value={{ chatModel, onFinish, curatedModels }}>
       <VoiceChoice />
     </OnboardingContext.Provider>,
   );
@@ -54,7 +54,7 @@ test('offers the two choices without the picked model, Skip in the header', asyn
   const onFinish = jest.fn();
   await renderChoice(recommended.id, onFinish);
 
-  screen.getByText('screens.onboarding.voiceHeader');
+  expect(screen.queryByText('screens.onboarding.header')).toBeNull();
   screen.getByText('screens.onboarding.modalityTitle');
   screen.getByText('screens.onboarding.modalitySubtitle');
   expect(screen.queryByText(recommended.name)).toBeNull();
@@ -122,7 +122,7 @@ describe('the search options', () => {
     mockUseLocalSearchParams.mockReturnValue({ modelId: String(bigChat.id) });
     return render(
       <OnboardingContext.Provider
-        value={{ chatModels: [bigChat], onFinish: jest.fn(), curatedModels }}
+        value={{ chatModel: bigChat, onFinish: jest.fn(), curatedModels }}
       >
         <VoiceChoice />
       </OnboardingContext.Provider>,

@@ -8,7 +8,9 @@ import {
   getPipelineIcon,
   modelSizeLabel,
   parameterCountLabel,
+  TWELVE_GB_PHONE_MIN_RAM_GB,
 } from 'helpers';
+import { useDeviceRamGB } from 'services';
 import { Model, isSystemModel, pipelineLabel } from 'types';
 
 import { Text, fontSizes } from '../Text/Text';
@@ -49,7 +51,11 @@ const ModelCardView: React.FC<ModelCardProps> = ({
   const { t } = useTranslation();
   const { name, parameterCountBillions, sizeGB, pipeline, tags, family } =
     model;
+  const ramGB = useDeviceRamGB();
   const isDownloading = downloadProgress !== undefined;
+  const isHeavyProcessing =
+    sizeGB > HEAVY_PROCESSING_SIZE_GB &&
+    (ramGB === undefined || ramGB < TWELVE_GB_PHONE_MIN_RAM_GB);
   const FamilyIcon = getFamilyIcon(family);
   const showDownloadIcon = !isDownloaded && !isSelected && !deleteMode;
   const icon = getPipelineIcon(pipeline);
@@ -174,7 +180,7 @@ const ModelCardView: React.FC<ModelCardProps> = ({
               />
             )}
             <ModelFeatureTags model={model} />
-            {sizeGB > HEAVY_PROCESSING_SIZE_GB && (
+            {isHeavyProcessing && (
               <Tag
                 iosIconName="cpu"
                 androidIconName="memory"

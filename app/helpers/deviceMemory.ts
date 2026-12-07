@@ -13,6 +13,10 @@ const OS_RESERVED_GB = isIOS ? 2 : 3;
 // while running its weights effectively take up twice their on-disk size.
 const PROJECTION_MODEL_MULTIPLIER = 2;
 
+// The least RAM a phone sold with 12 GB reports: phones report less than
+// they're sold with (an "8 GB" one ~7.4 GB, a "12 GB" one 10.7–11.3 GB).
+export const TWELVE_GB_PHONE_MIN_RAM_GB = 10.5;
+
 // Undefined when the platform can't tell.
 export const deviceRamGB = async (): Promise<number | undefined> => {
   try {
@@ -39,6 +43,29 @@ const partMemoryGB = (part: ModelPart): number =>
 export const modelRequiredMemoryGB = (model: Model): number =>
   model.parts.reduce((total, part) => total + partMemoryGB(part), 0);
 
+// What a model needs to actually run, beyond its weights. A chat model with a
+// projection model is run at a 4x larger micro-batch than a text one
+// (nobodywho: n_ubatch 2048 vs 512), and the compute buffers that sizes grow
+// with the chat model, so it gets one more copy of its chat weights. Without
+// it Gemma 4 E2B vision (2.5 GB + 1 GB projector) was offered to the iPhone 15
+// Pro — 7.4 reported - 2 for the OS = 5.4 GB against 4.5 GB of weights — and
+// crashed there allocating its Metal buffers.
+const modelRunningMemoryGB = (model: Model): number => {
+  const hasProjectionModel = model.parts.some(
+    part => part.type === 'projection-model',
+  );
+
+  if (!hasProjectionModel) {
+    return modelRequiredMemoryGB(model);
+  }
+
+  const chatWeightsGB = model.parts
+    .filter(part => part.type === 'chat-model')
+    .reduce((total, part) => total + part.sizeGB, 0);
+
+  return modelRequiredMemoryGB(model) + chatWeightsGB;
+};
+
 // Whether `models`, held in memory together, fit in a device with `ramGB` of
 // RAM. When the device RAM is unknown they're taken to fit, rather than hiding
 // everything on a missing number.
@@ -47,7 +74,7 @@ export const fitsInDeviceMemory = (
   ramGB: number | undefined,
 ): boolean =>
   ramGB === undefined ||
-  models.reduce((total, model) => total + modelRequiredMemoryGB(model), 0) <=
+  models.reduce((total, model) => total + modelRunningMemoryGB(model), 0) <=
     ramGB - OS_RESERVED_GB;
 
 // Keep only the models the device has enough RAM to run, each on its own.

@@ -8,9 +8,13 @@ import {
   ModelDownload,
   ModelPipeline,
 } from 'types';
-import { fitsInDeviceMemory } from './deviceMemory';
+import {
+  fitsInDeviceMemory,
+  modelRequiredMemoryGB,
+  TWELVE_GB_PHONE_MIN_RAM_GB,
+} from './deviceMemory';
 import { modelDownloadSizeGB } from './diskSpace';
-import { byCatalogueOrder, DeviceCatalogue } from './modelCatalogue';
+import { DeviceCatalogue } from './modelCatalogue';
 
 export const RECOMMENDED_TAG = 'Recommended';
 export const FIRST_PICK_TAG = 'Great First Pick';
@@ -187,15 +191,44 @@ export const curatedAvailability = (
 
 const ONBOARDING_CHAT_TAGS = [RECOMMENDED_TAG, FIRST_PICK_TAG];
 
-export const onboardingChatModels = ({
+// Which of the suggested chat models onboarding offers, by the phone's
+// marketed RAM: up to 6 GB the smallest, under 12 GB the next one, 12 GB and
+// up the largest. Phones report less than they're sold with (an "8 GB" one
+// ~7.4 GB, a "12 GB" one 10.7–11.3 GB), hence the thresholds sitting between
+// the marketed sizes. Ordered largest first; `rank` counts from the smallest.
+const ONBOARDING_TIERS: readonly { minRamGB: number; rank: number }[] = [
+  { minRamGB: TWELVE_GB_PHONE_MIN_RAM_GB, rank: 2 },
+  { minRamGB: 6.5, rank: 1 },
+  { minRamGB: 0, rank: 0 },
+];
+
+// The rank offered when the RAM can't be read.
+const UNKNOWN_RAM_RANK = 1;
+
+// The chat model onboarding offers: among the suggested chat models the device
+// can run, smallest first, the one at the device's rank, or the largest when
+// there are fewer. Undefined when none fits.
+export const onboardingChatModel = ({
   models,
   ramGB,
-}: DeviceCatalogue): Model[] =>
-  models
+}: DeviceCatalogue): Model | undefined => {
+  const suggested = models
     .filter(
       model =>
         isChatPipeline(model.pipeline) &&
         model.tags.some(tag => ONBOARDING_CHAT_TAGS.includes(tag)) &&
         fitsInDeviceMemory([model], ramGB),
     )
-    .sort(byCatalogueOrder);
+    .sort((a, b) => modelRequiredMemoryGB(a) - modelRequiredMemoryGB(b));
+
+  if (suggested.length === 0) {
+    return undefined;
+  }
+
+  const rank =
+    ramGB === undefined
+      ? UNKNOWN_RAM_RANK
+      : (ONBOARDING_TIERS.find(({ minRamGB }) => ramGB >= minRamGB)?.rank ?? 0);
+
+  return suggested[Math.min(rank, suggested.length - 1)];
+};

@@ -35,7 +35,7 @@ jest.mock('repositories', () => ({
 
 const recommended = buildModel(1, { tags: ['Recommended'] });
 const firstPick = buildModel(2, { tags: ['Great First Pick'] });
-const chatModels = [recommended, firstPick];
+const chatModel = recommended;
 
 const renderDownload = ({
   modelId = recommended.id,
@@ -44,7 +44,7 @@ const renderDownload = ({
 } = {}) => {
   mockUseLocalSearchParams.mockReturnValue({ modelId: String(modelId), setup });
   return render(
-    <OnboardingContext.Provider value={{ chatModels, onFinish, curatedModels }}>
+    <OnboardingContext.Provider value={{ chatModel, onFinish, curatedModels }}>
       <OnboardingDownload />
     </OnboardingContext.Provider>,
   );
@@ -74,7 +74,7 @@ test('downloads only the picked text model, once', async () => {
   const { rerender } = await renderDownload();
   await rerender(
     <OnboardingContext.Provider
-      value={{ chatModels, onFinish: jest.fn(), curatedModels }}
+      value={{ chatModel, onFinish: jest.fn(), curatedModels }}
     >
       <OnboardingDownload />
     </OnboardingContext.Provider>,
@@ -100,7 +100,7 @@ test('waits for the installed models to load before downloading', async () => {
   mockDownloads.isLoaded = true;
   await rerender(
     <OnboardingContext.Provider
-      value={{ chatModels, onFinish: jest.fn(), curatedModels }}
+      value={{ chatModel, onFinish: jest.fn(), curatedModels }}
     >
       <OnboardingDownload />
     </OnboardingContext.Provider>,
