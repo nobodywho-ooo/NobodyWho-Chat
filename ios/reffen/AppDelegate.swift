@@ -67,6 +67,9 @@ class AppDelegate: ExpoAppDelegate, ExpoReactNativeFactoryProvider {
     supportedInterfaceOrientationsFor window: UIWindow?
   ) -> UIInterfaceOrientationMask {
     let mask = super.application(application, supportedInterfaceOrientationsFor: window)
+    if UIDevice.current.userInterfaceIdiom == .pad {
+      return mask.intersection([.portrait, .portraitUpsideDown])
+    }
     guard UIDevice.current.userInterfaceIdiom == .phone, !FoldableDevice.isFoldable else {
       return mask
     }
