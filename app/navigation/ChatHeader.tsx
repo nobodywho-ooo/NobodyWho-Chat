@@ -474,8 +474,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: isIOS ? 'center' : 'flex-start',
     gap: Spacings.sm,
-    paddingRight: isIOS ? undefined : Spacings.md,
-    marginHorizontal: isIOS ? 0 : Spacings.xl,
+    marginLeft: isIOS ? 0 : Spacings.xl,
+    marginRight: isIOS ? 0 : Spacings.sm,
   },
   titleTextContainer: {
     flexShrink: 1,
