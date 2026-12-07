@@ -56,14 +56,15 @@ exports[`renders correctly InputBar 1`] = `
       }
     />
     <View
+      layout={[Function]}
       style={
         [
           {
-            "borderRadius": 16,
-            "flexDirection": "column",
-            "paddingHorizontal": 16,
-            "paddingVertical": 8,
+            "borderCurve": "continuous",
+            "borderRadius": 27,
+            "padding": 8,
           },
+          false,
           [
             {
               "borderWidth": 1,
@@ -76,161 +77,142 @@ exports[`renders correctly InputBar 1`] = `
         ]
       }
     >
-      <TextInput
-        autoFocus={false}
-        editable={true}
-        multiline={true}
-        onBlur={[Function]}
-        onChangeText={[Function]}
-        onFocus={[Function]}
-        placeholder="components.inputBar.placeholder"
-        placeholderTextColor="#999"
+      <View
+        layout={
+          {
+            "delay": [Function],
+            "duration": [Function],
+            "easing": [Function],
+          }
+        }
         style={
           [
             {
-              "fontSize": 16,
-              "maxHeight": 100,
-              "paddingRight": 6,
-              "paddingTop": 8,
-              "paddingVertical": 16,
+              "justifyContent": "center",
+              "minHeight": 36,
             },
             {
-              "color": "#000000",
+              "marginLeft": 44,
+              "marginRight": 88,
             },
           ]
         }
-        value=""
-      />
+      >
+        <TextInput
+          autoFocus={false}
+          editable={true}
+          multiline={true}
+          onBlur={[Function]}
+          onChangeText={[Function]}
+          onFocus={[Function]}
+          placeholder="components.inputBar.placeholder"
+          placeholderTextColor="#999"
+          style={
+            [
+              {
+                "fontSize": 16,
+                "maxHeight": 100,
+                "paddingHorizontal": 8,
+                "paddingVertical": 8,
+              },
+              {
+                "paddingHorizontal": 0,
+              },
+              {
+                "color": "#000000",
+              },
+            ]
+          }
+          value=""
+        />
+      </View>
       <View
+        layout={
+          {
+            "delay": [Function],
+            "duration": [Function],
+            "easing": [Function],
+          }
+        }
+        pointerEvents="box-none"
         style={
           {
+            "alignItems": "center",
+            "bottom": 8,
             "flexDirection": "row",
-            "justifyContent": "space-between",
-            "paddingBottom": 8,
+            "height": 36,
+            "left": 8,
+            "position": "absolute",
+            "right": 8,
           }
         }
       >
-        <View
-          style={
+        <IconButton
+          accessibilityLabel="components.inputBar.attach"
+          accessibilityState={
             {
-              "flexDirection": "row",
+              "disabled": true,
             }
           }
-        >
-          <View
-            style={
-              {
-                "alignSelf": "center",
-                "flexDirection": "row",
-              }
+          backgroundColor="#ebebeb"
+          color="#c1c1c1"
+          compact={true}
+          disabled={false}
+          glass={false}
+          icon={
+            {
+              "androidIconName": "add",
+              "iosIconName": "plus",
             }
-          >
-            <IconButton
-              accessibilityLabel="components.inputBar.attach"
-              accessibilityState={
-                {
-                  "disabled": true,
-                }
-              }
-              backgroundColor="#ebebeb"
-              color="#c1c1c1"
-              compact={true}
-              disabled={false}
-              icon={
-                {
-                  "androidIconName": "add",
-                  "iosIconName": "plus",
-                }
-              }
-              onPress={[Function]}
-              size={20}
-              style={
-                {
-                  "marginRight": 8,
-                }
-              }
-            />
-          </View>
-          <IconButton
-            accessibilityLabel="components.inputBar.dictate"
-            accessibilityState={
-              {
-                "disabled": true,
-              }
+          }
+          onPress={[Function]}
+          size={20}
+          style={
+            {
+              "marginRight": 8,
             }
-            backgroundColor="#ebebeb"
-            color="#c1c1c1"
-            compact={true}
-            disabled={false}
-            icon={
-              {
-                "androidIconName": "mic",
-                "iosIconName": "mic",
-              }
+          }
+        />
+        <View
+          pointerEvents="none"
+          style={
+            {
+              "flex": 1,
             }
-            onPress={[Function]}
-            size={20}
-            style={
-              {
-                "marginRight": 8,
-              }
+          }
+        />
+        <IconButton
+          accessibilityLabel="components.inputBar.dictate"
+          accessibilityState={
+            {
+              "disabled": true,
             }
-          />
-          <IconButton
-            accessibilityLabel="components.inputBar.thinking"
-            accessibilityState={
-              {
-                "disabled": true,
-                "selected": false,
-              }
+          }
+          backgroundColor="#ebebeb"
+          color="#c1c1c1"
+          compact={true}
+          disabled={false}
+          glass={false}
+          icon={
+            {
+              "androidIconName": "mic",
+              "iosIconName": "mic",
             }
-            backgroundColor="#ebebeb"
-            color="#c1c1c1"
-            compact={true}
-            disabled={false}
-            icon={
-              {
-                "androidIconName": "lightbulb",
-                "iosIconName": "lightbulb",
-              }
+          }
+          onPress={[Function]}
+          size={20}
+          style={
+            {
+              "marginRight": 8,
             }
-            onPress={[Function]}
-            size={20}
-            style={
-              {
-                "marginRight": 8,
-              }
-            }
-            testID="thinking-toggle"
-          />
-          <IconButton
-            accessibilityLabel="components.inputBar.webSearch"
-            accessibilityState={
-              {
-                "disabled": false,
-                "selected": false,
-              }
-            }
-            backgroundColor="#ebebeb"
-            color="#000000"
-            compact={true}
-            disabled={false}
-            icon={
-              {
-                "androidIconName": "language",
-                "iosIconName": "globe",
-              }
-            }
-            onPress={[Function]}
-            size={20}
-            testID="web-search-toggle"
-          />
-        </View>
+          }
+        />
         <IconButton
           backgroundColor="#e5bdaf"
           color="#FFFFFF"
           compact={true}
           disabled={false}
+          glass={false}
           glassTint="#e5bdaf"
           icon={
             {
@@ -303,14 +285,15 @@ exports[`renders correctly InputBar when streaming 1`] = `
       }
     />
     <View
+      layout={[Function]}
       style={
         [
           {
-            "borderRadius": 16,
-            "flexDirection": "column",
-            "paddingHorizontal": 16,
-            "paddingVertical": 8,
+            "borderCurve": "continuous",
+            "borderRadius": 27,
+            "padding": 8,
           },
+          false,
           [
             {
               "borderWidth": 1,
@@ -323,161 +306,142 @@ exports[`renders correctly InputBar when streaming 1`] = `
         ]
       }
     >
-      <TextInput
-        autoFocus={false}
-        editable={true}
-        multiline={true}
-        onBlur={[Function]}
-        onChangeText={[Function]}
-        onFocus={[Function]}
-        placeholder="components.inputBar.placeholder"
-        placeholderTextColor="#999"
+      <View
+        layout={
+          {
+            "delay": [Function],
+            "duration": [Function],
+            "easing": [Function],
+          }
+        }
         style={
           [
             {
-              "fontSize": 16,
-              "maxHeight": 100,
-              "paddingRight": 6,
-              "paddingTop": 8,
-              "paddingVertical": 16,
+              "justifyContent": "center",
+              "minHeight": 36,
             },
             {
-              "color": "#000000",
+              "marginLeft": 44,
+              "marginRight": 88,
             },
           ]
         }
-        value=""
-      />
+      >
+        <TextInput
+          autoFocus={false}
+          editable={true}
+          multiline={true}
+          onBlur={[Function]}
+          onChangeText={[Function]}
+          onFocus={[Function]}
+          placeholder="components.inputBar.placeholder"
+          placeholderTextColor="#999"
+          style={
+            [
+              {
+                "fontSize": 16,
+                "maxHeight": 100,
+                "paddingHorizontal": 8,
+                "paddingVertical": 8,
+              },
+              {
+                "paddingHorizontal": 0,
+              },
+              {
+                "color": "#000000",
+              },
+            ]
+          }
+          value=""
+        />
+      </View>
       <View
+        layout={
+          {
+            "delay": [Function],
+            "duration": [Function],
+            "easing": [Function],
+          }
+        }
+        pointerEvents="box-none"
         style={
           {
+            "alignItems": "center",
+            "bottom": 8,
             "flexDirection": "row",
-            "justifyContent": "space-between",
-            "paddingBottom": 8,
+            "height": 36,
+            "left": 8,
+            "position": "absolute",
+            "right": 8,
           }
         }
       >
-        <View
-          style={
+        <IconButton
+          accessibilityLabel="components.inputBar.attach"
+          accessibilityState={
             {
-              "flexDirection": "row",
+              "disabled": true,
             }
           }
-        >
-          <View
-            style={
-              {
-                "alignSelf": "center",
-                "flexDirection": "row",
-              }
+          backgroundColor="#ebebeb"
+          color="#c1c1c1"
+          compact={true}
+          disabled={true}
+          glass={false}
+          icon={
+            {
+              "androidIconName": "add",
+              "iosIconName": "plus",
             }
-          >
-            <IconButton
-              accessibilityLabel="components.inputBar.attach"
-              accessibilityState={
-                {
-                  "disabled": true,
-                }
-              }
-              backgroundColor="#ebebeb"
-              color="#c1c1c1"
-              compact={true}
-              disabled={true}
-              icon={
-                {
-                  "androidIconName": "add",
-                  "iosIconName": "plus",
-                }
-              }
-              onPress={[Function]}
-              size={20}
-              style={
-                {
-                  "marginRight": 8,
-                }
-              }
-            />
-          </View>
-          <IconButton
-            accessibilityLabel="components.inputBar.dictate"
-            accessibilityState={
-              {
-                "disabled": true,
-              }
+          }
+          onPress={[Function]}
+          size={20}
+          style={
+            {
+              "marginRight": 8,
             }
-            backgroundColor="#ebebeb"
-            color="#c1c1c1"
-            compact={true}
-            disabled={true}
-            icon={
-              {
-                "androidIconName": "mic",
-                "iosIconName": "mic",
-              }
+          }
+        />
+        <View
+          pointerEvents="none"
+          style={
+            {
+              "flex": 1,
             }
-            onPress={[Function]}
-            size={20}
-            style={
-              {
-                "marginRight": 8,
-              }
+          }
+        />
+        <IconButton
+          accessibilityLabel="components.inputBar.dictate"
+          accessibilityState={
+            {
+              "disabled": true,
             }
-          />
-          <IconButton
-            accessibilityLabel="components.inputBar.thinking"
-            accessibilityState={
-              {
-                "disabled": true,
-                "selected": false,
-              }
+          }
+          backgroundColor="#ebebeb"
+          color="#c1c1c1"
+          compact={true}
+          disabled={true}
+          glass={false}
+          icon={
+            {
+              "androidIconName": "mic",
+              "iosIconName": "mic",
             }
-            backgroundColor="#ebebeb"
-            color="#c1c1c1"
-            compact={true}
-            disabled={true}
-            icon={
-              {
-                "androidIconName": "lightbulb",
-                "iosIconName": "lightbulb",
-              }
+          }
+          onPress={[Function]}
+          size={20}
+          style={
+            {
+              "marginRight": 8,
             }
-            onPress={[Function]}
-            size={20}
-            style={
-              {
-                "marginRight": 8,
-              }
-            }
-            testID="thinking-toggle"
-          />
-          <IconButton
-            accessibilityLabel="components.inputBar.webSearch"
-            accessibilityState={
-              {
-                "disabled": true,
-                "selected": false,
-              }
-            }
-            backgroundColor="#ebebeb"
-            color="#c1c1c1"
-            compact={true}
-            disabled={true}
-            icon={
-              {
-                "androidIconName": "language",
-                "iosIconName": "globe",
-              }
-            }
-            onPress={[Function]}
-            size={20}
-            testID="web-search-toggle"
-          />
-        </View>
+          }
+        />
         <IconButton
           backgroundColor="#ebebeb"
           color="#000000"
           compact={true}
           disabled={false}
+          glass={false}
           icon={
             {
               "androidIconName": "stop",
@@ -549,13 +513,16 @@ exports[`renders correctly InputBar with value 1`] = `
       }
     />
     <View
+      layout={[Function]}
       style={
         [
           {
-            "borderRadius": 16,
-            "flexDirection": "column",
-            "paddingHorizontal": 16,
-            "paddingVertical": 8,
+            "borderCurve": "continuous",
+            "borderRadius": 27,
+            "padding": 8,
+          },
+          {
+            "paddingBottom": 52,
           },
           [
             {
@@ -569,106 +536,113 @@ exports[`renders correctly InputBar with value 1`] = `
         ]
       }
     >
-      <TextInput
-        autoFocus={false}
-        editable={true}
-        multiline={true}
-        onBlur={[Function]}
-        onChangeText={[Function]}
-        onFocus={[Function]}
-        placeholder="components.inputBar.placeholder"
-        placeholderTextColor="#999"
+      <View
+        layout={
+          {
+            "delay": [Function],
+            "duration": [Function],
+            "easing": [Function],
+          }
+        }
         style={
           [
             {
-              "fontSize": 16,
-              "maxHeight": 100,
-              "paddingRight": 6,
-              "paddingTop": 8,
-              "paddingVertical": 16,
+              "justifyContent": "center",
+              "minHeight": 36,
             },
-            {
-              "color": "#000000",
-            },
+            false,
           ]
         }
-        value="Type here"
-      />
+      >
+        <TextInput
+          autoFocus={false}
+          editable={true}
+          multiline={true}
+          onBlur={[Function]}
+          onChangeText={[Function]}
+          onFocus={[Function]}
+          placeholder="components.inputBar.placeholder"
+          placeholderTextColor="#999"
+          style={
+            [
+              {
+                "fontSize": 16,
+                "maxHeight": 100,
+                "paddingHorizontal": 8,
+                "paddingVertical": 8,
+              },
+              false,
+              {
+                "color": "#000000",
+              },
+            ]
+          }
+          value="Type here"
+        />
+      </View>
       <View
+        layout={
+          {
+            "delay": [Function],
+            "duration": [Function],
+            "easing": [Function],
+          }
+        }
+        pointerEvents="box-none"
         style={
           {
+            "alignItems": "center",
+            "bottom": 8,
             "flexDirection": "row",
-            "justifyContent": "space-between",
-            "paddingBottom": 8,
+            "height": 36,
+            "left": 8,
+            "position": "absolute",
+            "right": 8,
           }
         }
       >
-        <View
+        <IconButton
+          accessibilityLabel="components.inputBar.attach"
+          accessibilityState={
+            {
+              "disabled": true,
+            }
+          }
+          backgroundColor="#ebebeb"
+          color="#c1c1c1"
+          compact={true}
+          disabled={false}
+          glass={false}
+          icon={
+            {
+              "androidIconName": "add",
+              "iosIconName": "plus",
+            }
+          }
+          onPress={[Function]}
+          size={20}
           style={
             {
-              "flexDirection": "row",
+              "marginRight": 8,
+            }
+          }
+        />
+        <View
+          entering={
+            {
+              "delay": [Function],
+              "duration": [Function],
+              "easing": [Function],
+            }
+          }
+          exiting={
+            {
+              "delay": [Function],
+              "duration": [Function],
+              "easing": [Function],
             }
           }
         >
-          <View
-            style={
-              {
-                "alignSelf": "center",
-                "flexDirection": "row",
-              }
-            }
-          >
-            <IconButton
-              accessibilityLabel="components.inputBar.attach"
-              accessibilityState={
-                {
-                  "disabled": true,
-                }
-              }
-              backgroundColor="#ebebeb"
-              color="#c1c1c1"
-              compact={true}
-              disabled={false}
-              icon={
-                {
-                  "androidIconName": "add",
-                  "iosIconName": "plus",
-                }
-              }
-              onPress={[Function]}
-              size={20}
-              style={
-                {
-                  "marginRight": 8,
-                }
-              }
-            />
-          </View>
-          <IconButton
-            accessibilityLabel="components.inputBar.dictate"
-            accessibilityState={
-              {
-                "disabled": true,
-              }
-            }
-            backgroundColor="#ebebeb"
-            color="#c1c1c1"
-            compact={true}
-            disabled={false}
-            icon={
-              {
-                "androidIconName": "mic",
-                "iosIconName": "mic",
-              }
-            }
-            onPress={[Function]}
-            size={20}
-            style={
-              {
-                "marginRight": 8,
-              }
-            }
-          />
           <IconButton
             accessibilityLabel="components.inputBar.thinking"
             accessibilityState={
@@ -681,6 +655,7 @@ exports[`renders correctly InputBar with value 1`] = `
             color="#c1c1c1"
             compact={true}
             disabled={false}
+            glass={false}
             icon={
               {
                 "androidIconName": "lightbulb",
@@ -696,6 +671,23 @@ exports[`renders correctly InputBar with value 1`] = `
             }
             testID="thinking-toggle"
           />
+        </View>
+        <View
+          entering={
+            {
+              "delay": [Function],
+              "duration": [Function],
+              "easing": [Function],
+            }
+          }
+          exiting={
+            {
+              "delay": [Function],
+              "duration": [Function],
+              "easing": [Function],
+            }
+          }
+        >
           <IconButton
             accessibilityLabel="components.inputBar.webSearch"
             accessibilityState={
@@ -708,6 +700,7 @@ exports[`renders correctly InputBar with value 1`] = `
             color="#000000"
             compact={true}
             disabled={false}
+            glass={false}
             icon={
               {
                 "androidIconName": "language",
@@ -719,11 +712,46 @@ exports[`renders correctly InputBar with value 1`] = `
             testID="web-search-toggle"
           />
         </View>
+        <View
+          pointerEvents="none"
+          style={
+            {
+              "flex": 1,
+            }
+          }
+        />
+        <IconButton
+          accessibilityLabel="components.inputBar.dictate"
+          accessibilityState={
+            {
+              "disabled": true,
+            }
+          }
+          backgroundColor="#ebebeb"
+          color="#c1c1c1"
+          compact={true}
+          disabled={false}
+          glass={false}
+          icon={
+            {
+              "androidIconName": "mic",
+              "iosIconName": "mic",
+            }
+          }
+          onPress={[Function]}
+          size={20}
+          style={
+            {
+              "marginRight": 8,
+            }
+          }
+        />
         <IconButton
           backgroundColor="#b44618"
           color="#FFFFFF"
           compact={true}
           disabled={false}
+          glass={false}
           glassTint="#b44618"
           icon={
             {
@@ -796,14 +824,15 @@ exports[`renders the collapsed + toggle when attachments are enabled 1`] = `
       }
     />
     <View
+      layout={[Function]}
       style={
         [
           {
-            "borderRadius": 16,
-            "flexDirection": "column",
-            "paddingHorizontal": 16,
-            "paddingVertical": 8,
+            "borderCurve": "continuous",
+            "borderRadius": 27,
+            "padding": 8,
           },
+          false,
           [
             {
               "borderWidth": 1,
@@ -816,161 +845,142 @@ exports[`renders the collapsed + toggle when attachments are enabled 1`] = `
         ]
       }
     >
-      <TextInput
-        autoFocus={false}
-        editable={true}
-        multiline={true}
-        onBlur={[Function]}
-        onChangeText={[Function]}
-        onFocus={[Function]}
-        placeholder="components.inputBar.placeholder"
-        placeholderTextColor="#999"
+      <View
+        layout={
+          {
+            "delay": [Function],
+            "duration": [Function],
+            "easing": [Function],
+          }
+        }
         style={
           [
             {
-              "fontSize": 16,
-              "maxHeight": 100,
-              "paddingRight": 6,
-              "paddingTop": 8,
-              "paddingVertical": 16,
+              "justifyContent": "center",
+              "minHeight": 36,
             },
             {
-              "color": "#000000",
+              "marginLeft": 44,
+              "marginRight": 88,
             },
           ]
         }
-        value=""
-      />
+      >
+        <TextInput
+          autoFocus={false}
+          editable={true}
+          multiline={true}
+          onBlur={[Function]}
+          onChangeText={[Function]}
+          onFocus={[Function]}
+          placeholder="components.inputBar.placeholder"
+          placeholderTextColor="#999"
+          style={
+            [
+              {
+                "fontSize": 16,
+                "maxHeight": 100,
+                "paddingHorizontal": 8,
+                "paddingVertical": 8,
+              },
+              {
+                "paddingHorizontal": 0,
+              },
+              {
+                "color": "#000000",
+              },
+            ]
+          }
+          value=""
+        />
+      </View>
       <View
+        layout={
+          {
+            "delay": [Function],
+            "duration": [Function],
+            "easing": [Function],
+          }
+        }
+        pointerEvents="box-none"
         style={
           {
+            "alignItems": "center",
+            "bottom": 8,
             "flexDirection": "row",
-            "justifyContent": "space-between",
-            "paddingBottom": 8,
+            "height": 36,
+            "left": 8,
+            "position": "absolute",
+            "right": 8,
           }
         }
       >
-        <View
-          style={
+        <IconButton
+          accessibilityLabel="components.inputBar.attach"
+          accessibilityState={
             {
-              "flexDirection": "row",
+              "disabled": false,
             }
           }
-        >
-          <View
-            style={
-              {
-                "alignSelf": "center",
-                "flexDirection": "row",
-              }
+          backgroundColor="#ebebeb"
+          color="#000000"
+          compact={true}
+          disabled={false}
+          glass={false}
+          icon={
+            {
+              "androidIconName": "add",
+              "iosIconName": "plus",
             }
-          >
-            <IconButton
-              accessibilityLabel="components.inputBar.attach"
-              accessibilityState={
-                {
-                  "disabled": false,
-                }
-              }
-              backgroundColor="#ebebeb"
-              color="#000000"
-              compact={true}
-              disabled={false}
-              icon={
-                {
-                  "androidIconName": "add",
-                  "iosIconName": "plus",
-                }
-              }
-              onPress={[Function]}
-              size={20}
-              style={
-                {
-                  "marginRight": 8,
-                }
-              }
-            />
-          </View>
-          <IconButton
-            accessibilityLabel="components.inputBar.dictate"
-            accessibilityState={
-              {
-                "disabled": true,
-              }
+          }
+          onPress={[Function]}
+          size={20}
+          style={
+            {
+              "marginRight": 8,
             }
-            backgroundColor="#ebebeb"
-            color="#c1c1c1"
-            compact={true}
-            disabled={false}
-            icon={
-              {
-                "androidIconName": "mic",
-                "iosIconName": "mic",
-              }
+          }
+        />
+        <View
+          pointerEvents="none"
+          style={
+            {
+              "flex": 1,
             }
-            onPress={[Function]}
-            size={20}
-            style={
-              {
-                "marginRight": 8,
-              }
+          }
+        />
+        <IconButton
+          accessibilityLabel="components.inputBar.dictate"
+          accessibilityState={
+            {
+              "disabled": true,
             }
-          />
-          <IconButton
-            accessibilityLabel="components.inputBar.thinking"
-            accessibilityState={
-              {
-                "disabled": true,
-                "selected": false,
-              }
+          }
+          backgroundColor="#ebebeb"
+          color="#c1c1c1"
+          compact={true}
+          disabled={false}
+          glass={false}
+          icon={
+            {
+              "androidIconName": "mic",
+              "iosIconName": "mic",
             }
-            backgroundColor="#ebebeb"
-            color="#c1c1c1"
-            compact={true}
-            disabled={false}
-            icon={
-              {
-                "androidIconName": "lightbulb",
-                "iosIconName": "lightbulb",
-              }
+          }
+          onPress={[Function]}
+          size={20}
+          style={
+            {
+              "marginRight": 8,
             }
-            onPress={[Function]}
-            size={20}
-            style={
-              {
-                "marginRight": 8,
-              }
-            }
-            testID="thinking-toggle"
-          />
-          <IconButton
-            accessibilityLabel="components.inputBar.webSearch"
-            accessibilityState={
-              {
-                "disabled": false,
-                "selected": false,
-              }
-            }
-            backgroundColor="#ebebeb"
-            color="#000000"
-            compact={true}
-            disabled={false}
-            icon={
-              {
-                "androidIconName": "language",
-                "iosIconName": "globe",
-              }
-            }
-            onPress={[Function]}
-            size={20}
-            testID="web-search-toggle"
-          />
-        </View>
+          }
+        />
         <IconButton
           backgroundColor="#e5bdaf"
           color="#FFFFFF"
           compact={true}
           disabled={false}
+          glass={false}
           glassTint="#e5bdaf"
           icon={
             {

@@ -35,6 +35,18 @@ const StatefulInputBar: React.FC<
   );
 };
 
+const PLACEHOLDER = 'components.inputBar.placeholder';
+
+// Idle, the bar is a pill with +, mic and send; focus opens the feature row.
+const focusInput = async (screen: Awaited<ReturnType<typeof render>>) => {
+  await act(() => screen.getByPlaceholderText(PLACEHOLDER).props.onFocus());
+};
+
+const visibleIcons = (screen: Awaited<ReturnType<typeof render>>) =>
+  screen.container
+    .queryAll(isIconButton)
+    .map(node => node.props.icon.iosIconName);
+
 test('renders correctly InputBar', async () => {
   const tree = (await render(<StatefulInputBar />)).toJSON();
   expect(tree).toMatchSnapshot();
@@ -160,6 +172,7 @@ test('every optional feature button is shown, greyed out, when unavailable', asy
       onUnavailable={onUnavailable}
     />,
   );
+  await focusInput(screen);
 
   const byIcon = (name: string) =>
     screen.container
@@ -358,10 +371,11 @@ test('sending closes the expanded tray', async () => {
 
 // --- Focus -----------------------------------------------------------------
 
-// The bar's border is the last style on the View wrapping the text input.
+// The bar's border is the last style on the card around the text input's
+// wrapper.
 const barBorderColor = (screen: Awaited<ReturnType<typeof render>>): string => {
   const input = screen.getByPlaceholderText('components.inputBar.placeholder');
-  const bar = input.parent;
+  const bar = input.parent?.parent;
   const flattened = Object.assign(
     {},
     ...[bar?.props.style].flat(Infinity).filter(Boolean),
@@ -395,6 +409,45 @@ test('still forwards focus and blur to the parent', async () => {
 
   await act(() => input.props.onBlur());
   expect(onBlur).toHaveBeenCalled();
+});
+
+// --- Pill / expanded ---------------------------------------------------------
+
+test('idle, the bar is a pill with +, then mic beside send', async () => {
+  const screen = await render(<StatefulInputBar canDictate canThink />);
+
+  expect(visibleIcons(screen)).toEqual(['plus', 'mic', 'arrow.up']);
+});
+
+test('focusing the field opens the feature row, blurring an empty one closes it', async () => {
+  const screen = await render(<StatefulInputBar canDictate canThink />);
+
+  await focusInput(screen);
+  expect(visibleIcons(screen)).toEqual([
+    'plus',
+    'lightbulb',
+    'globe',
+    'mic',
+    'arrow.up',
+  ]);
+
+  await act(() => screen.getByPlaceholderText(PLACEHOLDER).props.onBlur());
+  expect(visibleIcons(screen)).toEqual(['plus', 'mic', 'arrow.up']);
+});
+
+test('a draft keeps the bar open after the field loses focus', async () => {
+  const screen = await render(<StatefulInputBar value="draft" canThink />);
+
+  expect(visibleIcons(screen)).toContain('lightbulb');
+});
+
+test('the bar buttons are plain circles, not liquid glass', async () => {
+  const screen = await render(<StatefulInputBar canDictate />);
+  await focusInput(screen);
+
+  for (const button of screen.container.queryAll(isIconButton)) {
+    expect(button.props.glass).toBe(false);
+  }
 });
 
 // --- Composer measurement --------------------------------------------------
@@ -435,6 +488,7 @@ test('the globe toggle shows its state and reports presses', async () => {
   const screen = await render(
     <StatefulInputBar webSearchEnabled onToggleWebSearch={onToggleWebSearch} />,
   );
+  await focusInput(screen);
 
   const button = webSearchButton(screen)!;
   expect(button.props.accessibilityState).toEqual({
@@ -456,6 +510,7 @@ test('the globe is greyed out and explains why when the model cannot search', as
       onUnavailable={onUnavailable}
     />,
   );
+  await focusInput(screen);
 
   const button = webSearchButton(screen)!;
   expect(button.props.color).toBe(lightColors.onSurfaceDisabled);
@@ -467,6 +522,7 @@ test('the globe is greyed out and explains why when the model cannot search', as
 
 test('the mic stays visible but disabled while an answer streams in', async () => {
   const screen = await render(<StatefulInputBar canDictate isStreaming />);
+  await focusInput(screen);
 
   const mic = screen.container
     .queryAll(isIconButton)
@@ -486,6 +542,7 @@ test('every feature button is greyed out and disabled while streaming', async ()
       webSearchEnabled
     />,
   );
+  await focusInput(screen);
 
   const icons = ['plus', 'mic', 'lightbulb', 'globe'];
   for (const icon of icons) {
@@ -529,8 +586,6 @@ const ControlledInputBar: React.FC<{
   setValueRef.current = setValue;
   return <StatefulInputBar value={value} onChangeText={setValue} />;
 };
-
-const PLACEHOLDER = 'components.inputBar.placeholder';
 
 test('remounts the field when a starter sets its text, so iOS sizes it to fit', async () => {
   const setValueRef: { current: ((text: string) => void) | undefined } = {

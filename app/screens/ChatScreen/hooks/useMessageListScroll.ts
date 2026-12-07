@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import {
   type AnchoredEndSpaceConfig,
   type LegendListRef,
@@ -26,6 +26,10 @@ const ANCHOR_MAX_SIZE =
 const BOTTOM_OFFSET = 10_000_000; // Further than any conversation is tall; the list clamps it to however far it can actually go
 
 const EDGE_EPSILON = 1; // Sub-pixel rounding between measured rows and the scroll offset
+
+// On Android the list scrolls to its end a few frames after the keyboard and the growing composer cover it,
+// so for those frames the end of the newest message is hidden and the chevron blinks. A slightly hidden message still counts as in view.
+const ANDROID_HIDDEN_TOLERANCE = 96;
 
 type ListState = ReturnType<LegendListRef['getState']>;
 
@@ -54,7 +58,10 @@ const isLastRowInView = (
 
   const visibleEnd = state.scroll + state.scrollLength - coveredEnd;
 
-  return topInset + top + size <= visibleEnd + EDGE_EPSILON;
+  const tolerance =
+    Platform.OS === 'android' ? ANDROID_HIDDEN_TOLERANCE : EDGE_EPSILON;
+
+  return topInset + top + size <= visibleEnd + tolerance;
 };
 
 // topInset: how much of the list sits under a transparent header, so the parked message lands below it rather than behind it.

@@ -7,6 +7,14 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Animated, {
+  Easing,
+  LinearTransition,
+  ZoomIn,
+  ZoomOut,
+  withTiming,
+  type LayoutAnimationFunction,
+} from 'react-native-reanimated';
 import { isLiquidGlassSupported } from '@callstack/liquid-glass';
 import { useStyled } from 'hooks';
 import { IconButtonIconProps } from 'components';
@@ -18,7 +26,7 @@ import { AttachTray, type ImageAttachSource } from './components/AttachTray';
 import { ScrollEdgeFade } from './components/ScrollEdgeFade';
 import { DictationButton } from './components/DictationButton';
 import { FeatureButton } from './components/FeatureButton';
-import { Card } from './components/GlassCard';
+import { AnimatedCard } from './components/GlassCard';
 import { SendButton } from './components/SendButton';
 import { useAttachTrayCollapse } from './hooks/useAttachTrayCollapse';
 import { useDrawerSwipeExclusion } from './hooks/useDrawerSwipeExclusion';
@@ -26,6 +34,37 @@ import { useSyncedInputValue } from './hooks/useSyncedInputValue';
 import type { ChatColumn } from '../../hooks/useChatColumn';
 
 export type { ImageAttachSource };
+
+const BAR_TRANSITION_MS = 280;
+const BAR_EASING = Easing.out(Easing.cubic);
+
+const barChildTransition =
+  LinearTransition.duration(BAR_TRANSITION_MS).easing(BAR_EASING);
+
+const barTransition: LayoutAnimationFunction = values => {
+  'worklet';
+  const config = { duration: BAR_TRANSITION_MS, easing: BAR_EASING };
+
+  return {
+    initialValues: {
+      originX: values.currentOriginX,
+      originY:
+        values.targetOriginY + values.targetHeight - values.currentHeight,
+      width: values.currentWidth,
+      height: values.currentHeight,
+    },
+    animations: {
+      originX: withTiming(values.targetOriginX, config),
+      originY: withTiming(values.targetOriginY, config),
+      width: withTiming(values.targetWidth, config),
+      height: withTiming(values.targetHeight, config),
+    },
+  };
+};
+
+const featureButtonEntering =
+  ZoomIn.duration(BAR_TRANSITION_MS).easing(BAR_EASING);
+const featureButtonExiting = ZoomOut.duration(BAR_TRANSITION_MS / 2);
 
 interface InputBarProps {
   value: string;
@@ -116,6 +155,15 @@ const InputBarView: React.FC<InputBarProps> = ({
   const expanded = canAttach && attachExpanded;
   const hasImage = imageSource !== undefined;
   const hasAttachment = hasImage || hasAudio;
+  const compact = !focused && value === '';
+
+  const opaqueBarStyle = !isLiquidGlassSupported && [
+    styles.opaqueCard,
+    {
+      backgroundColor: colors.surface,
+      borderColor: focused ? colors.borderFocused : colors.border,
+    },
+  ];
 
   const columnPadding = column && {
     paddingLeft: column.paddingLeft,
@@ -205,95 +253,113 @@ const InputBarView: React.FC<InputBarProps> = ({
         ]}
       >
         <ScrollEdgeFade />
-        <Card
-          style={[
-            styles.inputBarContainer,
-            isLiquidGlassSupported
-              ? styles.glassCard
-              : [
-                  styles.opaqueCard,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: focused ? colors.borderFocused : colors.border,
-                  },
-                ],
-          ]}
+        <AnimatedCard
+          layout={barTransition}
+          style={[styles.bar, !compact && styles.barExpanded, opaqueBarStyle]}
         >
-          <TextInput
-            key={inputKey}
-            autoFocus={focused && value !== ''}
-            style={[styles.textInput, { color: colors.onSurface }]}
-            placeholder={t('components.inputBar.placeholder')}
-            placeholderTextColor="#999"
-            value={value}
-            editable={!disabled}
-            onChangeText={handleChangeText}
-            onFocus={handleFocus}
-            onBlur={handleBlur}
-            multiline
-          />
-          <View style={styles.inputBarContainerBottomPart}>
-            <View style={styles.inputBarContainerBottomPartLeft}>
-              <View style={styles.attachMainContainer}>
-                <FeatureButton
-                  icon={attachIcon}
-                  accessibilityLabel={t(
-                    expanded
-                      ? 'components.inputBar.closeAttach'
-                      : 'components.inputBar.attach',
-                  )}
-                  active={!expanded && hasAttachment}
-                  unavailable={!canAttach}
-                  unavailableMessage={t(
-                    'components.inputBar.attachUnavailable',
-                  )}
-                  onUnavailable={onUnavailable}
-                  disabled={featuresDisabled}
-                  onPress={handleAttachPress}
-                  style={styles.iconButtonSpacing}
-                />
-              </View>
-              <DictationButton
-                available={canDictate}
-                isRecording={isRecording}
-                isTranscribing={isTranscribing}
-                isStreaming={isStreaming}
-                disabled={disabled}
-                onStart={onStartDictation}
-                onStop={onStopDictation}
-                onUnavailable={onUnavailable}
-              />
-              <FeatureButton
-                icon={{
-                  iosIconName: 'lightbulb',
-                  androidIconName: 'lightbulb',
-                }}
-                accessibilityLabel={t('components.inputBar.thinking')}
-                active={thinkingEnabled}
-                selected={thinkingEnabled}
-                unavailable={!canThink}
-                unavailableMessage={t(
-                  'components.inputBar.thinkingUnavailable',
-                )}
-                onUnavailable={onUnavailable}
-                disabled={featuresDisabled}
-                onPress={handleThinkingPress}
-                testID="thinking-toggle"
-                style={styles.iconButtonSpacing}
-              />
-              <FeatureButton
-                icon={{ iosIconName: 'globe', androidIconName: 'language' }}
-                accessibilityLabel={t('components.inputBar.webSearch')}
-                active={webSearchEnabled}
-                selected={webSearchEnabled}
-                unavailable={webSearchUnavailableMessage !== undefined}
-                unavailableMessage={webSearchUnavailableMessage}
-                onUnavailable={onUnavailable}
-                disabled={featuresDisabled}
-                onPress={handleWebSearchPress}
-                testID="web-search-toggle"
-              />
-            </View>
+          <Animated.View
+            layout={barChildTransition}
+            style={[
+              styles.textInputContainer,
+              compact && styles.textInputContainerCompact,
+            ]}
+          >
+            <TextInput
+              key={inputKey}
+              autoFocus={focused && value !== ''}
+              style={[
+                styles.textInput,
+                compact && styles.textInputCompact,
+                { color: colors.onSurface },
+              ]}
+              placeholder={t('components.inputBar.placeholder')}
+              placeholderTextColor="#999"
+              value={value}
+              editable={!disabled}
+              onChangeText={handleChangeText}
+              onFocus={handleFocus}
+              onBlur={handleBlur}
+              multiline
+            />
+          </Animated.View>
+          <Animated.View
+            layout={barChildTransition}
+            pointerEvents="box-none"
+            style={styles.buttonRow}
+          >
+            <FeatureButton
+              icon={attachIcon}
+              accessibilityLabel={t(
+                expanded
+                  ? 'components.inputBar.closeAttach'
+                  : 'components.inputBar.attach',
+              )}
+              active={!expanded && hasAttachment}
+              unavailable={!canAttach}
+              unavailableMessage={t('components.inputBar.attachUnavailable')}
+              onUnavailable={onUnavailable}
+              disabled={featuresDisabled}
+              onPress={handleAttachPress}
+              style={styles.iconButtonSpacing}
+            />
+            {!compact && (
+              <>
+                <Animated.View
+                  entering={featureButtonEntering}
+                  exiting={featureButtonExiting}
+                >
+                  <FeatureButton
+                    icon={{
+                      iosIconName: 'lightbulb',
+                      androidIconName: 'lightbulb',
+                    }}
+                    accessibilityLabel={t('components.inputBar.thinking')}
+                    active={thinkingEnabled}
+                    selected={thinkingEnabled}
+                    unavailable={!canThink}
+                    unavailableMessage={t(
+                      'components.inputBar.thinkingUnavailable',
+                    )}
+                    onUnavailable={onUnavailable}
+                    disabled={featuresDisabled}
+                    onPress={handleThinkingPress}
+                    testID="thinking-toggle"
+                    style={styles.iconButtonSpacing}
+                  />
+                </Animated.View>
+                <Animated.View
+                  entering={featureButtonEntering}
+                  exiting={featureButtonExiting}
+                >
+                  <FeatureButton
+                    icon={{
+                      iosIconName: 'globe',
+                      androidIconName: 'language',
+                    }}
+                    accessibilityLabel={t('components.inputBar.webSearch')}
+                    active={webSearchEnabled}
+                    selected={webSearchEnabled}
+                    unavailable={webSearchUnavailableMessage !== undefined}
+                    unavailableMessage={webSearchUnavailableMessage}
+                    onUnavailable={onUnavailable}
+                    disabled={featuresDisabled}
+                    onPress={handleWebSearchPress}
+                    testID="web-search-toggle"
+                  />
+                </Animated.View>
+              </>
+            )}
+            <View style={styles.buttonRowSpacer} pointerEvents="none" />
+            <DictationButton
+              available={canDictate}
+              isRecording={isRecording}
+              isTranscribing={isTranscribing}
+              isStreaming={isStreaming}
+              disabled={disabled}
+              onStart={onStartDictation}
+              onStop={onStopDictation}
+              onUnavailable={onUnavailable}
+            />
             <SendButton
               isStreaming={isStreaming}
               disabled={disabled || isRecording || isTranscribing}
@@ -301,8 +367,8 @@ const InputBarView: React.FC<InputBarProps> = ({
               onSend={handleSend}
               onStop={onStop}
             />
-          </View>
-        </Card>
+          </Animated.View>
+        </AnimatedCard>
       </View>
     </View>
   );

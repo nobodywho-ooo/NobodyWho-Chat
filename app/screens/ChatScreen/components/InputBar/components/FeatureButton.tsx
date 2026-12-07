@@ -40,6 +40,7 @@ interface FeatureButtonProps extends FeaturePressOptions {
   disabled?: boolean;
   testID?: string;
   style?: StyleProp<ViewStyle>;
+  glass?: boolean;
 }
 
 export const FeatureButton: React.FC<FeatureButtonProps> = ({
@@ -51,6 +52,7 @@ export const FeatureButton: React.FC<FeatureButtonProps> = ({
   disabled = false,
   testID,
   style,
+  glass = false,
   ...pressOptions
 }) => {
   const { colors } = useStyled();
@@ -87,6 +89,7 @@ export const FeatureButton: React.FC<FeatureButtonProps> = ({
         highlighted ? activeColors.surface : colors.surfaceContainer
       }
       compact
+      glass={glass}
       glassTint={highlighted ? activeColors.surface : undefined}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{

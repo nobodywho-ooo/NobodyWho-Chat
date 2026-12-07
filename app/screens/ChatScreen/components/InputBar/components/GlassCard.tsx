@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import {
   LiquidGlassView,
   isLiquidGlassSupported,
@@ -13,3 +14,5 @@ const GlassCard: React.FC<React.ComponentProps<typeof View>> = props => {
 };
 
 export const Card = isLiquidGlassSupported ? GlassCard : View;
+
+export const AnimatedCard = Animated.createAnimatedComponent(Card);

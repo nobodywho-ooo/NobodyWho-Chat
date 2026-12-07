@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { renderHook, act } from '@testing-library/react-native';
 import type { LegendListRef } from '@legendapp/list/react-native';
 
@@ -93,4 +94,53 @@ it('replays the scroll it had to skip', async () => {
   });
 
   expect(mockScrollToOffset).toHaveBeenCalledTimes(2);
+});
+
+// --- Scroll-to-bottom chevron ------------------------------------------------
+
+// The newest message ends `hidden` points below the visible end of the list,
+// and the list itself reports "not at end".
+const renderWithLastRowHidden = async (hidden: number) => {
+  mockListState.data = messages;
+  mockListState.scroll = 0;
+  mockListState.scrollLength = 800;
+  mockListState.rows = [
+    { top: 0, size: 100 },
+    { top: 100, size: 700 + hidden },
+  ];
+  // The hook subscribes to the list when its inputs change, so attach the
+  // list first and then change the header inset to make it subscribe.
+  const view = await renderHook(
+    ({ topInset }: { topInset: number }) =>
+      useMessageListScroll(messages, topInset),
+    { initialProps: { topInset: 1 } },
+  );
+  view.result.current.listRef.current = listStub;
+  await view.rerender({ topInset: 0 });
+  await act(() => mockListState.emitIsAtEnd(false));
+  return view;
+};
+
+it('on Android, keeps the chevron hidden while only a bit of the newest message is covered', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+
+  const view = await renderWithLastRowHidden(60);
+
+  expect(view.result.current.canScrollToBottom).toBe(false);
+});
+
+it('on Android, offers the chevron once the newest message is well out of view', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+
+  const view = await renderWithLastRowHidden(200);
+
+  expect(view.result.current.canScrollToBottom).toBe(true);
+});
+
+it('on iOS, offers the chevron as soon as the newest message is covered', async () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+
+  const view = await renderWithLastRowHidden(60);
+
+  expect(view.result.current.canScrollToBottom).toBe(true);
 });

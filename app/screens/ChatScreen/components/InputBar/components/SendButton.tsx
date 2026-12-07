@@ -53,6 +53,7 @@ export const SendButton: React.FC<SendButtonProps> = ({
       color={color}
       backgroundColor={backgroundColor}
       compact
+      glass={false}
       glassTint={isStreaming ? undefined : backgroundColor}
     />
   );

@@ -28,6 +28,7 @@ interface IconButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   color?: string;
   backgroundColor?: string;
   glassTint?: ColorValue;
+  glass?: boolean;
   compact?: boolean;
   style?: StyleProp<ViewStyle>;
 }
@@ -38,6 +39,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
   color,
   backgroundColor,
   glassTint,
+  glass = true,
   compact = false,
   style,
   ...props
@@ -45,6 +47,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
   const { colors } = useStyled();
   const theme = useTheme();
   const buttonSize = iconButtonSize(compact);
+  const useGlass = isLiquidGlassSupported && glass;
   const shape = {
     width: buttonSize,
     height: buttonSize,
@@ -57,15 +60,15 @@ export const IconButton: React.FC<IconButtonProps> = ({
       style={({ pressed }) => [
         styles.button,
         shape,
-        !isLiquidGlassSupported && {
+        !useGlass && {
           backgroundColor: backgroundColor ?? colors.surfaceContainer,
         },
-        pressed && !isLiquidGlassSupported && { opacity: 0.6 },
+        pressed && !useGlass && { opacity: 0.6 },
         style,
       ]}
       {...props}
     >
-      {isLiquidGlassSupported && (
+      {useGlass && (
         <LiquidGlassView
           interactive
           colorScheme={theme}

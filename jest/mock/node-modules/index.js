@@ -268,6 +268,7 @@ jest.mock('react-native-reanimated', () => {
     const builder = {
       duration: () => builder,
       delay: () => builder,
+      easing: () => builder,
     };
     return builder;
   };
@@ -276,6 +277,8 @@ jest.mock('react-native-reanimated', () => {
     default: {
       View: ReactNative.View,
       Image: ReactNative.Image,
+      // The animated wrapper adds nothing renderable: render the component as is.
+      createAnimatedComponent: Component => Component,
     },
     useSharedValue: initial => ({
       value: initial,
@@ -309,6 +312,8 @@ jest.mock('react-native-reanimated', () => {
     FadeInDown: chainableAnimation(),
     SlideInDown: chainableAnimation(),
     LinearTransition: chainableAnimation(),
+    ZoomIn: chainableAnimation(),
+    ZoomOut: chainableAnimation(),
     interpolate: value => value,
     interpolateColor: (_value, _input, output) =>
       Array.isArray(output) ? output[0] : output,
