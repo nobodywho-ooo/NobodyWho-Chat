@@ -147,6 +147,15 @@ const InputBarView: React.FC<InputBarProps> = ({
     value,
     onChangeText,
   );
+
+  const [focusedInputKey, setFocusedInputKey] = useState(inputKey);
+  if (focusedInputKey !== inputKey) {
+    setFocusedInputKey(inputKey);
+
+    if (value === '') {
+      setFocused(false);
+    }
+  }
   const handleLayout = useDrawerSwipeExclusion();
 
   const featuresDisabled = disabled || isStreaming;

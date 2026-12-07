@@ -649,3 +649,21 @@ test('remounts the field when sending clears it, without taking the focus back',
   expect(after.props.value).toBe('');
   expect(after.props.autoFocus).toBe(false);
 });
+
+// Sending clears the field from outside, which remounts it on iOS; the old
+// field's blur is lost with it, and the bar has to go back to the pill anyway.
+test('goes back to the pill when sending clears the focused field', async () => {
+  const setValueRef: { current: ((text: string) => void) | undefined } = {
+    current: undefined,
+  };
+  const screen = await render(<ControlledInputBar setValueRef={setValueRef} />);
+  await focusInput(screen);
+  await act(() =>
+    screen.getByPlaceholderText(PLACEHOLDER).props.onChangeText('Hello'),
+  );
+  expect(visibleIcons(screen)).toContain('lightbulb');
+
+  await act(() => setValueRef.current?.(''));
+
+  expect(visibleIcons(screen)).toEqual(['plus', 'mic', 'arrow.up']);
+});

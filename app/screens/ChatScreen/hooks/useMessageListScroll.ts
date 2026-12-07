@@ -225,8 +225,8 @@ export const useMessageListScroll = (
     listAtEndRef.current = true;
     setAtEnd(true);
     listRef.current?.clearCaches({ mode: 'sizes' });
-    scrollToBottomNow(false);
-  }, [scrollToBottomNow]);
+    listRef.current?.scrollToEnd({ animated: false });
+  }, []);
 
   const anchorHasAttachment =
     anchorIndex !== undefined &&

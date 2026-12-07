@@ -30,6 +30,7 @@ import {
   mockKeyboardDismiss,
   mockListState,
   mockScrollToOffset,
+  mockListScrollToEnd,
   mockScrollToIndex,
 } from 'jest/mock/node-modules';
 
@@ -202,6 +203,7 @@ beforeEach(() => {
   mockClearCaches.mockReset();
   mockScrollToIndex.mockReset();
   mockScrollToOffset.mockReset();
+  mockListScrollToEnd.mockReset();
   mockKeyboardDismiss.mockClear();
   mockListState.reset();
 });
@@ -1047,6 +1049,7 @@ test('a new chat getting its id mid-turn leaves the anchor alone', async () => {
   );
   mockScrollToIndex.mockClear();
   mockScrollToOffset.mockClear();
+  mockListScrollToEnd.mockClear();
   mockClearCaches.mockClear();
 
   // The send created the conversation, so its id reaches this screen a beat
@@ -1066,6 +1069,7 @@ test('a new chat getting its id mid-turn leaves the anchor alone', async () => {
   );
   expect(mockClearCaches).not.toHaveBeenCalled();
   expect(mockScrollToOffset).not.toHaveBeenCalled();
+  expect(mockListScrollToEnd).not.toHaveBeenCalled();
   expect(mockScrollToIndex).not.toHaveBeenCalled();
 });
 
@@ -1091,10 +1095,10 @@ test('switching conversation drops the anchor and jumps to the latest message', 
 
   // Another conversation's history has no turn in flight to anchor, and it
   // opens on its last message rather than wherever the anchor had parked.
+  // scrollToEnd, not a far offset: the rows aren't measured yet, and an offset
+  // stops at the list's estimated height, short of the end.
   expect(listProps(screen).anchoredEndSpace).toBeUndefined();
-  expect(mockScrollToOffset).toHaveBeenCalledWith(
-    expect.objectContaining({ animated: false }),
-  );
+  expect(mockListScrollToEnd).toHaveBeenCalledWith({ animated: false });
   // Rows are keyed by index, so the outgoing conversation's measured heights
   // would otherwise be reused for the incoming one's rows.
   expect(mockClearCaches).toHaveBeenCalledWith({ mode: 'sizes' });
@@ -1111,7 +1115,7 @@ test('reloading the shown conversation resets the list layout', async () => {
 
   await send(screen, 'hi');
   expect(listProps(screen).anchoredEndSpace).toBeDefined();
-  mockScrollToOffset.mockClear();
+  mockListScrollToEnd.mockClear();
   mockClearCaches.mockClear();
 
   // An assistant setting changed while Customize covered the chat: the
@@ -1131,9 +1135,7 @@ test('reloading the shown conversation resets the list layout', async () => {
 
   expect(listProps(screen).anchoredEndSpace).toBeUndefined();
   expect(mockClearCaches).toHaveBeenCalledWith({ mode: 'sizes' });
-  expect(mockScrollToOffset).toHaveBeenCalledWith(
-    expect.objectContaining({ animated: false }),
-  );
+  expect(mockListScrollToEnd).toHaveBeenCalledWith({ animated: false });
 });
 
 // --- Scroll-to-bottom chevron ----------------------------------------------

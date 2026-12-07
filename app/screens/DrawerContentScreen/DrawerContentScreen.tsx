@@ -18,11 +18,11 @@ import {
   NewChatButton,
 } from './components';
 import { useAiService } from 'services';
-import { useTheme } from 'context';
-import { useModels } from 'hooks';
-import { Theme, isChatPipeline } from 'types';
+import { useModels, useStyled } from 'hooks';
+import { withAlpha } from 'helpers';
+import { isChatPipeline } from 'types';
 import { Spacings } from 'style';
-import { Routes } from 'navigation';
+import { Routes, useSidebar } from 'navigation';
 
 import styles, {
   FLOATING_BUTTON_BOTTOM,
@@ -37,11 +37,6 @@ interface DrawerContentScreenProps {
   railInsetRight?: number; // The safe-area inset of the right edge - Duo
 }
 
-const gradientColors: Record<Theme, string[]> = {
-  light: ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 0.9)'],
-  dark: ['rgba(18, 18, 18, 0)', 'rgba(18, 18, 18, 0.9)'],
-};
-
 export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
   onCloseDrawer,
   isChatFocused = true,
@@ -52,7 +47,12 @@ export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
   const { models } = useModels();
   const { slots } = useAiService();
   const chat = slots.chat.ref;
-  const theme = useTheme();
+  const { colors } = useStyled();
+  const { isSidebarLayout } = useSidebar();
+  // Duo sidebar matches the Settings screen background
+  const backgroundColor = isSidebarLayout
+    ? colors.surfaceSecondary
+    : colors.surfaceMuted;
   const insets = useSafeAreaInsets();
 
   const drawerStatus = useDrawerStatus();
@@ -223,7 +223,10 @@ export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
 
       <LinearGradient
         pointerEvents="none"
-        colors={gradientColors[theme]}
+        colors={[
+          withAlpha(backgroundColor, 0),
+          withAlpha(backgroundColor, 0.9),
+        ]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
         style={styles.bottomGradient}

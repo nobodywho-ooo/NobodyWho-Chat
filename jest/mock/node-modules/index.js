@@ -373,6 +373,7 @@ export const mockClearCaches = jest.fn();
 export const mockScrollToIndex = jest.fn();
 // The list's own scroll, used to follow an answer as it is written.
 export const mockScrollToOffset = jest.fn();
+export const mockListScrollToEnd = jest.fn();
 
 // Stand-in for the list's own state signals, kept per signal like the real one:
 // tests drive `emitIsAtEnd` to move the list away from (and back to) the end of
@@ -464,6 +465,10 @@ jest.mock('@legendapp/list/keyboard', () => {
     },
     scrollToOffset: params => {
       mockScrollToOffset(params);
+      return Promise.resolve();
+    },
+    scrollToEnd: params => {
+      mockListScrollToEnd(params);
       return Promise.resolve();
     },
   };
