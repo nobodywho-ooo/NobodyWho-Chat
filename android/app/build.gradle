@@ -107,8 +107,8 @@ android {
         applicationId "ai.nobodywho.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 22
-        versionName "1.4.1"
+        versionCode 23
+        versionName "1.5.0"
     }
     sourceSets {
         debug {
