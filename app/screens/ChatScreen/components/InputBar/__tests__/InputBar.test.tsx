@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 import { render, act, within } from '@testing-library/react-native';
 
 import { lightColors } from 'style';
+import { mockKeyboardDismiss } from 'jest/mock/node-modules';
 
 import { InputBar } from '../InputBar';
 
@@ -339,6 +340,100 @@ test('selecting an attachment collapses the expanded tray', async () => {
   expect(screen.queryByText('components.inputBar.photo')).toBeNull();
 });
 
+// The bar's layout transition is a worklet: play it, then report it finished,
+// as Reanimated does once the collapse is over.
+const settleInputBar = async (screen: Awaited<ReturnType<typeof render>>) => {
+  const card = screen.container.queryAll(
+    node => typeof node.props.layout === 'function',
+  )[0];
+  const transition = card.props.layout({});
+  await act(() => transition.callback?.(true));
+};
+
+const pressSend = async (screen: Awaited<ReturnType<typeof render>>) => {
+  const send = screen.container
+    .queryAll(isIconButton)
+    .find(node => node.props.icon.iosIconName === 'arrow.up');
+  await act(() => send?.props.onPress());
+};
+
+test('sending collapses the bar first and sends once it has settled', async () => {
+  const onSend = jest.fn();
+  const screen = await render(
+    <StatefulInputBar value="hello" onSend={onSend} />,
+  );
+  await focusInput(screen);
+
+  await pressSend(screen);
+
+  expect(onSend).not.toHaveBeenCalled();
+  expect(mockKeyboardDismiss).toHaveBeenCalled();
+  // Already shown as the empty pill, and the keyboard can't come back.
+  const field = screen.getByPlaceholderText(PLACEHOLDER);
+  expect(field.props.value).toBe('');
+  expect(field.props.editable).toBe(false);
+  expect(visibleIcons(screen)).toEqual(['plus', 'mic', 'arrow.up']);
+
+  await settleInputBar(screen);
+
+  expect(onSend).toHaveBeenCalledTimes(1);
+});
+
+test('a bar transition that ends before the collapse does not send', async () => {
+  const onSend = jest.fn();
+  const screen = await render(
+    <StatefulInputBar value="hello" onSend={onSend} />,
+  );
+  const card = screen.container.queryAll(
+    node => typeof node.props.layout === 'function',
+  )[0];
+  // A transition started before the press (the focus opening the bar).
+  const earlier = card.props.layout({});
+
+  await pressSend(screen);
+  await settleInputBar(screen);
+  expect(onSend).toHaveBeenCalledTimes(1);
+
+  await act(() => earlier.callback?.(true));
+  expect(onSend).toHaveBeenCalledTimes(1);
+});
+
+test('sending still goes out if the bar never reports its collapse', async () => {
+  jest.useFakeTimers();
+  try {
+    const onSend = jest.fn();
+    const screen = await render(
+      <StatefulInputBar value="hello" onSend={onSend} />,
+    );
+
+    await pressSend(screen);
+    expect(onSend).not.toHaveBeenCalled();
+
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(onSend).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('a blank draft is handed straight to the parent, without a collapse', async () => {
+  const onSend = jest.fn();
+  const screen = await render(<StatefulInputBar value="   " onSend={onSend} />);
+
+  await pressSend(screen);
+
+  expect(onSend).toHaveBeenCalledTimes(1);
+  expect(screen.getByPlaceholderText(PLACEHOLDER).props.value).toBe('   ');
+});
+
+test('the field cannot take the keyboard while an answer streams in', async () => {
+  const screen = await render(<StatefulInputBar isStreaming />);
+
+  expect(screen.getByPlaceholderText(PLACEHOLDER).props.editable).toBe(false);
+});
+
 test('sending closes the expanded tray', async () => {
   const onSend = jest.fn();
   const screen = await render(
@@ -364,9 +459,10 @@ test('sending closes the expanded tray', async () => {
     .queryAll(isIconButton)
     .find(node => node.props.icon.iosIconName === 'arrow.up');
   await act(() => send?.props.onPress());
-
-  expect(onSend).toHaveBeenCalled();
   expect(screen.queryByText('components.inputBar.photo')).toBeNull();
+
+  await settleInputBar(screen);
+  expect(onSend).toHaveBeenCalled();
 });
 
 // --- Focus -----------------------------------------------------------------

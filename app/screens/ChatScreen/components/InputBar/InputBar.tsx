@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   View,
   type LayoutChangeEvent,
@@ -15,6 +15,7 @@ import Animated, {
   withTiming,
   type LayoutAnimationFunction,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { isLiquidGlassSupported } from '@callstack/liquid-glass';
 import { useStyled } from 'hooks';
 import { IconButtonIconProps } from 'components';
@@ -30,41 +31,57 @@ import { AnimatedCard } from './components/GlassCard';
 import { SendButton } from './components/SendButton';
 import { useAttachTrayCollapse } from './hooks/useAttachTrayCollapse';
 import { useDrawerSwipeExclusion } from './hooks/useDrawerSwipeExclusion';
+import { useSendAfterCollapse } from './hooks/useSendAfterCollapse';
 import { useSyncedInputValue } from './hooks/useSyncedInputValue';
 import type { ChatColumn } from '../../hooks/useChatColumn';
 
 export type { ImageAttachSource };
 
-const BAR_TRANSITION_MS = 280;
-const BAR_EASING = Easing.out(Easing.cubic);
+const INPUT_BAR_TRANSITION_MS = 400;
+const INPUT_BAR_EASING = Easing.out(Easing.cubic);
 
-const barChildTransition =
-  LinearTransition.duration(BAR_TRANSITION_MS).easing(BAR_EASING);
+const inputBarChildTransition = LinearTransition.duration(
+  INPUT_BAR_TRANSITION_MS,
+).easing(INPUT_BAR_EASING);
 
-const barTransition: LayoutAnimationFunction = values => {
-  'worklet';
-  const config = { duration: BAR_TRANSITION_MS, easing: BAR_EASING };
+// `onInputBarTransitionEnd` runs on the JS thread each time a transition of
+// the input bar ends, so a send can wait for the collapse.
+const makeInputBarTransition =
+  (onInputBarTransitionEnd: () => void): LayoutAnimationFunction =>
+  values => {
+    'worklet';
+    const config = {
+      duration: INPUT_BAR_TRANSITION_MS,
+      easing: INPUT_BAR_EASING,
+    };
 
-  return {
-    initialValues: {
-      originX: values.currentOriginX,
-      originY:
-        values.targetOriginY + values.targetHeight - values.currentHeight,
-      width: values.currentWidth,
-      height: values.currentHeight,
-    },
-    animations: {
-      originX: withTiming(values.targetOriginX, config),
-      originY: withTiming(values.targetOriginY, config),
-      width: withTiming(values.targetWidth, config),
-      height: withTiming(values.targetHeight, config),
-    },
+    return {
+      initialValues: {
+        originX: values.currentOriginX,
+        originY:
+          values.targetOriginY + values.targetHeight - values.currentHeight,
+        width: values.currentWidth,
+        height: values.currentHeight,
+      },
+      animations: {
+        originX: withTiming(values.targetOriginX, config),
+        originY: withTiming(values.targetOriginY, config),
+        width: withTiming(values.targetWidth, config),
+        height: withTiming(values.targetHeight, config),
+      },
+      callback: (finished: boolean) => {
+        'worklet';
+        if (finished) {
+          scheduleOnRN(onInputBarTransitionEnd);
+        }
+      },
+    };
   };
-};
 
-const featureButtonEntering =
-  ZoomIn.duration(BAR_TRANSITION_MS).easing(BAR_EASING);
-const featureButtonExiting = ZoomOut.duration(BAR_TRANSITION_MS / 2);
+const featureButtonEntering = ZoomIn.duration(INPUT_BAR_TRANSITION_MS).easing(
+  INPUT_BAR_EASING,
+);
+const featureButtonExiting = ZoomOut.duration(INPUT_BAR_TRANSITION_MS / 2);
 
 interface InputBarProps {
   value: string;
@@ -143,8 +160,17 @@ const InputBarView: React.FC<InputBarProps> = ({
   const { colors } = useStyled();
 
   const [focused, setFocused] = useState(false);
+
+  const { sending, startSend, onInputBarTransitionEnd } =
+    useSendAfterCollapse(onSend);
+  const textInputValue = sending ? '' : value;
+  const inputBarTransition = useMemo(
+    () => makeInputBarTransition(onInputBarTransitionEnd),
+    [onInputBarTransitionEnd],
+  );
+
   const { inputKey, handleChangeText } = useSyncedInputValue(
-    value,
+    textInputValue,
     onChangeText,
   );
 
@@ -152,19 +178,19 @@ const InputBarView: React.FC<InputBarProps> = ({
   if (focusedInputKey !== inputKey) {
     setFocusedInputKey(inputKey);
 
-    if (value === '') {
+    if (textInputValue === '') {
       setFocused(false);
     }
   }
   const handleLayout = useDrawerSwipeExclusion();
 
-  const featuresDisabled = disabled || isStreaming;
+  const featuresDisabled = disabled || isStreaming || sending;
 
   const canAttach = canAttachImage || canAttachAudio;
   const expanded = canAttach && attachExpanded;
   const hasImage = imageSource !== undefined;
   const hasAttachment = hasImage || hasAudio;
-  const compact = !focused && value === '';
+  const compact = sending || (!focused && textInputValue === '');
 
   const opaqueBarStyle = !isLiquidGlassSupported && [
     styles.opaqueCard,
@@ -216,7 +242,13 @@ const InputBarView: React.FC<InputBarProps> = ({
     if (attachExpanded) {
       onAttachExpandedChange(false);
     }
-    onSend();
+
+    if (compact || value.trim() === '') {
+      onSend();
+      return;
+    }
+
+    startSend();
   };
 
   let attachIcon: IconButtonIconProps = {
@@ -263,11 +295,11 @@ const InputBarView: React.FC<InputBarProps> = ({
       >
         <ScrollEdgeFade />
         <AnimatedCard
-          layout={barTransition}
+          layout={inputBarTransition}
           style={[styles.bar, !compact && styles.barExpanded, opaqueBarStyle]}
         >
           <Animated.View
-            layout={barChildTransition}
+            layout={inputBarChildTransition}
             style={[
               styles.textInputContainer,
               compact && styles.textInputContainerCompact,
@@ -275,7 +307,7 @@ const InputBarView: React.FC<InputBarProps> = ({
           >
             <TextInput
               key={inputKey}
-              autoFocus={focused && value !== ''}
+              autoFocus={focused && textInputValue !== ''}
               style={[
                 styles.textInput,
                 compact && styles.textInputCompact,
@@ -283,8 +315,8 @@ const InputBarView: React.FC<InputBarProps> = ({
               ]}
               placeholder={t('components.inputBar.placeholder')}
               placeholderTextColor="#999"
-              value={value}
-              editable={!disabled}
+              value={textInputValue}
+              editable={!disabled && !isStreaming && !sending}
               onChangeText={handleChangeText}
               onFocus={handleFocus}
               onBlur={handleBlur}
@@ -292,7 +324,7 @@ const InputBarView: React.FC<InputBarProps> = ({
             />
           </Animated.View>
           <Animated.View
-            layout={barChildTransition}
+            layout={inputBarChildTransition}
             pointerEvents="box-none"
             style={styles.buttonRow}
           >
@@ -364,15 +396,15 @@ const InputBarView: React.FC<InputBarProps> = ({
               isRecording={isRecording}
               isTranscribing={isTranscribing}
               isStreaming={isStreaming}
-              disabled={disabled}
+              disabled={disabled || sending}
               onStart={onStartDictation}
               onStop={onStopDictation}
               onUnavailable={onUnavailable}
             />
             <SendButton
               isStreaming={isStreaming}
-              disabled={disabled || isRecording || isTranscribing}
-              value={value}
+              disabled={disabled || isRecording || isTranscribing || sending}
+              value={textInputValue}
               onSend={handleSend}
               onStop={onStop}
             />

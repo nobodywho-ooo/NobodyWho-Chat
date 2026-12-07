@@ -329,7 +329,7 @@ exports[`renders correctly InputBar when streaming 1`] = `
       >
         <TextInput
           autoFocus={false}
-          editable={true}
+          editable={false}
           multiline={true}
           onBlur={[Function]}
           onChangeText={[Function]}
