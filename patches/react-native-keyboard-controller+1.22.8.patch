@@ -1,0 +1,211 @@
+diff --git a/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/index.tsx b/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/index.tsx
+index 935bc71..59b1f50 100644
+--- a/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/index.tsx
++++ b/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/index.tsx
+@@ -57,6 +57,7 @@ const KeyboardChatScrollView: React.ForwardRefExoticComponent<
+       size,
+       onLayout: onLayoutInternal,
+       onContentSizeChange: onContentSizeChangeInternal,
++      lift,
+     } = useChatKeyboard(scrollViewRef, {
+       inverted,
+       keyboardLiftBehavior,
+@@ -79,6 +80,7 @@ const KeyboardChatScrollView: React.ForwardRefExoticComponent<
+       inverted,
+       keyboardLiftBehavior,
+       freeze: freezeSV,
++      lift,
+     });
+ 
+     useFrozenPadding({
+diff --git a/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useChatKeyboard/index.ts b/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useChatKeyboard/index.ts
+index 7077fb2..6c62d88 100644
+--- a/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useChatKeyboard/index.ts
++++ b/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useChatKeyboard/index.ts
+@@ -52,6 +52,11 @@ function useChatKeyboard(
+   const closing = useSharedValue(false);
+   const minimumPaddingFractionOnOpen = useSharedValue(0);
+   const actualOpenShift = useSharedValue(0);
++  // Shared with useExtraContentPadding: its scroll may still be on its way
++  // when the keyboard starts, and the lift must start from there.
++  const commandedScroll = useSharedValue<number | null>(null);
++  const observedScroll = useSharedValue(0);
++  const lifting = useSharedValue(false);
+   const {
+     layout,
+     size,
+@@ -84,10 +89,20 @@ function useChatKeyboard(
+       onStart: (e) => {
+         "worklet";
+ 
++        lifting.value = false;
++
+         if (freeze.value) {
+           return;
+         }
+ 
++        // Where the list is going: a scroll useExtraContentPadding asked for
++        // (deferred a frame on Android) has not reached `scroll` yet.
++        const settledScroll =
++          commandedScroll.value !== null &&
++          scroll.value === observedScroll.value
++            ? commandedScroll.value
++            : scroll.value;
++
+         if (e.height > 0) {
+           // eslint-disable-next-line react-compiler/react-compiler
+           targetKeyboardHeight.value = e.height;
+@@ -139,7 +154,7 @@ function useChatKeyboard(
+           // Android: keyboard opening — set padding + capture scroll position
+           minimumPaddingFractionOnOpen.value = visibleFraction >= 1 ? 1 : 0;
+           padding.value = effective;
+-          offsetBeforeScroll.value = scroll.value;
++          offsetBeforeScroll.value = inverted ? scroll.value : settledScroll;
+ 
+           if (!inverted && keyboardLiftBehavior === "whenAtEnd" && !atEnd) {
+             // Sentinel: don't scroll in onMove (non-inverted only)
+@@ -160,10 +175,18 @@ function useChatKeyboard(
+             if (offsetBeforeScroll.value !== -1) {
+               // Use the actual displacement recorded at end of open animation
+               // (not the theoretical value) so close is symmetric with open
+-              offsetBeforeScroll.value = scroll.value - actualOpenShift.value;
++              offsetBeforeScroll.value =
++                settledScroll - actualOpenShift.value;
+             }
+           }
+         }
++
++        // Mirrors the non-inverted onMove: does it move the list from `offsetBeforeScroll`?
++        lifting.value =
++          !inverted &&
++          offsetBeforeScroll.value !== -1 &&
++          shouldShiftContent(keyboardLiftBehavior, true) &&
++          !(keyboardLiftBehavior === "persistent" && closing.value);
+       },
+       onMove: (e) => {
+         "worklet";
+@@ -342,6 +365,8 @@ function useChatKeyboard(
+       onEnd: (e) => {
+         "worklet";
+ 
++        lifting.value = false;
++
+         if (freeze.value) {
+           return;
+         }
+@@ -372,6 +397,12 @@ function useChatKeyboard(
+     size,
+     onLayout,
+     onContentSizeChange,
++    lift: {
++      lifting,
++      base: offsetBeforeScroll,
++      commandedScroll,
++      observedScroll,
++    },
+   };
+ }
+ 
+diff --git a/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useChatKeyboard/types.ts b/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useChatKeyboard/types.ts
+index f89b7c8..7ba34ef 100644
+--- a/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useChatKeyboard/types.ts
++++ b/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useChatKeyboard/types.ts
+@@ -15,6 +15,21 @@ type UseChatKeyboardOptions = {
+   extraContentPadding: SharedValue<number>;
+ };
+ 
++/**
++ * Android: the keyboard lift in progress, so a scroll for `extraContentPadding`
++ * (a composer growing as it gains focus) is not overwritten by it.
++ */
++type KeyboardLift = {
++  /** Whether onMove is moving the list with the keyboard from `base`. */
++  lifting: SharedValue<boolean>;
++  /** Scroll offset the keyboard lift is measured from. */
++  base: SharedValue<number>;
++  /** Last scroll asked for by useExtraContentPadding. */
++  commandedScroll: SharedValue<number | null>;
++  /** Scroll offset when that scroll was asked for. */
++  observedScroll: SharedValue<number>;
++};
++
+ type UseChatKeyboardReturn = {
+   /** Extra scrollable space (= keyboard height). Used as contentInset on iOS, contentInsetBottom/contentInsetTop on Android. */
+   padding: SharedValue<number>;
+@@ -32,9 +47,12 @@ type UseChatKeyboardReturn = {
+   onLayout: (e: LayoutChangeEvent) => void;
+   /** Callback to attach to ScrollView's onContentSizeChange prop to capture initial content dimensions. */
+   onContentSizeChange: (w: number, h: number) => void;
++  /** Android only. */
++  lift?: KeyboardLift;
+ };
+ 
+ export type {
++  KeyboardLift,
+   KeyboardLiftBehavior,
+   UseChatKeyboardOptions,
+   UseChatKeyboardReturn,
+diff --git a/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts b/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts
+index 99cc6c6..f917a65 100644
+--- a/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts
++++ b/node_modules/react-native-keyboard-controller/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts
+@@ -7,7 +7,10 @@ import { useAnimatedReaction } from "../../../reanimated";
+ import { safeScrollTo } from "../../utils/safeScrollTo";
+ import { isScrollAtEnd, shouldShiftContent } from "../useChatKeyboard/helpers";
+ 
+-import type { KeyboardLiftBehavior } from "../useChatKeyboard/types";
++import type {
++  KeyboardLift,
++  KeyboardLiftBehavior,
++} from "../useChatKeyboard/types";
+ import type { AnimatedRef, SharedValue } from "react-native-reanimated";
+ import type Reanimated from "react-native-reanimated";
+ 
+@@ -29,6 +32,8 @@ type UseExtraContentPaddingOptions = {
+   inverted: boolean;
+   keyboardLiftBehavior: KeyboardLiftBehavior;
+   freeze: SharedValue<boolean>;
++  /** Android — the keyboard lift in progress, to scroll along with it. */
++  lift?: KeyboardLift;
+ };
+ 
+ const OS = Platform.OS;
+@@ -60,11 +65,14 @@ function useExtraContentPadding(options: UseExtraContentPaddingOptions): void {
+     inverted,
+     keyboardLiftBehavior,
+     freeze,
++    lift,
+   } = options;
+ 
+   // used to calculate `base` (see explanation there)
+-  const lastCommanded = useSharedValue<number | null>(null);
+-  const lastObservedScroll = useSharedValue(0);
++  const ownCommanded = useSharedValue<number | null>(null);
++  const ownObservedScroll = useSharedValue(0);
++  const lastCommanded = lift ? lift.commandedScroll : ownCommanded;
++  const lastObservedScroll = lift ? lift.observedScroll : ownObservedScroll;
+ 
+   const scrollToTarget = useCallback(
+     (target: number) => {
+@@ -179,11 +187,20 @@ function useExtraContentPadding(options: UseExtraContentPaddingOptions): void {
+         // shrinking padding makes `effectiveDelta` negative while `base` is
+         // already 0, so the target would go below the top of the content.
+         target = Math.max(Math.min(base + effectiveDelta, maxScroll), 0);
++
++        if (lift && lift.lifting.value && lift.base.value !== -1) {
++          // The keyboard is moving the list this frame from `lift.base`, and
++          // would scroll it straight back over this scroll: move where the
++          // lift starts from instead, and let it carry the list there.
++          lift.base.value += target - base;
++
++          return;
++        }
+       }
+ 
+       scrollToTarget(target);
+     },
+-    [inverted, keyboardLiftBehavior],
++    [inverted, keyboardLiftBehavior, lift],
+   );
+ }
+ 

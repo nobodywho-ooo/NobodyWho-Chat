@@ -5,6 +5,8 @@ import type { LegendListRef } from '@legendapp/list/react-native';
 import type { DisplayMessage } from 'types';
 
 import {
+  mockEmitKeyboardEvent,
+  mockKeyboardListeners,
   mockListState,
   mockScrollToOffset,
 } from '../../../../jest/mock/node-modules';
@@ -49,6 +51,7 @@ const renderFollowingList = async () => {
 beforeEach(() => {
   mockListState.reset();
   mockScrollToOffset.mockReset();
+  mockKeyboardListeners.clear();
 });
 
 it('does not recurse when its own scroll keeps reporting sizes', async () => {
@@ -121,26 +124,58 @@ const renderWithLastRowHidden = async (hidden: number) => {
   return view;
 };
 
-it('on Android, keeps the chevron hidden while only a bit of the newest message is covered', async () => {
-  jest.replaceProperty(Platform, 'OS', 'android');
-
-  const view = await renderWithLastRowHidden(60);
-
-  expect(view.result.current.canScrollToBottom).toBe(false);
-});
-
-it('on Android, offers the chevron once the newest message is well out of view', async () => {
-  jest.replaceProperty(Platform, 'OS', 'android');
-
-  const view = await renderWithLastRowHidden(200);
+it('offers the chevron as soon as the newest message is covered', async () => {
+  const view = await renderWithLastRowHidden(10);
 
   expect(view.result.current.canScrollToBottom).toBe(true);
 });
 
-it('on iOS, offers the chevron as soon as the newest message is covered', async () => {
-  jest.replaceProperty(Platform, 'OS', 'ios');
+it('does not judge a newest message that has not been measured yet', async () => {
+  mockListState.data = messages;
+  mockListState.scrollLength = 800;
+  mockListState.rows = [{ top: 0, size: 100 }];
+  const view = await renderHook(
+    ({ topInset }: { topInset: number }) =>
+      useMessageListScroll(messages, topInset),
+    { initialProps: { topInset: 1 } },
+  );
+  view.result.current.listRef.current = listStub;
+  await view.rerender({ topInset: 0 });
 
-  const view = await renderWithLastRowHidden(60);
+  await act(() => mockListState.emitIsAtEnd(false));
 
+  expect(view.result.current.canScrollToBottom).toBe(false);
+});
+
+// The list rises with the keyboard a frame at a time, from a scroll range that
+// already holds the keyboard's whole height: mid-way, the newest message reads
+// as covered.
+it('on Android, judges the chevron once the keyboard has stopped moving', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const view = await renderWithLastRowHidden(-100);
+
+  await act(() => mockEmitKeyboardEvent('keyboardWillShow'));
+  mockListState.rows[1].size += 160;
+  await act(() => mockListState.emitTotalSize(1000));
+  expect(view.result.current.canScrollToBottom).toBe(false);
+
+  await act(() => mockEmitKeyboardEvent('keyboardDidShow'));
+  expect(view.result.current.canScrollToBottom).toBe(true);
+});
+
+it('on Android, judges the chevron once the sent message has been carried to the top', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  let arrive = () => {};
+  (listStub.scrollToIndex as jest.Mock).mockImplementationOnce(
+    () => new Promise<void>(resolve => (arrive = resolve)),
+  );
+  const view = await renderWithLastRowHidden(-100);
+
+  await act(() => view.result.current.anchorSentMessage(1));
+  mockListState.rows[1].size += 160;
+  await act(() => mockListState.emitTotalSize(1000));
+  expect(view.result.current.canScrollToBottom).toBe(false);
+
+  await act(async () => arrive());
   expect(view.result.current.canScrollToBottom).toBe(true);
 });

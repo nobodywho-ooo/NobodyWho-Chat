@@ -429,6 +429,12 @@ export const mockListState = {
 // Sending a message puts the keyboard away; tests assert on this.
 export const mockKeyboardDismiss = jest.fn().mockResolvedValue(undefined);
 
+// KeyboardEvents listeners, so a test can play the keyboard moving:
+// `mockEmitKeyboardEvent('keyboardWillShow')`.
+export const mockKeyboardListeners = new Map();
+export const mockEmitKeyboardEvent = name =>
+  mockKeyboardListeners.get(name)?.forEach(listener => listener({}));
+
 jest.mock('react-native-keyboard-controller', () => {
   const mockReact = require('react');
   const { View } = require('react-native');
@@ -440,6 +446,14 @@ jest.mock('react-native-keyboard-controller', () => {
     KeyboardController: {
       dismiss: () => mockKeyboardDismiss(),
       state: () => ({ height: 0 }),
+    },
+    KeyboardEvents: {
+      addListener: (name, listener) => {
+        const forName = mockKeyboardListeners.get(name) ?? new Set();
+        forName.add(listener);
+        mockKeyboardListeners.set(name, forName);
+        return { remove: () => forName.delete(listener) };
+      },
     },
   };
 });
