@@ -214,7 +214,9 @@ also needs a name (`name.txt` in `fastlane/metadata/<locale>/`).
 3. Google Play: Google Cloud → create a service account, download its JSON key
    (outside the repository too). In Play Console → Users and permissions,
    invite the service account's email with access to the app.
-4. Point the commands at both files, e.g. in your shell profile:
+4. The commands look for the keys at `~/.appstoreconnect/reffen.json` and
+   `~/.google-play/reffen-service-account.json`. Elsewhere, point to them, e.g.
+   in your shell profile:
 
    ```
    export APP_STORE_CONNECT_API_KEY_PATH=~/.appstoreconnect/reffen.json
