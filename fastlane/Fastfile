@@ -152,13 +152,13 @@ platform :android do
                                                sync_image_upload: true)
   end
 
-  # The .aab from `make aab`, as a draft release on the production track,
-  # with "What's new" from fastlane/metadata/android/<locale>/changelogs/
-  # <versionCode>.txt. Review and roll it out in Play Console yourself.
-  # Another track: make store-upload-aab TRACK=internal
+  # The .aab from `make aab`, as a draft release on the internal testing
+  # track only, with "What's new" from fastlane/metadata/android/<locale>/
+  # changelogs/<versionCode>.txt. Review, roll out and promote it to other
+  # tracks in Play Console yourself.
   lane :upload_aab do |options|
     aab = existing_file!(options[:aab] || AAB, 'make aab')
-    track = options[:track] || ENV['TRACK'] || 'production'
+    track = 'internal'
     json_key = google_play_key
     confirm!("Upload #{File.basename(aab)} to Google Play as a draft #{track} release?", options)
 

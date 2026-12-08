@@ -158,8 +158,8 @@ store-upload-android-screenshots:
 
 # Builds (make ipa / make aab first). The .ipa lands in App Store Connect
 # (TestFlight, not given to testers); the .aab becomes a draft release on
-# Play's production track (another one: TRACK=internal). Nothing is sent for
-# review or published.
+# Play's internal testing track (promote it yourself in Play Console). Nothing
+# is sent for review or published.
 store-upload-builds: store-upload-ipa store-upload-aab
 
 store-upload-ipa:

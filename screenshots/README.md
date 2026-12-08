@@ -195,14 +195,14 @@ make ipa                    # iOS: archive + signed .ipa in ios/build/ipa/
 make aab                    # Android: signed .aab
 make store-upload-builds    # both
 make store-upload-ipa       # the newest .ipa → App Store Connect
-make store-upload-aab       # the .aab → draft release on Play's production track
+make store-upload-aab       # the .aab → draft release on Play's internal track
 ```
 
 The .ipa goes to App Store Connect (TestFlight, not given to testers): pick it
 for the version yourself once Apple has processed it. The .aab becomes a
 **draft** release with "What's new" from
-`fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`; another
-track: `make store-upload-aab TRACK=internal`. `make ipa` signs automatically
+`fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`, on the
+internal testing track only: promote it to other tracks in Play Console. `make ipa` signs automatically
 with the team in `ios/ExportOptions.plist` (Xcode must be signed in to that
 team); `make aab` needs the `REFFEN_UPLOAD_*` signing properties, or Play
 rejects the debug-signed bundle.
