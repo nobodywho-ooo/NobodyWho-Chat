@@ -1,0 +1,6 @@
+- Converse com o modelo Apple Intelligence
+- Suporte para iPhone Duo
+- As transferências de modelos continuam em segundo plano, com uma Atividade em direto
+- Afixe, mude o nome e pesquise conversas
+- Pesquisa na web melhorada
+- Correções de erros

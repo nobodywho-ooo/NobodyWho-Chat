@@ -11,6 +11,7 @@ import React, {
   useState,
 } from 'react';
 import { BlurTargetView } from 'expo-blur';
+import { router } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { AppState, AppStateStatus, StyleSheet, View } from 'react-native';
@@ -40,6 +41,11 @@ import { Toast } from 'components';
 import { Spacings } from 'style';
 import { useHeaderTitleInsets } from './useHeaderTitleInsets';
 import { useSidebar } from './Sidebar';
+import { Routes } from './routes';
+import {
+  markDemoShown,
+  takeDemoInitialRoute,
+} from '../services/demo/demoState';
 import { useAppState, useDelayedVisibility, useModels } from 'hooks';
 import {
   AiModelState,
@@ -494,6 +500,16 @@ export const ChatRoot = () => {
       startSession();
     }
   }, [startSession]);
+
+  // Demo mode
+  useEffect(() => {
+    const route = takeDemoInitialRoute();
+
+    if (route) {
+      router.navigate(Routes[route]);
+      markDemoShown(route);
+    }
+  }, []);
 
   // React to app-state changes: a model or assistant-config change tears down
   // the chat and rebuilds from scratch; a conversation-only change reloads just the history.

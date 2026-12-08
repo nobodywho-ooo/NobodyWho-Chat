@@ -33,6 +33,7 @@ import { ErrorScreen, LogoLoadingScreen } from 'screens';
 import { WebScrapeHost } from 'components';
 import {
   AiServiceProvider,
+  activateDemoModeIfRequested,
   needsOnboarding,
   prefetchModelCatalogue,
   selectSystemModelIfSlotFree,
@@ -162,6 +163,7 @@ function AppLoader() {
     try {
       await initDatabase();
       await hydrateAppState();
+      await activateDemoModeIfRequested();
       await dropStaleIdsInUse();
       const systemModelAvailable = await syncSystemModels();
       await switchFromBonsai4bOnce();

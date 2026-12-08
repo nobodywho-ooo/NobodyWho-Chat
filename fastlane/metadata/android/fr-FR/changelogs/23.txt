@@ -1,0 +1,4 @@
+- Les téléchargements de modèles continuent en arrière-plan
+- Épinglez, renommez et recherchez vos conversations
+- Recherche web améliorée
+- Corrections de bugs

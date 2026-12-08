@@ -1,0 +1,4 @@
+- As transferências de modelos continuam em segundo plano
+- Afixe, mude o nome e pesquise conversas
+- Pesquisa na web melhorada
+- Correções de erros

@@ -1,0 +1,6 @@
+- Discutez avec le modèle Apple Intelligence
+- Prise en charge de l'iPhone Duo
+- Les téléchargements de modèles continuent en arrière-plan, avec une Activité en direct
+- Épinglez, renommez et recherchez vos conversations
+- Recherche web améliorée
+- Corrections de bugs

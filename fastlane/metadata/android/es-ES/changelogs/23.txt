@@ -1,0 +1,4 @@
+- Las descargas de modelos continúan en segundo plano
+- Fija, renombra y busca conversaciones
+- Búsqueda web mejorada
+- Corrección de errores

@@ -1,0 +1,99 @@
+{
+  "cannedReply": "Ceci est une version de démonstration : cette réponse est préenregistrée et aucun modèle n'est chargé. Téléchargez un modèle depuis l'écran Modèles pour discuter pour de vrai, entièrement hors ligne.",
+  "scenes": {
+    "chat": {
+      "title": "La guerre la plus courte de l'histoire",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Raconte-moi un fait historique intéressant"
+        },
+        {
+          "role": "assistant",
+          "thinking": "Je vais inclure les détails : « La guerre a commencé quand le sultan de Zanzibar a été déposé et qu'un nouveau gouverneur, Abdu Bin Sheikh, a pris le pouvoir. Les Britanniques, inquiets pour la stabilité de la région, ont envoyé une flotte. Après quelques minutes de combat, les forces britanniques ont débarqué et l'armée zanzibarite a pris la fuite. Les Britanniques ont déclaré la victoire en 38 minutes. »\nVérification : la date est le 27 août 1896. Oui.\nJe vais donc rédiger la réponse.\nJe pourrais aussi demander s'il en veut d'autres. Mais comme la question était « Raconte-moi un fait historique intéressant », je peux en donner un seul. J'inclus le fait et peut-être un angle intéressant.\nRédigeons :\n« Voici un fait historique intéressant : la guerre anglo-zanzibarite du 27 août 1896 est la plus courte de l'histoire. Après un coup d'État qui a renversé le sultan de Zanzibar, la Royal Navy a débarqué à Diani Bay et, en seulement 38 minutes, a chassé le nouveau gouvernement et occupé l'île. Le conflit a duré moins d'une demi-heure, un exemple frappant de la vitesse à laquelle un bref différend peut dégénérer en affrontement militaire. » Ça devrait aller.",
+          "content": "**Fait historique intéressant :** la **guerre anglo-zanzibarite** (27 août 1896) n'a duré qu'environ **38 minutes**, ce qui en fait la guerre la plus courte de l'histoire. Après un bref coup d'État sur l'île de Diani Bay, à Zanzibar, qui a renversé le sultan et installé un nouveau gouverneur, la Royal Navy a débarqué et a rapidement vaincu les forces zanzibarites, occupant l'île en quelques minutes. Le conflit s'est terminé si vite que les Britanniques ont déclaré la victoire et que le nouveau gouvernement zanzibarite s'est effondré.\n\nCet affrontement éclair entre un souverain local et une marine coloniale est souvent cité comme un exemple étonnant, presque comique, de la façon dont un bref différend peut tourner à l'affrontement militaire.",
+          "tokensPerSecond": 31.5,
+          "timeToFirstToken": 186
+        }
+      ]
+    },
+    "image": {
+      "title": "Port à l'heure dorée",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Décris la photo",
+          "image": true
+        },
+        {
+          "role": "assistant",
+          "content": "Cette image montre une scène de bord de l'eau sereine et pittoresque, probablement dans une ville européenne historique comme Copenhague, en Norvège, pendant une douce heure dorée.\n\nLe ciel est une belle toile de bleus pâles et de doux tons roses et orangés, parsemée de nuages cotonneux dans sa partie haute. La lumière a une lueur chaude et dorée, qui évoque un lever ou un coucher de soleil, et baigne l'eau et les bâtiments d'une lumière douce et vaporeuse.\n\nL'eau est calme et réfléchissante : elle reflète les bâtiments et les bateaux avec une symétrie parfaite.\n\nSa surface scintille des couleurs du ciel et des reflets chauds des bateaux.\n\nAu premier plan et au plan intermédiaire, une rangée de bâtiments historiques s'étire le long du quai. Ces façades sont peintes dans une palette de bleus doux, de blancs et de jaunes chaleureux, avec des toits traditionnels pentus et des fenêtres étroites. Un bâtiment en vue, en partie éclairé, porte une enseigne lumineuse qui ajoute une touche culturelle locale.\n\nLe long du quai, plusieurs petits bateaux sont amarrés. On y trouve des embarcations traditionnelles en bois et en fibre de verre aux grands mâts, dont certaines sont en partie hissées ou bâchées pour être exposées.\n\nEn arrière-plan, les bâtiments prolongent la rangée et forment une tapisserie continue de couleurs et de textures.\n\nDans l'ensemble, la photo dégage une impression de tranquillité, d'histoire et de beauté naturelle, mêlant le charme industriel du port à l'atmosphère paisible d'une ville côtière.",
+          "tokensPerSecond": 82.9,
+          "timeToFirstToken": 631
+        }
+      ]
+    },
+    "web": {
+      "title": "Date de l'IPO d'Anthropic",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Quand Anthropic est-elle entrée en bourse ?"
+        },
+        {
+          "role": "assistant",
+          "content": "Anthropic est entrée en bourse le **jeudi 19 novembre 2026** (date de son introduction en bourse sur le Nasdaq, sous le symbole ANT). C'est ce qu'indique la Source 1 (« Anthropic ... held its initial public offering (IPO) on November 19, 2026 »), et la Source 2 le confirme (« set to begin public trading on Thursday, November 19, 2026... »).",
+          "webSearchMs": 5000,
+          "tokensPerSecond": 30.1,
+          "timeToFirstToken": 1300,
+          "webSources": [
+            {
+              "name": "Anthropic closes first day of public trading at $1.3tn valuation after largest-ever IPO",
+              "url": "https://www.theguardian.com/technology/2026/nov/19/anthropic-public-trading-ipo",
+              "used": true,
+              "read": true,
+              "sourceNumber": 2,
+              "query": "Quand Anthropic est-elle entrée en bourse ?",
+              "passage": "Anthropic is set to begin public trading on Thursday, November 19, 2026, after the largest IPO ever."
+            },
+            {
+              "name": "Initial public offering of Anthropic - Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/Initial_public_offering_of_Anthropic",
+              "used": true,
+              "read": true,
+              "sourceNumber": 1,
+              "query": "Quand Anthropic est-elle entrée en bourse ?",
+              "passage": "Anthropic held its initial public offering (IPO) on November 19, 2026, listing on Nasdaq under the ticker ANT."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "history": [
+    {
+      "title": "Idées de cadeau d'anniversaire",
+      "daysAgo": 1
+    },
+    {
+      "title": "Améliorer mon résumé de CV",
+      "daysAgo": 2
+    },
+    {
+      "title": "Conseils levain maison",
+      "daysAgo": 4
+    },
+    {
+      "title": "Les intérêts composés expliqués",
+      "daysAgo": 6
+    },
+    {
+      "title": "Traduire un menu de restaurant",
+      "daysAgo": 9
+    },
+    {
+      "title": "Programme sportif débutant",
+      "daysAgo": 15
+    }
+  ]
+}

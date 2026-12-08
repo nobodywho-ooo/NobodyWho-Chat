@@ -1,0 +1,15 @@
+Discutez avec des modèles d'IA locaux, qui tournent entièrement sur votre appareil. Privé. Fonctionne hors ligne. Sans compte.
+
+- Ce que vous pouvez faire :
+Posez n'importe quelle question en tapant ou en parlant, et analysez des images ou de l'audio avec les modèles compatibles. Obtenez des réponses des meilleurs modèles d'IA open-weight disponibles aujourd'hui. Que vous cherchiez des idées, écriviez ou fassiez des recherches, vos conversations ne quittent jamais votre téléphone.
+
+- Parlez-lui :
+Ouvrez l'Assistant vocal, touchez une fois et parlez. Il sait quand vous avez terminé, puis répond à voix haute.
+
+- Recherche web :
+Activez la recherche web pour des réponses plus précises et à jour, avec leurs sources. Elle reste désactivée tant que vous ne l'activez pas, et seule votre requête de recherche passe par Internet.
+
+Utilisez des modèles comme Gemma de Google, LFM, Qwen, Bonsai, Granite et bien d'autres.
+Fonctionne entièrement hors ligne une fois un modèle téléchargé. Les plus grands modèles demandent un appareil récent avec plus de mémoire.
+
+Propulsé par NobodyWho, un moteur d'inférence d'IA open source qui tourne sur l'appareil.

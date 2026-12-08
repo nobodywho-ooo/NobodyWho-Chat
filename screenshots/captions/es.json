@@ -1,0 +1,17 @@
+{
+  "chat": {
+    "title": "Ejecuta la <b>IA</b>\nen local y sin conexión"
+  },
+  "models": {
+    "title": "Elige entre\nvarios <b>modelos</b>"
+  },
+  "image": {
+    "title": "Analiza\nimágenes y audio"
+  },
+  "web": {
+    "title": "<b>Busca\nen la web</b>"
+  },
+  "voice": {
+    "title": "Chatea\ncon tu <b>voz</b>"
+  }
+}

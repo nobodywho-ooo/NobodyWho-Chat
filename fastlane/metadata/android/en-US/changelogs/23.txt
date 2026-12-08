@@ -1,0 +1,4 @@
+- Model downloads continue in the background
+- Pin, rename and search conversations
+- Improved web search
+- Bug fixes

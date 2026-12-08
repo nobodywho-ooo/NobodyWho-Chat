@@ -1,0 +1,99 @@
+{
+  "cannedReply": "This is a demo build, so this answer is canned: no model is loaded. Download a model from the Models screen to chat for real, fully offline.",
+  "scenes": {
+    "chat": {
+      "title": "Shortest war in history",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Tell me an interesting historical fact"
+        },
+        {
+          "role": "assistant",
+          "thinking": "I'll include the details: \"The war began when the sultan of Zanzibar was deposed and a new governor, Abdu Bin Sheikh, took power. The British, who were concerned about the stability of the region, dispatched a fleet. After a few minutes of fighting, the British forces landed and the Zanzibari army fled. The British declared victory within 38 minutes.\"\nCheck: the date is 27 August 1896. Yes.\nSo I'll craft the response.\nI'll also ask if they want more. But since the question was \"Tell me an interesting historical fact\", I can just give one. I'll include the fact and maybe a brief interesting angle.\nLet's write:\n\"Here's an interesting historical fact: The Anglo-Zanzibar War of August 27, 1896 was the shortest war in history. After a coup that overthrew the sultan of Zanzibar, the British Royal Navy landed at Diani Bay and, within just 38 minutes, drove off the new government and occupied the island. The conflict lasted less than half an hour, making it a striking example of how quickly a brief dispute can escalate into a full-scale military confrontation.\" That should be good.",
+          "content": "**Interesting historical fact:** The **Anglo-Zanzibar War** (August 27, 1896) lasted only about **38 minutes**, making it the shortest war in history. After a brief coup on Zanzibar's island of Diani Bay that removed the sultan and installed a new governor, the British Royal Navy landed and quickly defeated the Zanzibari forces, occupying the island within minutes. The conflict ended so swiftly that the British declared victory and the new Zanzibari government collapsed.\n\nThis brief clash between a local ruler and a colonial navy is often cited as a humorous and surprising example of how a short dispute can turn into a full-scale military confrontation.",
+          "tokensPerSecond": 31.5,
+          "timeToFirstToken": 186
+        }
+      ]
+    },
+    "image": {
+      "title": "Harbour at golden hour",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Describe the photo",
+          "image": true
+        },
+        {
+          "role": "assistant",
+          "content": "This image captures a serene, picturesque waterfront scene, likely in a historic European city such as Copenhagen, Norway, on a soft, golden hour.\n\nThe sky is a beautiful canvas of pale blues and gentle pink and orange hues, with fluffy clouds scattered across the upper portion. The light has a warm, golden glow, suggesting either sunrise or sunset, which bathes the water and the buildings below in a cozy, hazy light.\n\nThe water is calm and reflective, mirroring the buildings and boats above with a perfect symmetry.\n\nIts surface shimmers with the colors of the sky and the warm reflections of the boats.\n\nOverall, the photo conveys a sense of tranquility, history, and natural beauty, blending the industrial charm of the harbor with the peaceful atmosphere of a coastal city.",
+          "tokensPerSecond": 82.9,
+          "timeToFirstToken": 631
+        }
+      ]
+    },
+    "web": {
+      "title": "Anthropic IPO date",
+      "messages": [
+        {
+          "role": "user",
+          "content": "When did Anthropic become publicly traded?"
+        },
+        {
+          "role": "assistant",
+          "content": "Anthropic became publicly traded on **Thursday, November 19, 2026** (the date it held its initial public offering on Nasdaq under ticker ANT). This is stated in Source 1 (\"Anthropic ... held its initial public offering (IPO) on November 19, 2026\") and confirmed in Source 2 (\"set to begin public trading on Thursday, November 19, 2026...\").",
+          "webSearchMs": 5000,
+          "tokensPerSecond": 30.1,
+          "timeToFirstToken": 1300,
+          "webSources": [
+            {
+              "name": "Anthropic closes first day of public trading at $1.3tn valuation after largest-ever IPO",
+              "url": "https://www.theguardian.com/technology/2026/nov/19/anthropic-public-trading-ipo",
+              "used": true,
+              "read": true,
+              "sourceNumber": 2,
+              "query": "When did Anthropic become publicly traded?",
+              "passage": "Anthropic is set to begin public trading on Thursday, November 19, 2026, after the largest IPO ever."
+            },
+            {
+              "name": "Initial public offering of Anthropic - Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/Initial_public_offering_of_Anthropic",
+              "used": true,
+              "read": true,
+              "sourceNumber": 1,
+              "query": "When did Anthropic become publicly traded?",
+              "passage": "Anthropic held its initial public offering (IPO) on November 19, 2026, listing on Nasdaq under the ticker ANT."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "history": [
+    {
+      "title": "Birthday gift ideas",
+      "daysAgo": 1
+    },
+    {
+      "title": "Polish my CV summary",
+      "daysAgo": 2
+    },
+    {
+      "title": "Sourdough starter tips",
+      "daysAgo": 4
+    },
+    {
+      "title": "Explain compound interest",
+      "daysAgo": 6
+    },
+    {
+      "title": "Translate a restaurant menu",
+      "daysAgo": 9
+    },
+    {
+      "title": "3-day beginner workout",
+      "daysAgo": 15
+    }
+  ]
+}

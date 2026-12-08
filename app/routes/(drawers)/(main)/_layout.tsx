@@ -19,6 +19,7 @@ import {
 } from 'navigation';
 import { subscribeChatModelArrival } from 'services';
 import { Spacings } from 'style';
+import { demoSidebarStartsOpen } from '../../../services/demo/demoState';
 
 const SIDEBAR_ANIMATION_MS = 250;
 
@@ -44,7 +45,7 @@ export default function MenuDrawerLayout() {
   const { openSide, scrollGestures, swipeExclusion } = useDrawerCoordination();
   const pathname = usePathname();
   const isSidebarLayout = frame.isSidebar;
-  const [isSidebarOpen, setSidebarOpen] = useState(true);
+  const [isSidebarOpen, setSidebarOpen] = useState(demoSidebarStartsOpen);
   const isSidebarShown = isSidebarLayout && isSidebarOpen;
   const sidebarOffset = isSidebarShown ? 0 : -frame.width;
 

@@ -1,0 +1,17 @@
+{
+  "chat": {
+    "title": "Use <b>IA</b>\nlocalmente e offline"
+  },
+  "models": {
+    "title": "Escolha entre\nvários <b>modelos</b>"
+  },
+  "image": {
+    "title": "Analise\nimagens e áudio"
+  },
+  "web": {
+    "title": "<b>Pesquise\nna web</b>"
+  },
+  "voice": {
+    "title": "Converse\npor <b>voz</b>"
+  }
+}

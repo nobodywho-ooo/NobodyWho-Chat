@@ -1,0 +1,99 @@
+{
+  "cannedReply": "Esta es una versión de demostración: la respuesta está pregrabada y no hay ningún modelo cargado. Descarga un modelo desde la pantalla Modelos para chatear de verdad, totalmente sin conexión.",
+  "scenes": {
+    "chat": {
+      "title": "La guerra más corta de la historia",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Cuéntame un dato histórico interesante"
+        },
+        {
+          "role": "assistant",
+          "thinking": "Incluiré los detalles: «La guerra empezó cuando el sultán de Zanzíbar fue depuesto y un nuevo gobernador, Abdu Bin Sheikh, tomó el poder. Los británicos, preocupados por la estabilidad de la región, enviaron una flota. Tras unos minutos de combate, las fuerzas británicas desembarcaron y el ejército zanzibareño huyó. Los británicos declararon la victoria en 38 minutos».\nComprobación: la fecha es el 27 de agosto de 1896. Sí.\nAsí que redactaré la respuesta.\nTambién podría preguntar si quiere más. Pero como la pregunta era «Cuéntame un dato histórico interesante», basta con uno. Incluiré el dato y quizá un ángulo curioso.\nEscribamos:\n«Aquí tienes un dato histórico interesante: la guerra anglo-zanzibariana del 27 de agosto de 1896 fue la más corta de la historia. Tras un golpe que derrocó al sultán de Zanzíbar, la Marina Real británica desembarcó en Diani Bay y, en solo 38 minutos, expulsó al nuevo gobierno y ocupó la isla. El conflicto duró menos de media hora, un ejemplo llamativo de lo rápido que una breve disputa puede convertirse en un enfrentamiento militar». Eso debería valer.",
+          "content": "**Dato histórico interesante:** la **guerra anglo-zanzibariana** (27 de agosto de 1896) duró solo unos **38 minutos**, lo que la convierte en la guerra más corta de la historia. Tras un breve golpe en la isla de Diani Bay, en Zanzíbar, que derrocó al sultán e instaló a un nuevo gobernador, la Marina Real británica desembarcó y derrotó rápidamente a las fuerzas zanzibareñas, ocupando la isla en cuestión de minutos. El conflicto terminó tan deprisa que los británicos declararon la victoria y el nuevo gobierno de Zanzíbar se derrumbó.\n\nEste breve choque entre un gobernante local y una armada colonial se cita a menudo como un ejemplo sorprendente, casi cómico, de cómo una disputa corta puede convertirse en un enfrentamiento militar a gran escala.",
+          "tokensPerSecond": 31.5,
+          "timeToFirstToken": 186
+        }
+      ]
+    },
+    "image": {
+      "title": "Puerto en la hora dorada",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Describe la foto",
+          "image": true
+        },
+        {
+          "role": "assistant",
+          "content": "Esta imagen muestra una escena junto al agua serena y pintoresca, probablemente en una ciudad europea histórica como Copenhague, Noruega, durante una suave hora dorada.\n\nEl cielo es un hermoso lienzo de azules pálidos y delicados tonos rosados y anaranjados, con nubes esponjosas repartidas por la parte superior. La luz tiene un brillo cálido y dorado, que sugiere un amanecer o un atardecer, y baña el agua y los edificios con una luz acogedora y brumosa.\n\nEl agua está en calma y refleja los edificios y los barcos con una simetría perfecta.\n\nSu superficie brilla con los colores del cielo y los cálidos reflejos de los barcos.\n\nEn primer plano y en el plano medio, una hilera de edificios históricos se extiende a lo largo del muelle. Estas construcciones están pintadas en una paleta de azules suaves, blancos y amarillos cálidos, con tejados tradicionales empinados y ventanas estrechas. Un edificio destacado, parcialmente iluminado, luce un letrero luminoso que aporta un toque cultural local.\n\nA lo largo del muelle hay varios barcos pequeños amarrados. Entre ellos, embarcaciones tradicionales de madera y de fibra de vidrio con mástiles altos, algunas parcialmente izadas o cubiertas para su exhibición.\n\nAl fondo, los edificios continúan la hilera y forman un tapiz continuo de color y textura.\n\nEn conjunto, la foto transmite tranquilidad, historia y belleza natural, y combina el encanto industrial del puerto con el ambiente apacible de una ciudad costera.",
+          "tokensPerSecond": 82.9,
+          "timeToFirstToken": 631
+        }
+      ]
+    },
+    "web": {
+      "title": "Fecha de la OPV de Anthropic",
+      "messages": [
+        {
+          "role": "user",
+          "content": "¿Cuándo empezó a cotizar en bolsa Anthropic?"
+        },
+        {
+          "role": "assistant",
+          "content": "Anthropic empezó a cotizar en bolsa el **jueves 19 de noviembre de 2026** (la fecha de su oferta pública de venta en el Nasdaq, con el símbolo ANT). Así lo indica la Source 1 («Anthropic ... held its initial public offering (IPO) on November 19, 2026») y lo confirma la Source 2 («set to begin public trading on Thursday, November 19, 2026...»).",
+          "webSearchMs": 5000,
+          "tokensPerSecond": 30.1,
+          "timeToFirstToken": 1300,
+          "webSources": [
+            {
+              "name": "Anthropic closes first day of public trading at $1.3tn valuation after largest-ever IPO",
+              "url": "https://www.theguardian.com/technology/2026/nov/19/anthropic-public-trading-ipo",
+              "used": true,
+              "read": true,
+              "sourceNumber": 2,
+              "query": "¿Cuándo empezó a cotizar en bolsa Anthropic?",
+              "passage": "Anthropic is set to begin public trading on Thursday, November 19, 2026, after the largest IPO ever."
+            },
+            {
+              "name": "Initial public offering of Anthropic - Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/Initial_public_offering_of_Anthropic",
+              "used": true,
+              "read": true,
+              "sourceNumber": 1,
+              "query": "¿Cuándo empezó a cotizar en bolsa Anthropic?",
+              "passage": "Anthropic held its initial public offering (IPO) on November 19, 2026, listing on Nasdaq under the ticker ANT."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "history": [
+    {
+      "title": "Ideas de regalo de cumpleaños",
+      "daysAgo": 1
+    },
+    {
+      "title": "Mejorar el resumen de mi CV",
+      "daysAgo": 2
+    },
+    {
+      "title": "Consejos de masa madre",
+      "daysAgo": 4
+    },
+    {
+      "title": "Interés compuesto explicado",
+      "daysAgo": 6
+    },
+    {
+      "title": "Traducir la carta de un restaurante",
+      "daysAgo": 9
+    },
+    {
+      "title": "Rutina de ejercicio para principiantes",
+      "daysAgo": 15
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "cannedReply": "Esta é uma versão de demonstração: a resposta é pré-gravada e nenhum modelo está carregado. Descarregue um modelo no ecrã Modelos para conversar a sério, totalmente offline.",
+  "scenes": {
+    "chat": {
+      "title": "A guerra mais curta da história",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Conta-me um facto histórico interessante"
+        },
+        {
+          "role": "assistant",
+          "thinking": "Vou incluir os pormenores: «A guerra começou quando o sultão de Zanzibar foi deposto e um novo governador, Abdu Bin Sheikh, tomou o poder. Os britânicos, preocupados com a estabilidade da região, enviaram uma frota. Após alguns minutos de combate, as forças britânicas desembarcaram e o exército de Zanzibar fugiu. Os britânicos declararam vitória em 38 minutos.»\nVerificação: a data é 27 de agosto de 1896. Sim.\nEntão vou redigir a resposta.\nTambém posso perguntar se quer mais. Mas, como a pergunta foi «Conta-me um facto histórico interessante», basta dar um. Incluo o facto e talvez um ângulo curioso.\nVamos escrever:\n«Aqui está um facto histórico interessante: a Guerra Anglo-Zanzibari de 27 de agosto de 1896 foi a mais curta da história. Depois de um golpe que derrubou o sultão de Zanzibar, a Marinha Real britânica desembarcou em Diani Bay e, em apenas 38 minutos, afastou o novo governo e ocupou a ilha. O conflito durou menos de meia hora, um exemplo marcante de como uma breve disputa pode escalar para um confronto militar.» Deve estar bom.",
+          "content": "**Facto histórico interessante:** a **Guerra Anglo-Zanzibari** (27 de agosto de 1896) durou apenas cerca de **38 minutos**, o que a torna a guerra mais curta da história. Depois de um breve golpe na ilha de Diani Bay, em Zanzibar, que afastou o sultão e instalou um novo governador, a Marinha Real britânica desembarcou e derrotou rapidamente as forças de Zanzibar, ocupando a ilha em poucos minutos. O conflito terminou tão depressa que os britânicos declararam vitória e o novo governo de Zanzibar caiu.\n\nEste breve confronto entre um governante local e uma marinha colonial é muitas vezes citado como um exemplo surpreendente, quase cómico, de como uma disputa curta se pode transformar num confronto militar em larga escala.",
+          "tokensPerSecond": 31.5,
+          "timeToFirstToken": 186
+        }
+      ]
+    },
+    "image": {
+      "title": "Porto à hora dourada",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Descreve a foto",
+          "image": true
+        },
+        {
+          "role": "assistant",
+          "content": "Esta imagem mostra uma cena à beira-água serena e pitoresca, provavelmente numa cidade europeia histórica como Copenhaga, na Noruega, durante uma suave hora dourada.\n\nO céu é uma bela tela de azuis pálidos e suaves tons de rosa e laranja, com nuvens fofas espalhadas pela parte superior. A luz tem um brilho quente e dourado, que sugere o nascer ou o pôr do sol, e banha a água e os edifícios numa luz acolhedora e enevoada.\n\nA água está calma e espelhada, refletindo os edifícios e os barcos com uma simetria perfeita.\n\nA sua superfície cintila com as cores do céu e os reflexos quentes dos barcos.\n\nEm primeiro plano e no plano intermédio, uma fila de edifícios históricos estende-se ao longo do cais. Estas construções estão pintadas numa paleta de azuis suaves, brancos e amarelos quentes, com telhados tradicionais inclinados e janelas estreitas. Um edifício em destaque, parcialmente iluminado, tem um letreiro luminoso que acrescenta um toque cultural local.\n\nAo longo do cais, vários barcos pequenos estão atracados. Entre eles, embarcações tradicionais de madeira e de fibra de vidro com mastros altos, algumas parcialmente içadas ou cobertas para exposição.\n\nAo fundo, os edifícios continuam a fila, criando uma tapeçaria contínua de cor e textura.\n\nNo conjunto, a foto transmite tranquilidade, história e beleza natural, juntando o encanto industrial do porto à atmosfera tranquila de uma cidade costeira.",
+          "tokensPerSecond": 82.9,
+          "timeToFirstToken": 631
+        }
+      ]
+    },
+    "web": {
+      "title": "Data do IPO da Anthropic",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Quando é que a Anthropic entrou em bolsa?"
+        },
+        {
+          "role": "assistant",
+          "content": "A Anthropic entrou em bolsa na **quinta-feira, 19 de novembro de 2026** (a data da sua oferta pública inicial na Nasdaq, com o símbolo ANT). É o que indica a Source 1 («Anthropic ... held its initial public offering (IPO) on November 19, 2026»), confirmado pela Source 2 («set to begin public trading on Thursday, November 19, 2026...»).",
+          "webSearchMs": 5000,
+          "tokensPerSecond": 30.1,
+          "timeToFirstToken": 1300,
+          "webSources": [
+            {
+              "name": "Anthropic closes first day of public trading at $1.3tn valuation after largest-ever IPO",
+              "url": "https://www.theguardian.com/technology/2026/nov/19/anthropic-public-trading-ipo",
+              "used": true,
+              "read": true,
+              "sourceNumber": 2,
+              "query": "Quando é que a Anthropic entrou em bolsa?",
+              "passage": "Anthropic is set to begin public trading on Thursday, November 19, 2026, after the largest IPO ever."
+            },
+            {
+              "name": "Initial public offering of Anthropic - Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/Initial_public_offering_of_Anthropic",
+              "used": true,
+              "read": true,
+              "sourceNumber": 1,
+              "query": "Quando é que a Anthropic entrou em bolsa?",
+              "passage": "Anthropic held its initial public offering (IPO) on November 19, 2026, listing on Nasdaq under the ticker ANT."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "history": [
+    {
+      "title": "Ideias de prenda de aniversário",
+      "daysAgo": 1
+    },
+    {
+      "title": "Melhorar o resumo do meu CV",
+      "daysAgo": 2
+    },
+    {
+      "title": "Dicas de massa-mãe",
+      "daysAgo": 4
+    },
+    {
+      "title": "Juros compostos explicados",
+      "daysAgo": 6
+    },
+    {
+      "title": "Traduzir um menu de restaurante",
+      "daysAgo": 9
+    },
+    {
+      "title": "Treino de 3 dias para iniciantes",
+      "daysAgo": 15
+    }
+  ]
+}

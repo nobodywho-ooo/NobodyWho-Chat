@@ -16,6 +16,7 @@ import { Spacings } from 'style';
 import { DisplayMessage } from 'types';
 
 import { UserMessage } from '../../../components/MessageListItem/UserMessage/UserMessage';
+import { isDemoMode, markDemoShown } from '../../../services/demo/demoState';
 
 const ANCHOR_OFFSET = Spacings.md; // Breathing room between the header and the message parked at the top of the list
 
@@ -272,6 +273,14 @@ export const useMessageListScroll = (
     listAtEndRef.current = true;
     setAtEnd(true);
     listRef.current?.clearCaches({ mode: 'sizes' });
+
+    // Demo mode
+    if (isDemoMode()) {
+      listRef.current?.scrollToOffset({ offset: 0, animated: false });
+      markDemoShown('conversation');
+      return;
+    }
+
     listRef.current?.scrollToEnd({ animated: false });
   }, []);
 

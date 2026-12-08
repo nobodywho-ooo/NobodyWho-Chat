@@ -9,3 +9,4 @@ export * from './onboarding';
 export * from './webSearch';
 export * from './modelCatalogue';
 export * from './downloadActivity';
+export * from './demo';

@@ -28,6 +28,8 @@ import {
   toChatPipeline,
 } from 'types';
 
+import { DemoChatEngine } from '../demo/demoChatEngine';
+import { demoCannedReply, isDemoMode, isDemoModelId } from '../demo/demoMode';
 import { buildChatTools, chatToolSpecs } from '../tools';
 import { AppleChatEngine } from './apple/AppleChatEngine';
 import { appleChatPipeline } from './apple/appleSystemModel';
@@ -37,7 +39,7 @@ import {
   nativeAppleLLM,
 } from './apple/nativeAppleLLM';
 import { ChatEngine, ChatEngineError } from './chatEngine';
-import { EngineSpec } from './nativeSlot';
+import { EngineSpec, NativeInstance } from './nativeSlot';
 import {
   VAD_MIN_SILENCE_MS,
   VAD_MIN_SPEECH_MS,
@@ -258,6 +260,15 @@ const openAppleChat: ChatOpen = async (model, opts) => {
   };
 };
 
+const openDemoChat: ChatOpen = async model => ({
+  instance: new DemoChatEngine(demoCannedReply),
+  state: {
+    chatPipeline: toChatPipeline(model.pipeline),
+    chatCanThink: model.thinking,
+    chatThinkOpen: undefined,
+  },
+});
+
 // Exhaustive on purpose: a new runtime doesn't typecheck until it says how
 // its chat opens, rather than falling through to nobodywho.
 const CHAT_OPENERS: Record<ModelRuntime, ChatOpen> = {
@@ -273,83 +284,107 @@ export const CHAT_ENGINE: EngineSpec<ChatEngine, ChatOptions> = {
     chatThinkOpen: undefined,
   },
   stop: instance => instance.stopGeneration(),
-  open: (model, opts) => CHAT_OPENERS[modelRuntime(model)](model, opts),
+  open: (model, opts) =>
+    isDemoMode() && isDemoModelId(model.id)
+      ? openDemoChat(model, opts)
+      : CHAT_OPENERS[modelRuntime(model)](model, opts),
 };
 
-export const TTS_ENGINE: EngineSpec<TextToSpeech, TtsOptions> = {
-  slot: ModelSlot.tts,
-  cleared: { ttsArchitecture: undefined },
+// Demo mode
+const withDemoStandIn = <TInstance extends NativeInstance, TOptions>(
+  spec: EngineSpec<TInstance, TOptions>,
+): EngineSpec<TInstance, TOptions> => ({
+  ...spec,
+  open: (model, opts) =>
+    isDemoMode() && isDemoModelId(model.id)
+      ? Promise.resolve({
+          instance: { destroy: () => undefined } as unknown as TInstance,
+        })
+      : spec.open(model, opts),
+});
 
-  open: async (model, opts) => {
-    const source = modelDirectoryWithAllParts(model);
-    const engine = ttsEngineForModel(model);
+export const TTS_ENGINE: EngineSpec<TextToSpeech, TtsOptions> = withDemoStandIn(
+  {
+    slot: ModelSlot.tts,
+    cleared: { ttsArchitecture: undefined },
 
-    if (!engine) {
-      throw new Error(
-        `AiService: unsupported TTS engine for model ${model.id} (${model.name}, family "${model.family}")`,
-      );
-    }
+    open: async (model, opts) => {
+      const source = modelDirectoryWithAllParts(model);
+      const engine = ttsEngineForModel(model);
 
-    const instance = await TextToSpeech.load({
-      source,
-      architecture: engine.architecture,
-      voice: opts.voice,
-      language: opts.language,
-    });
+      if (!engine) {
+        throw new Error(
+          `AiService: unsupported TTS engine for model ${model.id} (${model.name}, family "${model.family}")`,
+        );
+      }
 
-    return { instance, state: { ttsArchitecture: engine.architecture } };
+      const instance = await TextToSpeech.load({
+        source,
+        architecture: engine.architecture,
+        voice: opts.voice,
+        language: opts.language,
+      });
+
+      return { instance, state: { ttsArchitecture: engine.architecture } };
+    },
   },
-};
+);
 
-export const STT_ENGINE: EngineSpec<SpeechToText, SttOptions> = {
-  slot: ModelSlot.stt,
+export const STT_ENGINE: EngineSpec<SpeechToText, SttOptions> = withDemoStandIn(
+  {
+    slot: ModelSlot.stt,
 
-  open: async (model, opts) => ({
-    instance: await SpeechToText.load({
-      source: modelDirectoryWithAllParts(model),
-      language: opts.language,
-      quantization: resolveSttQuantization(model),
+    open: async (model, opts) => ({
+      instance: await SpeechToText.load({
+        source: modelDirectoryWithAllParts(model),
+        language: opts.language,
+        quantization: resolveSttQuantization(model),
+      }),
     }),
-  }),
-};
+  },
+);
 
-export const VAD_ENGINE: EngineSpec<VoiceActivityDetection, VadOptions> = {
-  slot: ModelSlot.vad,
+export const VAD_ENGINE: EngineSpec<VoiceActivityDetection, VadOptions> =
+  withDemoStandIn({
+    slot: ModelSlot.vad,
 
-  open: async model => ({
-    instance: await VoiceActivityDetection.load({
-      source: modelDirectoryWithAllParts(model),
-      sampleRate: VAD_SAMPLE_RATE,
-      threshold: VAD_THRESHOLD,
-      minSpeechDurationMs: VAD_MIN_SPEECH_MS,
-      minSilenceDurationMs: VAD_MIN_SILENCE_MS,
+    open: async model => ({
+      instance: await VoiceActivityDetection.load({
+        source: modelDirectoryWithAllParts(model),
+        sampleRate: VAD_SAMPLE_RATE,
+        threshold: VAD_THRESHOLD,
+        minSpeechDurationMs: VAD_MIN_SPEECH_MS,
+        minSilenceDurationMs: VAD_MIN_SILENCE_MS,
+      }),
     }),
-  }),
-};
+  });
 
 // Encoders only ever see one search chunk at a time (≤ 256 estimated tokens,
 // see EMBEDDING_CHUNK_TOKEN_BUDGET), so a small context keeps the KV buffer —
 // which sits next to the chat model's for the length of a search — small.
 const EMBEDDING_CONTEXT_SIZE = 512;
 
-export const EMBEDDING_ENGINE: EngineSpec<Encoder, EmbeddingOptions> = {
-  slot: ModelSlot.embedding,
+export const EMBEDDING_ENGINE: EngineSpec<Encoder, EmbeddingOptions> =
+  withDemoStandIn({
+    slot: ModelSlot.embedding,
 
-  open: async model => {
-    const part = model.parts[0];
-    const modelPath = part ? downloadedPartPath(model.id, part.fileName) : null;
+    open: async model => {
+      const part = model.parts[0];
+      const modelPath = part
+        ? downloadedPartPath(model.id, part.fileName)
+        : null;
 
-    if (!modelPath) {
-      throw missingPart(model, part?.type ?? 'embedding-model');
-    }
+      if (!modelPath) {
+        throw missingPart(model, part?.type ?? 'embedding-model');
+      }
 
-    const loaded = await NobodyWhoModel.load({ modelPath, useGpu: true });
+      const loaded = await NobodyWhoModel.load({ modelPath, useGpu: true });
 
-    return {
-      instance: new Encoder({
-        model: loaded,
-        contextSize: EMBEDDING_CONTEXT_SIZE,
-      }),
-    };
-  },
-};
+      return {
+        instance: new Encoder({
+          model: loaded,
+          contextSize: EMBEDDING_CONTEXT_SIZE,
+        }),
+      };
+    },
+  });

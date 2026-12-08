@@ -40,6 +40,7 @@ import {
   pipelineIngestsImage,
 } from 'types';
 import { useAiService, useWebSearchStore } from 'services';
+import { isDemoMode } from '../../services/demo/demoState';
 import { isAndroid } from 'helpers';
 import { useHeaderTitleInsets } from 'navigation';
 import { Spacings } from 'style';
@@ -451,6 +452,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           />
           <KeyboardAwareLegendList
             ref={list.listRef}
+            testID="chat-message-list"
             data={messages}
             style={styles.listContainer}
             contentContainerStyle={listContentStyle}
@@ -509,7 +511,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       >
         <ContentColumn column={column}>
           <ScrollToBottomButton
-            visible={hasMessages && list.canScrollToBottom}
+            visible={hasMessages && list.canScrollToBottom && !isDemoMode()}
             onPress={list.scrollToBottom}
             blurTarget={blurTargetRef}
             style={styles.scrollToBottomContainer}

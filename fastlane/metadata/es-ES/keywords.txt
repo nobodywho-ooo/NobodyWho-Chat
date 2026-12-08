@@ -1,0 +1,1 @@
+sin conexión,privado,local,llm,ia,asistente,chatbot,voz,gemma,qwen,visión,habla,seguro
