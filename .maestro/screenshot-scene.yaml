@@ -1,0 +1,38 @@
+# Opens the app on one demo scene, ready for a store screenshot.
+# Driven by screenshots/capture.py, which takes the picture afterwards:
+#   maestro --udid <device> test .maestro/screenshot-scene.yaml -e SCENE=web -e LOCALE=fr
+# SCENE: chat | models | image | web | voice   LOCALE: en | da | fr | es | pt
+# Demo mode only switches on in a simulator / emulator (app/services/demo).
+appId: ai.nobodywho.mobile
+name: Store screenshot scene
+tags:
+  - screenshots
+---
+- launchApp:
+    stopApp: true
+    arguments:
+      demoScene: ${SCENE}
+      demoLocale: ${LOCALE}
+      # iOS only: run the app process in that language (system UI too)
+      AppleLanguages: (${LOCALE})
+      AppleLocale: ${LOCALE}
+- runFlow:
+    when:
+      true: ${SCENE == 'chat' || SCENE == 'image' || SCENE == 'web'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: chat-message-list
+          timeout: 60000
+# Models and voice: give the navigation and the catalogue time to land.
+- runFlow:
+    when:
+      true: ${SCENE == 'models' || SCENE == 'voice'}
+    commands:
+      - extendedWaitUntil:
+          visible: 'NO_SUCH_ELEMENT_DEMO_WAIT'
+          timeout: 8000
+          optional: true
+# Let the restore scroll, images and favicons settle.
+- waitForAnimationToEnd:
+    timeout: 5000

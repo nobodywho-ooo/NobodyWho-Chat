@@ -1,0 +1,15 @@
+Converse com modelos de IA locais, que funcionam inteiramente no seu dispositivo. Privado. Funciona offline. Sem conta.
+
+- O que pode fazer:
+Pergunte o que quiser a escrever ou a falar, e analise imagens ou áudio com os modelos compatíveis. Obtenha respostas dos melhores modelos de IA de pesos abertos disponíveis hoje. Quer esteja a ter ideias, a escrever ou a pesquisar, as suas conversas nunca saem do seu telemóvel.
+
+- Fale com ela:
+Abra o Assistente de voz, toque uma vez e fale. Percebe quando terminou e responde em voz alta.
+
+- Pesquisa na web:
+Ative a pesquisa na web para respostas mais precisas e atualizadas, com fontes. Está desativada até a ativar, e só a sua pesquisa vai para a Internet.
+
+Use modelos como o Apple Intelligence, Gemma da Google, LFM, Qwen, Bonsai, Granite e muitos outros.
+Funciona totalmente offline depois de descarregar um modelo. Os modelos maiores precisam de um dispositivo recente com mais memória.
+
+Com tecnologia NobodyWho, um motor de inferência de IA de código aberto que funciona no dispositivo.

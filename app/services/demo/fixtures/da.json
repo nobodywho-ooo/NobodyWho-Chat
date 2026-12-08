@@ -1,0 +1,99 @@
+{
+  "cannedReply": "Dette er en demoversion, så svaret er forudindspillet, og ingen model er indlæst. Download en model fra skærmen Modeller for at chatte rigtigt – helt offline.",
+  "scenes": {
+    "chat": {
+      "title": "Historiens korteste krig",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Fortæl mig en interessant historisk kendsgerning"
+        },
+        {
+          "role": "assistant",
+          "thinking": "Jeg tager detaljerne med: »Krigen begyndte, da sultanen af Zanzibar blev afsat, og en ny guvernør, Abdu Bin Sheikh, tog magten. Briterne, der var bekymrede for stabiliteten i regionen, sendte en flåde. Efter få minutters kamp gik de britiske styrker i land, og Zanzibars hær flygtede. Briterne erklærede sejr inden for 38 minutter.«\nTjek: datoen er 27. august 1896. Ja.\nSå jeg skriver svaret.\nJeg kunne også spørge, om de vil have flere. Men da spørgsmålet var »Fortæl mig en interessant historisk kendsgerning«, er én nok. Jeg tager kendsgerningen med og måske en sjov vinkel.\nLad os skrive:\n»Her er en interessant historisk kendsgerning: Den anglo-zanzibariske krig den 27. august 1896 var den korteste krig i historien. Efter et kup, der væltede sultanen af Zanzibar, gik Royal Navy i land ved Diani Bay og drev på bare 38 minutter den nye regering bort og besatte øen. Konflikten varede under en halv time – et slående eksempel på, hvor hurtigt en kort strid kan eskalere til en militær konfrontation.« Det burde være godt.",
+          "content": "**Interessant historisk kendsgerning:** Den **anglo-zanzibariske krig** (27. august 1896) varede kun omkring **38 minutter** og er dermed den korteste krig i historien. Efter et kort kup på Zanzibars ø Diani Bay, som afsatte sultanen og indsatte en ny guvernør, gik Royal Navy i land og besejrede hurtigt Zanzibars styrker og besatte øen på få minutter. Konflikten endte så hurtigt, at briterne erklærede sejr, og Zanzibars nye regering brød sammen.\n\nDette korte sammenstød mellem en lokal hersker og en kolonial flåde nævnes ofte som et overraskende, næsten komisk eksempel på, hvordan en kort strid kan blive til en fuldskala militær konfrontation.",
+          "tokensPerSecond": 31.5,
+          "timeToFirstToken": 186
+        }
+      ]
+    },
+    "image": {
+      "title": "Havn i den gyldne time",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Beskriv billedet",
+          "image": true
+        },
+        {
+          "role": "assistant",
+          "content": "Dette billede viser en fredfyldt og malerisk havnefront, sandsynligvis i en historisk europæisk by som København, i en blød, gylden time.\n\nHimlen er et smukt lærred af lyseblå og blide lyserøde og orange nuancer med bløde skyer spredt over den øverste del. Lyset har et varmt, gyldent skær, der tyder på enten solopgang eller solnedgang.\n\nVandet er roligt og spejlblankt og genspejler bygningerne og bådene med perfekt symmetri.\n\nAlt i alt formidler billedet ro, historie og naturlig skønhed og forener havnens industrielle charme med den fredelige stemning i en kystby.",
+          "tokensPerSecond": 82.9,
+          "timeToFirstToken": 631
+        }
+      ]
+    },
+    "web": {
+      "title": "Anthropics børsnotering",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hvornår blev Anthropic børsnoteret?"
+        },
+        {
+          "role": "assistant",
+          "content": "Anthropic blev børsnoteret **torsdag den 19. november 2026** (datoen for selskabets børsintroduktion på Nasdaq under tickeren ANT). Det står i Source 1 (»Anthropic ... held its initial public offering (IPO) on November 19, 2026«) og bekræftes af Source 2 (»set to begin public trading on Thursday, November 19, 2026...«).",
+          "webSearchMs": 5000,
+          "tokensPerSecond": 30.1,
+          "timeToFirstToken": 1300,
+          "webSources": [
+            {
+              "name": "Anthropic closes first day of public trading at $1.3tn valuation after largest-ever IPO",
+              "url": "https://www.theguardian.com/technology/2026/nov/19/anthropic-public-trading-ipo",
+              "used": true,
+              "read": true,
+              "sourceNumber": 2,
+              "query": "Hvornår blev Anthropic børsnoteret?",
+              "passage": "Anthropic is set to begin public trading on Thursday, November 19, 2026, after the largest IPO ever."
+            },
+            {
+              "name": "Initial public offering of Anthropic - Wikipedia",
+              "url": "https://en.wikipedia.org/wiki/Initial_public_offering_of_Anthropic",
+              "used": true,
+              "read": true,
+              "sourceNumber": 1,
+              "query": "Hvornår blev Anthropic børsnoteret?",
+              "passage": "Anthropic held its initial public offering (IPO) on November 19, 2026, listing on Nasdaq under the ticker ANT."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "history": [
+    {
+      "title": "Ideer til fødselsdagsgave",
+      "daysAgo": 1
+    },
+    {
+      "title": "Forbedr mit CV-resumé",
+      "daysAgo": 2
+    },
+    {
+      "title": "Tips til surdej",
+      "daysAgo": 4
+    },
+    {
+      "title": "Renters rente forklaret",
+      "daysAgo": 6
+    },
+    {
+      "title": "Oversæt et restaurantmenukort",
+      "daysAgo": 9
+    },
+    {
+      "title": "3-dages træning for begyndere",
+      "daysAgo": 15
+    }
+  ]
+}

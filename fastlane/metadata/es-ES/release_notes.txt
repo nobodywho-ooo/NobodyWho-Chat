@@ -1,0 +1,6 @@
+- Chatea con el modelo Apple Intelligence
+- Compatibilidad con iPhone Duo
+- Las descargas de modelos continúan en segundo plano, con una Actividad en Directo
+- Fija, renombra y busca conversaciones
+- Búsqueda web mejorada
+- Corrección de errores

@@ -1,0 +1,6 @@
+- Chat med Apple Intelligence-modellen
+- Understøttelse af iPhone Duo
+- Modeldownloads fortsætter i baggrunden med en Live Activity
+- Fastgør, omdøb og søg i samtaler
+- Forbedret websøgning
+- Fejlrettelser

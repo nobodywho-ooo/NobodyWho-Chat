@@ -1,0 +1,15 @@
+Chat with local AI models, running entirely on your device. Private. Works offline. No account.
+
+- What you can do:
+Ask anything by typing or speaking, and analyze images or audio with supported models. Get answers from the leading open-weight AI models available today. Whether you're brainstorming, writing or researching, your conversations never leave your phone.
+
+- Talk to it:
+Open the Voice Assistant, tap once and speak. It knows when you've finished, then answers out loud.
+
+- Web search:
+Turn on web search for more accurate, up-to-date answers with sources. It's off unless you enable it, and only your search query goes online.
+
+Run models like Apple Intelligence, Gemma from Google, LFM, Qwen, Bonsai, Granite and many more.
+Works fully offline once a model is downloaded. Larger models need a recent device with more memory.
+
+Powered by NobodyWho, an open-source on-device AI inference engine.

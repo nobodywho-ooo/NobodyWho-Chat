@@ -1,0 +1,4 @@
+- Modeldownloads fortsætter i baggrunden
+- Fastgør, omdøb og søg i samtaler
+- Forbedret websøgning
+- Fejlrettelser

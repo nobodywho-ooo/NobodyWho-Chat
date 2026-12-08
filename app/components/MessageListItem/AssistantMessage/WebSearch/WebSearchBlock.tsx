@@ -21,6 +21,7 @@ import {
   type WebSearchTraceEntry,
 } from 'services';
 import { Spacings } from 'style';
+import { isDemoMode } from '../../../../services/demo/demoState';
 import type { WebSource } from 'types';
 
 import { Chevron } from '../../../Chevron/Chevron';
@@ -59,7 +60,7 @@ export const WebSearchBlock: React.FC<WebSearchBlockProps> = ({
   const liveExpanded = useWebSearchStore(state => live && state.traceExpanded);
   const setTraceExpanded = useWebSearchStore(state => state.setTraceExpanded);
   const openChallenge = useWebSearchStore(state => state.openChallenge);
-  const [localExpanded, setLocalExpanded] = useState(false);
+  const [localExpanded, setLocalExpanded] = useState(isDemoMode);
 
   const isLiveBlock = live && (isSearching || trace.length > 0);
   const expanded = isLiveBlock ? liveExpanded : localExpanded;

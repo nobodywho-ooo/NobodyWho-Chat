@@ -1,0 +1,144 @@
+{
+  "appId": "ai.nobodywho.mobile",
+  "locales": [
+    "en",
+    "da",
+    "fr",
+    "es",
+    "pt"
+  ],
+  "scenes": [
+    "chat",
+    "models",
+    "image",
+    "web",
+    "voice"
+  ],
+  "statusBarTime": "9:41",
+  "devices": {
+    "iphone-air": {
+      "platform": "ios",
+      "simulator": "iPhone Air",
+      "canvas": [
+        1206,
+        2622
+      ],
+      "frame": {
+        "bezel": 0.034,
+        "screenRadius": 0.148,
+        "color": "#0b0b0c",
+        "rim": "#b9b9be",
+        "cutout": {
+          "shape": "pill",
+          "width": 0.3,
+          "height": 0.088,
+          "top": 0.026
+        }
+      },
+      "titleSize": 0.11,
+      "deviceWidth": 0.7
+    },
+    "ipad-13": {
+      "platform": "ios",
+      "simulator": "iPad Pro 13-inch (M5)",
+      "canvas": [
+        2064,
+        2752
+      ],
+      "frame": {
+        "bezel": 0.026,
+        "screenRadius": 0.03,
+        "color": "#0b0b0c",
+        "rim": "#b9b9be"
+      },
+      "titleSize": 0.09,
+      "deviceWidth": 0.68
+    },
+    "iphone-duo": {
+      "platform": "ios",
+      "simulator": "iPhone Duo",
+      "canvas": [
+        2853,
+        2007
+      ],
+      "frame": {
+        "bezel": 0.02,
+        "screenRadius": 0.035,
+        "color": "#0b0b0c",
+        "rim": "#b9b9be"
+      },
+      "titleSize": 0.05,
+      "deviceWidth": 0.8,
+      "display": "inner"
+    },
+    "pixel": {
+      "platform": "android",
+      "avd": "Pixel_9_Pro_3",
+      "canvas": [
+        1440,
+        2560
+      ],
+      "frame": {
+        "bezel": 0.035,
+        "screenRadius": 0.09,
+        "color": "#0b0b0c",
+        "rim": "#b9b9be",
+        "cutout": {
+          "shape": "circle",
+          "width": 0.035,
+          "top": 0.03
+        }
+      },
+      "titleSize": 0.11,
+      "deviceWidth": 0.7
+    }
+  },
+  "style": {
+    "backgrounds": [
+      {
+        "gradient": [
+          "#FFFFFF",
+          "#F1C4B1"
+        ],
+        "text": "#1d1d1f"
+      },
+      {
+        "gradient": [
+          "#B44618",
+          "#EBEFF4"
+        ],
+        "text": "#FFFFFF"
+      }
+    ],
+    "font": "/System/Library/Fonts/SFNS.ttf",
+    "regularWeight": 400,
+    "boldWeight": 700,
+    "lineHeight": 1.28,
+    "marginTop": 0.085,
+    "deviceGap": 0.06,
+    "marginBottom": 0.04,
+    "shadow": 0.22
+  },
+  "storeLocales": {
+    "en": {
+      "ios": "en-US",
+      "android": "en-US"
+    },
+    "da": {
+      "ios": "da",
+      "android": "da-DK"
+    },
+    "fr": {
+      "ios": "fr-FR",
+      "android": "fr-FR"
+    },
+    "es": {
+      "ios": "es-ES",
+      "android": "es-ES"
+    },
+    "pt": {
+      "ios": "pt-PT",
+      "android": "pt-PT"
+    }
+  }
+}

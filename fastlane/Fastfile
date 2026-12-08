@@ -1,0 +1,179 @@
+# Store uploads, run through make (see screenshots/README.md, "Uploading"):
+#   listing: make store-upload | store-upload-ios | store-upload-android, or one part:
+#            store-upload-{ios,android}-{texts,screenshots}
+#   builds:                        make store-upload-builds | store-upload-ipa | store-upload-aab
+# Nothing is ever sent for review or published: every change waits for you
+# in App Store Connect / Play Console.
+
+require 'json'
+
+ROOT = File.expand_path('..', __dir__)
+UPLOAD = File.join(ROOT, 'screenshots', 'upload')
+APP_ID = 'ai.nobodywho.mobile'
+IPA_DIR = File.join(ROOT, 'ios', 'build', 'ipa')
+AAB = File.join(ROOT, 'android', 'app', 'build', 'outputs', 'bundle', 'release', 'app-release.aab')
+
+def app_version
+  JSON.parse(File.read(File.join(ROOT, 'package.json')))['version']
+end
+
+# The key file named by env_name, or else the file at default_path.
+def key_path(env_name, default_path, what)
+  path = File.expand_path(ENV[env_name].to_s.empty? ? default_path : ENV[env_name])
+  unless File.exist?(path)
+    UI.user_error!("No #{what} at #{path}: put it there, or set #{env_name} to its path")
+  end
+  path
+end
+
+def confirm!(question, options)
+  return if options[:force] || ENV['STORE_UPLOAD_FORCE'] == '1'
+  UI.user_error!('Upload cancelled') unless UI.confirm(question)
+end
+
+# Arguments for app_store_connect_api_key. The JSON names the .p8 file
+# (key_filepath) or holds its text (key).
+def app_store_key
+  path = key_path('APP_STORE_CONNECT_API_KEY_PATH', '~/.appstoreconnect/reffen.json',
+                  'App Store Connect API key JSON')
+  json = JSON.parse(File.read(path))
+  {
+    key_id: json.fetch('key_id'),
+    issuer_id: json.fetch('issuer_id'),
+    key_content: json['key'] || File.read(File.expand_path(json.fetch('key_filepath')))
+  }
+end
+
+def google_play_key
+  key_path('GOOGLE_PLAY_JSON_KEY_PATH', '~/.google-play/reffen-service-account.json',
+           'Google Play service account JSON key')
+end
+
+# What the App Store listing lanes share: no binary, never submitted.
+def deliver_options(version)
+  {
+    app_identifier: APP_ID,
+    platform: 'ios',
+    app_version: version,
+    metadata_path: File.join(UPLOAD, 'ios', 'metadata'),
+    screenshots_path: File.join(UPLOAD, 'ios', 'screenshots'),
+    skip_binary_upload: true,
+    skip_app_version_update: false,
+    submit_for_review: false,
+    automatic_release: false,
+    run_precheck_before_submit: false,
+    # deliver's HTML preview is skipped: confirm! asks instead.
+    force: true
+  }
+end
+
+# What the Play listing lanes share: no build, no release, not sent for review.
+def supply_listing_options(json_key)
+  {
+    json_key: json_key,
+    package_name: APP_ID,
+    metadata_path: File.join(UPLOAD, 'android'),
+    skip_upload_apk: true,
+    skip_upload_aab: true,
+    skip_upload_changelogs: true,
+    skip_upload_images: true,
+    changes_not_sent_for_review: true
+  }
+end
+
+def existing_file!(path, how_to_build)
+  UI.user_error!("No build at #{path}: run `#{how_to_build}` first") unless File.exist?(path)
+  path
+end
+
+platform :ios do
+  # Name, subtitle, promotional text, description, keywords and What's New of
+  # every language, on the version in package.json (created if missing). The
+  # version stays in "Prepare for Submission": nothing is submitted.
+  lane :upload_store_texts do |options|
+    version = options[:version] || app_version
+    key = app_store_key
+    confirm!("Replace the App Store texts of #{APP_ID} #{version}?", options)
+
+    app_store_connect_api_key(**key)
+    deliver(**deliver_options(version), skip_screenshots: true)
+  end
+
+  # The screenshots of every device and language, replacing those already
+  # on the version.
+  lane :upload_store_screenshots do |options|
+    version = options[:version] || app_version
+    key = app_store_key
+    confirm!("Replace the App Store screenshots of #{APP_ID} #{version}?", options)
+
+    app_store_connect_api_key(**key)
+    deliver(**deliver_options(version), skip_metadata: true, overwrite_screenshots: true)
+  end
+
+  # The .ipa from `make ipa`, to App Store Connect. It shows up under
+  # TestFlight once Apple has processed it; you then pick it for the version
+  # yourself. Not given to testers, not submitted for review.
+  lane :upload_ipa do |options|
+    ipa = options[:ipa] || Dir[File.join(IPA_DIR, '*.ipa')].max_by { |file| File.mtime(file) }
+    existing_file!(ipa || File.join(IPA_DIR, '*.ipa'), 'make ipa')
+    key = app_store_key
+    confirm!("Upload #{File.basename(ipa)} to App Store Connect?", options)
+
+    app_store_connect_api_key(**key)
+    upload_to_testflight(
+      app_identifier: APP_ID,
+      ipa: ipa,
+      skip_waiting_for_build_processing: true,
+      skip_submission: true,
+      distribute_external: false
+    )
+  end
+end
+
+platform :android do
+  # Title, short and full description of every language. The changes wait
+  # in Play Console's "Publishing overview" until you send them for review.
+  lane :upload_store_texts do |options|
+    json_key = google_play_key
+    confirm!("Replace the Google Play texts of #{APP_ID}?", options)
+
+    supply(**supply_listing_options(json_key), skip_upload_metadata: false,
+                                               skip_upload_screenshots: true)
+  end
+
+  # The phone screenshots of every language, replacing those already there.
+  # Leaves the icon and feature graphic alone.
+  lane :upload_store_screenshots do |options|
+    json_key = google_play_key
+    confirm!("Replace the Google Play phone screenshots of #{APP_ID}?", options)
+
+    supply(**supply_listing_options(json_key), skip_upload_metadata: true,
+                                               skip_upload_screenshots: false,
+                                               sync_image_upload: true)
+  end
+
+  # The .aab from `make aab`, as a draft release on the production track,
+  # with "What's new" from fastlane/metadata/android/<locale>/changelogs/
+  # <versionCode>.txt. Review and roll it out in Play Console yourself.
+  # Another track: make store-upload-aab TRACK=internal
+  lane :upload_aab do |options|
+    aab = existing_file!(options[:aab] || AAB, 'make aab')
+    track = options[:track] || ENV['TRACK'] || 'production'
+    json_key = google_play_key
+    confirm!("Upload #{File.basename(aab)} to Google Play as a draft #{track} release?", options)
+
+    supply(
+      json_key: json_key,
+      package_name: APP_ID,
+      aab: aab,
+      track: track,
+      release_status: 'draft',
+      metadata_path: File.join(ROOT, 'fastlane', 'metadata', 'android'),
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: false,
+      changes_not_sent_for_review: true
+    )
+  end
+end

@@ -1,0 +1,1 @@
+offline,private,local,llm,ai,assistant,chatbot,voice,on-device,gemma,qwen,vision,speech,secure

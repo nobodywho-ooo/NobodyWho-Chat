@@ -1,0 +1,6 @@
+- Chat with Apple Intelligence model
+- iPhone Duo support
+- Model downloads continue in the background, with a Live Activity
+- Pin, rename and search conversations
+- Improved web search
+- Bug fixes

@@ -1,0 +1,15 @@
+Chat med lokale AI-modeller, der kører helt på din enhed. Privat. Virker offline. Ingen konto.
+
+- Det kan du:
+Spørg om hvad som helst ved at skrive eller tale, og analysér billeder eller lyd med understøttede modeller. Få svar fra de bedste open-weight AI-modeller, der findes i dag. Uanset om du brainstormer, skriver eller researcher, forlader dine samtaler aldrig din telefon.
+
+- Tal med den:
+Åbn Stemmeassistenten, tryk én gang, og tal. Den ved, hvornår du er færdig, og svarer højt.
+
+- Websøgning:
+Slå websøgning til for mere præcise og opdaterede svar med kilder. Den er slået fra, indtil du slår den til, og kun din søgning sendes på nettet.
+
+Kør modeller som Gemma fra Google, LFM, Qwen, Bonsai, Granite og mange flere.
+Virker helt offline, når en model er downloadet. Større modeller kræver en nyere enhed med mere hukommelse.
+
+Drevet af NobodyWho, en open source-motor til AI-inferens direkte på enheden.

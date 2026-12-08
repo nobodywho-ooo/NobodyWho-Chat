@@ -1,0 +1,17 @@
+{
+  "chat": {
+    "title": "Run <b>AI</b>\nlocally & offline"
+  },
+  "models": {
+    "title": "Choose between\nmultiple <b>models</b>"
+  },
+  "image": {
+    "title": "Analyze\nimage & audio"
+  },
+  "web": {
+    "title": "<b>Search\nthe web</b>"
+  },
+  "voice": {
+    "title": "Chat with\n<b>voice</b>"
+  }
+}

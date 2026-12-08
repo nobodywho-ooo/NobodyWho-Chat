@@ -1,0 +1,17 @@
+{
+  "chat": {
+    "title": "Kør <b>AI</b>\nlokalt og offline"
+  },
+  "models": {
+    "title": "Vælg mellem\nflere <b>modeller</b>"
+  },
+  "image": {
+    "title": "Analysér\nbilleder og lyd"
+  },
+  "web": {
+    "title": "<b>Søg\npå nettet</b>"
+  },
+  "voice": {
+    "title": "Chat med\n<b>stemmen</b>"
+  }
+}

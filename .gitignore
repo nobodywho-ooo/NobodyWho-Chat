@@ -80,3 +80,8 @@ sentry.properties
 # Environment files
 .env*
 !.env.example
+
+# fastlane (store uploads): run output, and keys that must never be committed
+fastlane/report.xml
+fastlane/README.md
+*.p8

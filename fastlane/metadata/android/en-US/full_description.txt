@@ -1,12 +1,15 @@
-Local AI is a fully offline, private AI assistant that runs entirely on your device. Every conversation happens locally: no data leaves your phone, no internet connection is required, and there are no accounts, subscriptions, or hidden costs.
+Chat with local AI models, running entirely on your device. Private. Works offline. No account.
 
-It's built with NobodyWho (https://github.com/nobodywho-ooo/nobodywho), a library designed to run LLMs locally and efficiently on any device.
+- What you can do:
+Ask anything by typing or speaking, and analyze images or audio with supported models. Get answers from the leading open-weight AI models available today. Whether you're brainstorming, writing or researching, your conversations never leave your phone.
 
-Features:
+- Talk to it:
+Open the Voice Assistant, tap once and speak. It knows when you've finished, then answers out loud.
 
-- Fully Private & Offline: all conversations and data stay on your device; no conversation is collected, shared, or sent to the cloud, and the chat works without an internet connection
-- Free & Open: no sign-ups, subscriptions, or paywalls
-- Chat: stream responses from a local LLM in real time, on device
-- Industry-leading models: download and use several powerful LLMs, including thinking models
-- Tool calling: give the model access to custom functions (e.g. weather, historical facts, stock prices...)
-- Vision & Hearing: image & audio ingestion with a multimodal model
+- Web search:
+Turn on web search for more accurate, up-to-date answers with sources. It's off unless you enable it, and only your search query goes online.
+
+Run models like Gemma from Google, LFM, Qwen, Bonsai, Granite and many more.
+Works fully offline once a model is downloaded. Larger models need a recent device with more memory.
+
+Powered by NobodyWho, an open-source on-device AI inference engine.

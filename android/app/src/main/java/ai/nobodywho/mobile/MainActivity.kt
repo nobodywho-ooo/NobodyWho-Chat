@@ -1,5 +1,8 @@
 package ai.nobodywho.mobile
+import android.content.Intent
 import android.os.Bundle
+import java.io.File
+import org.json.JSONObject
 import com.swmansion.rnscreens.fragment.restoration.RNScreensFragmentFactory
 import expo.modules.ReactActivityDelegateWrapper
 
@@ -18,7 +21,27 @@ class MainActivity : ReactActivity() {
    */
   override fun onCreate(savedInstanceState: Bundle?) {
     supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
+    writeDemoLaunchArguments(intent)
     super.onCreate(savedInstanceState)
+  }
+
+  /**
+   * Store screenshots: Maestro's `launchApp: arguments` arrive as intent extras, which JS can't
+   * read. Copy the `demo*` ones to filesDir/demo-launch.json (the documents directory of
+   * expo-file-system), where services/demo picks them up once. JS ignores the file anywhere but
+   * on an emulator.
+   */
+  private fun writeDemoLaunchArguments(intent: Intent?) {
+    val extras = intent?.extras ?: return
+    val demo = JSONObject()
+    for (key in extras.keySet()) {
+      if (key.startsWith("demo")) {
+        demo.put(key, extras.getString(key) ?: continue)
+      }
+    }
+    if (demo.length() > 0) {
+      runCatching { File(filesDir, "demo-launch.json").writeText(demo.toString()) }
+    }
   }
 
   /**
