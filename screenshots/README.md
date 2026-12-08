@@ -153,8 +153,8 @@ them:
 
 | Store       | Folder                                | Files                                                                           |
 | ----------- | ------------------------------------- | ------------------------------------------------------------------------------- |
-| App Store   | `fastlane/metadata/<locale>/`         | `promotional_text.txt`, `description.txt`, `keywords.txt`, `release_notes.txt`  |
-| Google Play | `fastlane/metadata/android/<locale>/` | `full_description.txt`, `short_description.txt`, `changelogs/<versionCode>.txt` |
+| App Store   | `fastlane/metadata/<locale>/`         | `name.txt`, `subtitle.txt`, `promotional_text.txt`, `description.txt`, `keywords.txt`, `release_notes.txt` |
+| Google Play | `fastlane/metadata/android/<locale>/` | `title.txt`, `short_description.txt`, `full_description.txt`, `changelogs/<versionCode>.txt` |
 
 English (`en-US`) is the source. Edit it, then have the other locales
 (`da`/`da-DK`, `fr-FR`, `es-ES`, `pt-PT`) translated to match. F-Droid reads
@@ -167,15 +167,45 @@ python3 screenshots/scripts/check_store_text.py
 ## Uploading
 
 ```
-make store-upload           # App Store + Google Play
-make store-upload-ios       # App Store Connect only
-make store-upload-android   # Google Play only
+make store-upload                        # App Store + Google Play, texts + screenshots
+make store-upload-ios                    # App Store: texts, then screenshots
+make store-upload-ios-texts              #   only the texts
+make store-upload-ios-screenshots        #   only the screenshots
+make store-upload-android                # Google Play: texts, then screenshots
+make store-upload-android-texts          #   only the texts
+make store-upload-android-screenshots    #   only the screenshots
 ```
+
+A texts upload doesn't need the screenshots to be ready, and the reverse.
 
 Each one checks the text limits, stages the texts and the framed screenshots
 in `screenshots/upload/` (`prepare_upload.py`: it stops if a device or
 language is missing a screenshot), asks for confirmation, then uploads with
-fastlane. Nothing is submitted for review and no app binary is sent.
+fastlane.
+
+Nothing is sent for review or published: on the App Store the version stays
+in "Prepare for Submission" until you press Add for Review; on Google Play the
+changes wait in Publishing overview until you send them
+(`changes_not_sent_for_review`). Check them there first.
+
+### Builds
+
+```
+make ipa                    # iOS: archive + signed .ipa in ios/build/ipa/
+make aab                    # Android: signed .aab
+make store-upload-builds    # both
+make store-upload-ipa       # the newest .ipa → App Store Connect
+make store-upload-aab       # the .aab → draft release on Play's production track
+```
+
+The .ipa goes to App Store Connect (TestFlight, not given to testers): pick it
+for the version yourself once Apple has processed it. The .aab becomes a
+**draft** release with "What's new" from
+`fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`; another
+track: `make store-upload-aab TRACK=internal`. `make ipa` signs automatically
+with the team in `ios/ExportOptions.plist` (Xcode must be signed in to that
+team); `make aab` needs the `REFFEN_UPLOAD_*` signing properties, or Play
+rejects the debug-signed bundle.
 
 - **App Store** (`deliver`): promotional text, description, keywords and
   What's New of every language, on the version in `package.json` (created in
@@ -190,8 +220,8 @@ fastlane. Nothing is submitted for review and no app binary is sent.
   "What's new" (`changelogs/<versionCode>.txt`) belongs to a release, so it is
   not sent here: it goes up with the app bundle.
 
-A language that isn't set up in the store yet is created; on the App Store it
-also needs a name (`name.txt` in `fastlane/metadata/<locale>/`).
+A language that isn't set up in the store yet is created, with its name and
+subtitle (App Store) or title (Play) from these files.
 
 ### One-time setup
 

@@ -42,8 +42,23 @@ aab:
 	cd android && ./gradlew bundleRelease
 	open android/app/build/outputs/bundle/release/
 
+
+# --- iOS release build ------------------------------------------------------
+
+# App Store build: archive (Prod scheme, Release) then export a signed .ipa to
+# ios/build/ipa/, with automatic signing (team in ios/ExportOptions.plist).
+# Upload it with make store-upload-ipa.
+ipa:
+	cd ios && xcodebuild -workspace reffen.xcworkspace -scheme Prod \
+		-configuration Release -destination 'generic/platform=iOS' \
+		-archivePath build/reffen.xcarchive -allowProvisioningUpdates archive
+	cd ios && xcodebuild -exportArchive -archivePath build/reffen.xcarchive \
+		-exportOptionsPlist ExportOptions.plist -exportPath build/ipa \
+		-allowProvisioningUpdates
+	open ios/build/ipa/
+
 .PHONY: clean-cache clean-metro clean-watchman ios-clean clean-all \
-	apk aab
+	apk aab ipa
 
 
 # --- Store screenshots (see screenshots/README.md) --------------------------
@@ -117,14 +132,43 @@ store-upload-setup:
 
 store-upload: store-upload-ios store-upload-android
 
-store-upload-ios:
-	python3 screenshots/scripts/check_store_text.py > /dev/null
-	python3 screenshots/prepare_upload.py --platform ios
-	$(FASTLANE) ios upload_store_listing
+# Each store's listing in two parts, which can also run on their own: texts
+# (from fastlane/metadata) and screenshots (from screenshots/output).
+store-upload-ios: store-upload-ios-texts store-upload-ios-screenshots
 
-store-upload-android:
+store-upload-ios-texts:
 	python3 screenshots/scripts/check_store_text.py > /dev/null
-	python3 screenshots/prepare_upload.py --platform android
-	$(FASTLANE) android upload_store_listing
+	python3 screenshots/prepare_upload.py --platform ios --only texts
+	$(FASTLANE) ios upload_store_texts
 
-.PHONY: store-upload-setup store-upload store-upload-ios store-upload-android
+store-upload-ios-screenshots:
+	python3 screenshots/prepare_upload.py --platform ios --only screenshots
+	$(FASTLANE) ios upload_store_screenshots
+
+store-upload-android: store-upload-android-texts store-upload-android-screenshots
+
+store-upload-android-texts:
+	python3 screenshots/scripts/check_store_text.py > /dev/null
+	python3 screenshots/prepare_upload.py --platform android --only texts
+	$(FASTLANE) android upload_store_texts
+
+store-upload-android-screenshots:
+	python3 screenshots/prepare_upload.py --platform android --only screenshots
+	$(FASTLANE) android upload_store_screenshots
+
+# Builds (make ipa / make aab first). The .ipa lands in App Store Connect
+# (TestFlight, not given to testers); the .aab becomes a draft release on
+# Play's production track (another one: TRACK=internal). Nothing is sent for
+# review or published.
+store-upload-builds: store-upload-ipa store-upload-aab
+
+store-upload-ipa:
+	$(FASTLANE) ios upload_ipa
+
+store-upload-aab:
+	$(FASTLANE) android upload_aab
+
+.PHONY: store-upload-setup store-upload store-upload-ios store-upload-android \
+	store-upload-ios-texts store-upload-ios-screenshots \
+	store-upload-android-texts store-upload-android-screenshots \
+	store-upload-builds store-upload-ipa store-upload-aab

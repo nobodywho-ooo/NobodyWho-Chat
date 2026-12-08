@@ -26,7 +26,7 @@ METADATA = ROOT / 'fastlane' / 'metadata'
 OUTPUT = HERE / 'output'
 UPLOAD = HERE / 'upload'
 
-IOS_TEXTS = ['promotional_text.txt', 'description.txt', 'keywords.txt', 'release_notes.txt']
+IOS_TEXTS = ['name.txt', 'subtitle.txt', 'promotional_text.txt', 'description.txt', 'keywords.txt', 'release_notes.txt']
 ANDROID_TEXTS = ['title.txt', 'short_description.txt', 'full_description.txt']
 
 
@@ -44,11 +44,13 @@ def fresh_dir(path):
 
 
 def copy_screenshots(device_names, language, target, problems):
+    """problems is None when the screenshots aren't being uploaded: copy what
+    there is, without requiring all of them."""
     count = 0
     for device in device_names:
         source = OUTPUT / device / language
         shots = sorted(source.glob('*.png')) if source.exists() else []
-        if len(shots) != len(CONFIG['scenes']):
+        if problems is not None and len(shots) != len(CONFIG['scenes']):
             problems.append(f'{device}/{language}: {len(shots)} of '
                             f'{len(CONFIG["scenes"])} screenshots in {source.relative_to(ROOT)}')
         for shot in shots:
@@ -58,7 +60,7 @@ def copy_screenshots(device_names, language, target, problems):
     return count
 
 
-def stage_ios(problems):
+def stage_ios(problems, screenshot_problems):
     metadata_root = UPLOAD / 'ios' / 'metadata'
     screenshots_root = UPLOAD / 'ios' / 'screenshots'
     fresh_dir(metadata_root)
@@ -75,11 +77,12 @@ def stage_ios(problems):
             if (source / name).exists():
                 shutil.copy2(source / name, metadata_root / locale / name)
         (screenshots_root / locale).mkdir()
-        count = copy_screenshots(devices('ios'), language, screenshots_root / locale, problems)
+        count = copy_screenshots(devices('ios'), language, screenshots_root / locale,
+                                 screenshot_problems)
         print(f'ios      {locale:<6} texts + {count} screenshots')
 
 
-def stage_android(problems):
+def stage_android(problems, screenshot_problems):
     root = UPLOAD / 'android'
     fresh_dir(root)
     english_title = METADATA / 'android' / 'en-US' / 'title.txt'
@@ -101,7 +104,7 @@ def stage_android(problems):
         if (source / 'changelogs').exists():
             shutil.copytree(source / 'changelogs', target / 'changelogs')
         count = copy_screenshots(devices('android'), language,
-                                 target / 'images' / 'phoneScreenshots', problems)
+                                 target / 'images' / 'phoneScreenshots', screenshot_problems)
         print(f'android  {locale:<6} texts + {count} screenshots')
 
 
@@ -109,13 +112,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--platform', choices=['ios', 'android'])
+    parser.add_argument('--only', choices=['texts', 'screenshots'],
+                        help='what is about to be uploaded: only that is required')
     args = parser.parse_args()
 
     problems = []
+    text_problems = problems if args.only != 'screenshots' else []
+    screenshot_problems = problems if args.only != 'texts' else None
     if args.platform in (None, 'ios'):
-        stage_ios(problems)
+        stage_ios(text_problems, screenshot_problems)
     if args.platform in (None, 'android'):
-        stage_android(problems)
+        stage_android(text_problems, screenshot_problems)
 
     if problems:
         print('\nNot ready to upload:')

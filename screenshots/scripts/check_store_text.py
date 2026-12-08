@@ -12,6 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / 'fastlane' / 'metadata'
 LIMITS = {
     # App Store Connect
+    'name.txt': 30,
+    'subtitle.txt': 30,
     'promotional_text.txt': 170,
     'description.txt': 4000,
     'release_notes.txt': 4000,
