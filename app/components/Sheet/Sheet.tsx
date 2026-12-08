@@ -1,5 +1,12 @@
-import React, { ReactNode, useCallback, useMemo } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import React, {
+  ReactNode,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+} from 'react';
+import { AppState, View, useWindowDimensions } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -37,6 +44,32 @@ const BOTTOM_FADE_HEIGHT = Spacings.xxl;
 const CLOSED = 0;
 const OPEN = 1;
 
+// A sheet closed while the app is in the background can lose its close animation
+const useResetKeyOnForeground = (visible: boolean) => {
+  const [key, setKey] = useState(0);
+
+  const onAppStateChange = useEffectEvent(
+    (isActive: boolean, wasActive: boolean) => {
+      if (isActive && !wasActive && !visible) {
+        setKey(current => current + 1);
+      }
+    },
+  );
+
+  useEffect(() => {
+    let wasActive = AppState.currentState === 'active';
+
+    const subscription = AppState.addEventListener('change', state => {
+      const isActive = state === 'active';
+      onAppStateChange(isActive, wasActive);
+      wasActive = isActive;
+    });
+    return () => subscription.remove();
+  }, []);
+
+  return key;
+};
+
 export const Sheet: React.FC<SheetProps> = ({
   visible,
   onClose,
@@ -52,6 +85,7 @@ export const Sheet: React.FC<SheetProps> = ({
   const isSplitWindow = useIsSplitWindow();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const isFloating = variant === 'floating';
+  const resetKey = useResetKeyOnForeground(visible);
 
   const { left, right, maxWidth, placement } = sheetLayout({
     margin: isFloating ? FLOATING_MARGIN : 0,
@@ -92,6 +126,7 @@ export const Sheet: React.FC<SheetProps> = ({
 
   return (
     <ModalBottomSheet
+      key={resetKey}
       windowOverlay
       lazy
       index={visible ? OPEN : CLOSED}
