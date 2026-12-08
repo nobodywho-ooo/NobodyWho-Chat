@@ -97,3 +97,34 @@ screenshots-replace-chat-photo:
 .PHONY: screenshots-ios-build screenshots-android-build screenshots-capture \
 	screenshots-compose screenshots screenshots-ios screenshots-android \
 	screenshots-replace-chat-photo
+
+
+# --- Store uploads (see screenshots/README.md, "Uploading") -----------------
+# Sends the store texts (fastlane/metadata) and the screenshots in
+# screenshots/output/ to App Store Connect / Google Play. Asks before sending.
+# Needs Homebrew's Ruby (fastlane wants >= 3.2; CocoaPods stays on the system
+# Ruby), `make store-upload-setup` once, and the key paths in
+#   APP_STORE_CONNECT_API_KEY_PATH  (App Store Connect API key, fastlane JSON)
+#   GOOGLE_PLAY_JSON_KEY_PATH       (Google Play service account JSON key)
+
+FASTLANE_RUBY ?= /opt/homebrew/opt/ruby/bin
+FASTLANE = LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 BUNDLE_GEMFILE=fastlane/Gemfile \
+	$(FASTLANE_RUBY)/bundle exec fastlane
+
+# Installs fastlane from fastlane/Gemfile
+store-upload-setup:
+	BUNDLE_GEMFILE=fastlane/Gemfile $(FASTLANE_RUBY)/bundle install
+
+store-upload: store-upload-ios store-upload-android
+
+store-upload-ios:
+	python3 screenshots/scripts/check_store_text.py > /dev/null
+	python3 screenshots/prepare_upload.py --platform ios
+	$(FASTLANE) ios upload_store_listing
+
+store-upload-android:
+	python3 screenshots/scripts/check_store_text.py > /dev/null
+	python3 screenshots/prepare_upload.py --platform android
+	$(FASTLANE) android upload_store_listing
+
+.PHONY: store-upload-setup store-upload store-upload-ios store-upload-android

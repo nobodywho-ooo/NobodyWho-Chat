@@ -164,6 +164,61 @@ the same Android folder. Check the stores' length limits with:
 python3 screenshots/scripts/check_store_text.py
 ```
 
-The screenshots in `output/` are plain PNGs per device and language: drag them
-into App Store Connect / Play Console, or copy them into fastlane's
-`screenshots/` folders to upload them with the texts.
+## Uploading
+
+```
+make store-upload           # App Store + Google Play
+make store-upload-ios       # App Store Connect only
+make store-upload-android   # Google Play only
+```
+
+Each one checks the text limits, stages the texts and the framed screenshots
+in `screenshots/upload/` (`prepare_upload.py`: it stops if a device or
+language is missing a screenshot), asks for confirmation, then uploads with
+fastlane. Nothing is submitted for review and no app binary is sent.
+
+- **App Store** (`deliver`): promotional text, description, keywords and
+  What's New of every language, on the version in `package.json` (created in
+  App Store Connect if it doesn't exist yet), and the screenshots of the three
+  iOS devices. fastlane picks the slot from the pixel size: 1206 × 2622 →
+  iPhone 6.3", 2064 × 2752 → iPad 13", 2853 × 2007 → iPhone Duo. The screenshots
+  already there are replaced. Promotional text can change at any time; the
+  other texts only on a version that is not yet released.
+- **Google Play** (`supply`): title, short and full description, and the
+  phone screenshots of every language; the existing phone screenshots are
+  replaced. The icon, feature graphic and releases are left alone. Play's
+  "What's new" (`changelogs/<versionCode>.txt`) belongs to a release, so it is
+  not sent here: it goes up with the app bundle.
+
+A language that isn't set up in the store yet is created; on the App Store it
+also needs a name (`name.txt` in `fastlane/metadata/<locale>/`).
+
+### One-time setup
+
+1. `make store-upload-setup`: installs fastlane from `fastlane/Gemfile`, on
+   Homebrew's Ruby (`brew install ruby`). fastlane needs Ruby 3.2 or later,
+   while CocoaPods stays on the system Ruby and the root Gemfile. Another Ruby
+   location: `make store-upload-ios FASTLANE_RUBY=/path/to/ruby/bin`.
+2. App Store Connect: Users and Access → Integrations → App Store Connect API →
+   create a key with the App Manager role, download the `.p8`. Write a JSON
+   file **outside the repository**, e.g. `~/.appstoreconnect/reffen.json`:
+
+   ```json
+   {
+     "key_id": "ABC123XYZ",
+     "issuer_id": "00000000-0000-0000-0000-000000000000",
+     "key_filepath": "/Users/you/.appstoreconnect/AuthKey_ABC123XYZ.p8"
+   }
+   ```
+
+3. Google Play: Google Cloud → create a service account, download its JSON key
+   (outside the repository too). In Play Console → Users and permissions,
+   invite the service account's email with access to the app.
+4. Point the commands at both files, e.g. in your shell profile:
+
+   ```
+   export APP_STORE_CONNECT_API_KEY_PATH=~/.appstoreconnect/reffen.json
+   export GOOGLE_PLAY_JSON_KEY_PATH=~/.google-play/reffen-service-account.json
+   ```
+
+`STORE_UPLOAD_FORCE=1` skips the confirmation (for CI).

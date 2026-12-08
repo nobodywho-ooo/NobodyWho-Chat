@@ -1,0 +1,8 @@
+# fastlane only (make store-upload*), apart from the root Gemfile: fastlane
+# needs Ruby >= 3.2 while CocoaPods runs on the system Ruby. The Makefile runs
+# this with Homebrew's Ruby (brew install ruby).
+source 'https://rubygems.org'
+
+ruby '>= 3.2'
+
+gem 'fastlane', '>= 2.242'

@@ -1,0 +1,78 @@
+# Store listings: texts and screenshots, no binary. Run through make:
+#   make store-upload-ios | store-upload-android | store-upload
+# which stage screenshots/upload/ first (screenshots/prepare_upload.py).
+# See screenshots/README.md, "Uploading".
+
+require 'json'
+
+ROOT = File.expand_path('..', __dir__)
+UPLOAD = File.join(ROOT, 'screenshots', 'upload')
+APP_ID = 'ai.nobodywho.mobile'
+
+def app_version
+  JSON.parse(File.read(File.join(ROOT, 'package.json')))['version']
+end
+
+def key_path(env_name, what)
+  path = ENV[env_name].to_s
+  UI.user_error!("Set #{env_name} to the path of your #{what}") if path.empty?
+  path = File.expand_path(path)
+  UI.user_error!("#{env_name}: no file at #{path}") unless File.exist?(path)
+  path
+end
+
+def confirm!(question, options)
+  return if options[:force] || ENV['STORE_UPLOAD_FORCE'] == '1'
+  UI.user_error!('Upload cancelled') unless UI.confirm(question)
+end
+
+platform :ios do
+  # Texts (promotional text, description, keywords, What's New) and
+  # screenshots of every language, on the version in package.json. Replaces
+  # the screenshots already there. Does not submit for review.
+  lane :upload_store_listing do |options|
+    version = options[:version] || app_version
+    api_key = key_path('APP_STORE_CONNECT_API_KEY_PATH', 'App Store Connect API key JSON')
+    confirm!("Replace the App Store listing of #{APP_ID} #{version} (texts + screenshots)?", options)
+
+    deliver(
+      api_key_path: api_key,
+      app_identifier: APP_ID,
+      platform: 'ios',
+      app_version: version,
+      metadata_path: File.join(UPLOAD, 'ios', 'metadata'),
+      screenshots_path: File.join(UPLOAD, 'ios', 'screenshots'),
+      overwrite_screenshots: true,
+      skip_binary_upload: true,
+      skip_app_version_update: false,
+      submit_for_review: false,
+      automatic_release: false,
+      run_precheck_before_submit: false,
+      # deliver's HTML preview is skipped: confirm! above asks instead.
+      force: true
+    )
+  end
+end
+
+platform :android do
+  # Store listing texts (title, short and full description) and phone
+  # screenshots of every language. Replaces the phone screenshots already
+  # there; leaves the icon, feature graphic and releases alone. "What's new"
+  # belongs to a release: it goes up with the app bundle, not here.
+  lane :upload_store_listing do |options|
+    json_key = key_path('GOOGLE_PLAY_JSON_KEY_PATH', 'Google Play service account JSON key')
+    confirm!("Replace the Google Play listing of #{APP_ID} (texts + phone screenshots)?", options)
+
+    supply(
+      json_key: json_key,
+      package_name: APP_ID,
+      metadata_path: File.join(UPLOAD, 'android'),
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: false,
+      sync_image_upload: true
+    )
+  end
+end

@@ -118,5 +118,27 @@
     "deviceGap": 0.06,
     "marginBottom": 0.04,
     "shadow": 0.22
+  },
+  "storeLocales": {
+    "en": {
+      "ios": "en-US",
+      "android": "en-US"
+    },
+    "da": {
+      "ios": "da",
+      "android": "da-DK"
+    },
+    "fr": {
+      "ios": "fr-FR",
+      "android": "fr-FR"
+    },
+    "es": {
+      "ios": "es-ES",
+      "android": "es-ES"
+    },
+    "pt": {
+      "ios": "pt-PT",
+      "android": "pt-PT"
+    }
   }
 }

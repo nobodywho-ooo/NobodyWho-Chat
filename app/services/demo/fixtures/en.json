@@ -27,7 +27,7 @@
         },
         {
           "role": "assistant",
-          "content": "This image captures a serene, picturesque waterfront scene, likely in a historic European city such as Copenhagen, Norway, on a soft, golden hour.\n\nThe sky is a beautiful canvas of pale blues and gentle pink and orange hues, with fluffy clouds scattered across the upper portion. The light has a warm, golden glow, suggesting either sunrise or sunset, which bathes the water and the buildings below in a cozy, hazy light.\n\nThe water is calm and reflective, mirroring the buildings and boats above with a perfect symmetry.\n\nIts surface shimmers with the colors of the sky and the warm reflections of the boats.\n\nOverall, the photo conveys a sense of tranquility, history, and natural beauty, blending the industrial charm of the harbor with the peaceful atmosphere of a coastal city.",
+          "content": "This image captures a serene, picturesque waterfront scene, likely in a historic European city such as Copenhagen, on a soft, golden hour.\n\nThe sky is a beautiful canvas of pale blues and gentle pink and orange hues, with fluffy clouds scattered across the upper portion. The light has a warm, golden glow, suggesting either sunrise or sunset.\n\nThe water is calm and reflective, mirroring the buildings and boats above with a perfect symmetry.\n\nOverall, the photo conveys a sense of tranquility, history, and natural beauty, blending the industrial charm of the harbor with the peaceful atmosphere of a coastal city.",
           "tokensPerSecond": 82.9,
           "timeToFirstToken": 631
         }
