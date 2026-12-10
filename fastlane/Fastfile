@@ -119,8 +119,8 @@ platform :ios do
     key = app_store_key
     confirm!("Upload #{File.basename(ipa)} to App Store Connect?", options)
 
-    app_store_connect_api_key(**key)
     upload_to_testflight(
+      api_key: app_store_connect_api_key(**key),
       app_identifier: APP_ID,
       ipa: ipa,
       skip_waiting_for_build_processing: true,
