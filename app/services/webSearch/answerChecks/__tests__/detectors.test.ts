@@ -286,6 +286,31 @@ describe('answerUsesNoRetrievedEvidence', () => {
     ).toBe(false);
   });
 
+  it('takes a site named from its block title as a citation, not a claim', () => {
+    const context =
+      '\n --- Source 1: Full breakfast - Wikipedia --- \n ' +
+      'A full breakfast is bacon, sausages, eggs, black pudding, tomatoes and mushrooms. ' +
+      'The Victorian cook Isabella Beeton wrote of it in 1861; the Oxford dictionary ' +
+      'and The Edgy Veg list Scottish, Welsh, Irish and Ulster variants since 2019. \n' +
+      ' --- End of Source 1 ---';
+    const question = 'What are the ingredients for a full English breakfast?';
+
+    expect(
+      answerUsesNoRetrievedEvidence(
+        'The ingredients for a full English breakfast are bacon, sausages, eggs, black pudding, tomatoes and mushrooms, according to Wikipedia.',
+        question,
+        context,
+      ),
+    ).toBe(false);
+    expect(
+      answerUsesNoRetrievedEvidence(
+        'A full English breakfast is a hearty plate served across Britain, according to Wikipedia.',
+        question,
+        context,
+      ),
+    ).toBe(true);
+  });
+
   it('stays quiet when barely anything was retrieved', () => {
     expect(
       answerUsesNoRetrievedEvidence(

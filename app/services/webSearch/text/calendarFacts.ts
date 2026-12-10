@@ -147,6 +147,20 @@ const dateLine = (label: string, date: Date): string => {
   return `${label}: ${long ? `${long} (${localISO(date)})` : localISO(date)}`;
 };
 
+// The date as one plain sentence ("Today is Thursday, 10 December 2026."), for
+// a prompt kept short: no ISO form, which a small model copies out as a
+// "Date: 2026-12-10" field of its answer.
+export const todaySentence = (
+  withTomorrow = false,
+  now: Date = new Date(),
+): string => {
+  const day = (date: Date) =>
+    format(date, REFERENCE_LOCALE, FULL_DATE) || localISO(date);
+  const today = `Today is ${day(now)}.`;
+
+  return withTomorrow ? `${today} Tomorrow is ${day(addDays(now, 1))}.` : today;
+};
+
 export const calendarFacts = (
   sourceLanguage?: string,
   now: Date = new Date(),

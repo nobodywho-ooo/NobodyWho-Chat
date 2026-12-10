@@ -1,5 +1,5 @@
 import type { ChatEngine as Chat } from '../../ai/chatEngine';
-import type { Model } from 'types';
+import { APPLE_FOUNDATION_MODEL_ID, type Model } from 'types';
 
 import {
   prepareWebSearchTurn,
@@ -145,6 +145,29 @@ describe('prepareWebSearchTurn', () => {
       intentKind: 'fact',
     });
     expect(useWebSearchStore.getState().isSearchingWeb).toBe(false);
+  });
+
+  it("gives Apple's model the compact prompt and other models the full one", async () => {
+    runWebSearchMock.mockResolvedValue({
+      context: [
+        '\n --- Source 1: Paris forecast --- \n Tomorrow: 18°C. \n --- End of Source 1 ---',
+      ],
+      sourceDocuments: [
+        { kind: 'web', name: 'Paris forecast', url: 'https://w.example/p' },
+      ],
+      telemetry,
+    });
+
+    const full = await prepare(makeChat());
+    const compact = await prepare(makeChat(), {
+      chatModel: { ...chatModel, id: APPLE_FOUNDATION_MODEL_ID },
+    });
+
+    expect(full?.prompt).toContain('IMPORTANT SOURCE INFORMATION:');
+    expect(compact?.prompt).not.toContain('IMPORTANT SOURCE INFORMATION:');
+    expect(compact?.prompt).toMatch(
+      /^Answer the question at the end from the web search results/,
+    );
   });
 
   it('hands the planner the conversation so far and the remaining budget', async () => {

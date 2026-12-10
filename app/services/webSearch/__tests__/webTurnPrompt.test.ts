@@ -143,4 +143,135 @@ describe('buildWebTurnPrompt', () => {
 
     expect(content).toContain('Write the whole answer in German');
   });
+
+  describe('figures found in the sources', () => {
+    it('leaves out the limit the question sets, echoed by the pages', () => {
+      const { content } = buildWebTurnPrompt({
+        ...base,
+        question: 'What is the best e-reader under 100 euros?',
+        context: [
+          sourceBlock(
+            0,
+            'Best E-Readers Under $100',
+            'Our top pick, the Veidoo 6, costs €79. Every pick is below 100 euros.',
+          ),
+        ],
+        sourceDocuments: [
+          source('Best E-Readers Under $100', 'https://e.example'),
+        ],
+      });
+
+      const figures = content.match(/Figures found in the sources: ([^.]*)\./);
+      expect(figures?.[1]).toBe('€79');
+    });
+
+    it("says nothing when the only figure is the question's own limit", () => {
+      const { content } = buildWebTurnPrompt({
+        ...base,
+        question: 'Quelle liseuse choisir pour moins de 100 € ?',
+        context: [
+          sourceBlock(
+            0,
+            'Liseuses à moins de 100 €',
+            'La Kobo Clara est notre choix.',
+          ),
+        ],
+        sourceDocuments: [source('Liseuses', 'https://l.example')],
+      });
+
+      expect(content).not.toContain('Figures found');
+    });
+
+    it('keeps the scale of an amount in millions, which is not an outlier price', () => {
+      const { content } = buildWebTurnPrompt({
+        ...base,
+        question: 'How much is entry at KAI in Copenhagen?',
+        context: [
+          sourceBlock(
+            0,
+            'New £110 million Copenhagen bathhouse',
+            'An incredible new £110million bathhouse, with admission expected to start at just £3.50.',
+          ),
+        ],
+        sourceDocuments: [source('Bathhouse', 'https://d.example')],
+      });
+
+      expect(content).toContain(
+        'Figures found in the sources: £110 million, £3.50.',
+      );
+      expect(content).not.toContain('left out of that list');
+    });
+  });
+
+  describe('the compact style', () => {
+    const compact = (
+      extra: Partial<Parameters<typeof buildWebTurnPrompt>[0]>,
+    ) =>
+      buildWebTurnPrompt({
+        ...base,
+        question: 'What is the best e-reader under 100 euros?',
+        context: [
+          sourceBlock(0, 'Best E-Readers', 'Best overall: Veidoo 6, $79.'),
+        ],
+        sourceDocuments: [source('Best E-Readers', 'https://e.example')],
+        style: 'compact',
+        ...extra,
+      }).content;
+
+    it('keeps the rules short, without the field list or the figures hint', () => {
+      const content = compact({});
+
+      expect(content).toMatch(/^Answer the question at the end/);
+      expect(content).toContain('full sentences');
+      expect(content).not.toContain('IMPORTANT SOURCE INFORMATION');
+      expect(content).not.toContain('a date for "when"');
+      expect(content).not.toContain('Figures found');
+      expect(content).toMatch(/<sources>[\s\S]*Veidoo 6[\s\S]*<\/sources>/);
+      expect(content.trimEnd()).toMatch(
+        /\n\nQuestion: What is the best e-reader under 100 euros\? \(Answer in English\.\)$/,
+      );
+    });
+
+    it('gives the date as a sentence, with tomorrow when the question needs it', () => {
+      expect(compact({})).toMatch(/Today is \w+day, \d{1,2} \w+ \d{4}\./);
+      expect(compact({})).not.toContain('Tomorrow is');
+      expect(compact({})).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+      expect(compact({ question: 'Weather in Paris tomorrow?' })).toContain(
+        'Tomorrow is',
+      );
+    });
+
+    it('adds at most one note on the shape of the answer', () => {
+      const content = compact({
+        question: 'Who is currently the CEO of Apple vs Microsoft?',
+        webIntentKind: 'person',
+      });
+
+      expect(content).toContain('how things stand now');
+      expect(content).not.toContain('Cover each thing compared');
+    });
+
+    it('carries the follow-up, multi-part and language rules', () => {
+      const content = compact({
+        question: 'Quel est le prix du Kindle et du Kobo ?',
+        previousQuestions: ['Bonjour'],
+        webSubQueries: ['prix Kindle', 'prix Kobo'],
+      });
+
+      expect(content).toContain('latest question only');
+      expect(content).toContain('(1) prix Kindle, (2) prix Kobo');
+      expect(content).toContain('Write the whole answer in French');
+    });
+
+    it('trims the sources to the budget like the full prompt', () => {
+      const long = 'Paris will see rain tomorrow afternoon. '.repeat(400);
+      const content = compact({
+        context: [sourceBlock(0, 'One', long), sourceBlock(1, 'Two', long)],
+        charBudget: 6000,
+      });
+
+      expect(content.length).toBeLessThanOrEqual(6000);
+      expect(content).toContain('</sources>');
+    });
+  });
 });

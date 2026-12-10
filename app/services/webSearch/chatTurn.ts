@@ -1,7 +1,7 @@
 import type { Encoder, Message } from 'react-native-nobodywho';
 import type { ChatEngine } from '../ai/chatEngine';
 import { deviceRamGB, log } from 'helpers';
-import type { Model, WebSource } from 'types';
+import { type Model, ModelRuntime, modelRuntime, type WebSource } from 'types';
 
 import { WEB_SEARCH_OVERALL_TIMEOUT_MS } from './constants/web';
 import {
@@ -287,6 +287,11 @@ export const prepareWebSearchTurn = async ({
       .filter(message => message.role === 'user')
       .map(textOf);
 
+    const style =
+      modelRuntime(chatModel) === ModelRuntime.appleFoundation
+        ? 'compact'
+        : 'full';
+
     const { content, sentContext } = buildWebTurnPrompt({
       question,
       previousQuestions,
@@ -298,6 +303,7 @@ export const prepareWebSearchTurn = async ({
       webWeak: found && telemetry.finalLabel === 'incorrect',
       webSearchFailed,
       charBudget: budget.chars,
+      style,
     });
 
     return {

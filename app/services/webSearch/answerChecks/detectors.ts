@@ -1,5 +1,5 @@
 import type { WebIntentKind } from '../intentKind';
-import { DATE_IN_TEXT } from '../passageSignals';
+import { containsNeedle, DATE_IN_TEXT } from '../passageSignals';
 import {
   extractQueryTerms,
   foldForMatching,
@@ -12,6 +12,7 @@ import {
   contextOffersFigureFor,
   distinctiveEvidence,
   leadSentence,
+  sourceTitles,
   visibleAnswer,
   withoutCodes,
   withoutSourceMarkers,
@@ -170,17 +171,25 @@ export const answerUsesNoRetrievedEvidence = (
 
   const carried = distinctiveEvidence(visible);
 
-  if (carried.size === 0) {
-    return !sharesWording(visible, context, question);
-  }
-
   for (const term of carried) {
     if (offered.has(term)) {
       return false;
     }
   }
 
-  return true;
+  // A name from a block's title says where the answer comes from ("according
+  // to Wikipedia", as the prompt asks) and one from the question repeats it:
+  // neither says what the pages say, so an answer carrying no other name is
+  // judged on its wording.
+  const asked = distinctiveEvidence(question ?? '');
+  const titles = sourceTitles(context);
+  const unsourced = [...carried].filter(
+    term => !asked.has(term) && !containsNeedle(titles, term),
+  );
+
+  return unsourced.length === 0
+    ? !sharesWording(visible, context, question)
+    : true;
 };
 
 // `fact` covers questions with no figure to give ("how good is X?"): pushing a

@@ -28,7 +28,11 @@ import {
 export const ANSWER_RECHECK_TIME_BUDGET_MS = 40_000;
 
 export type AnswerRecheckReason =
-  'wrongLanguage' | 'missingEvidence' | 'ignoresEvidence' | 'buriesFigure';
+  | 'fieldDump'
+  | 'wrongLanguage'
+  | 'missingEvidence'
+  | 'ignoresEvidence'
+  | 'buriesFigure';
 
 export interface AnswerCheckInput {
   question: string;
@@ -42,6 +46,11 @@ export interface AnswerRecheck {
   continuesConversation: boolean;
   accepts: (retried: string) => boolean;
 }
+
+const FIELD_DUMP_RETRY_PROMPT =
+  'That reply is a list of labelled fields, not an answer. Answer the ' +
+  'question again in one or two full sentences, from the same sources, and ' +
+  'name the page the answer comes from.';
 
 const WRONG_LANGUAGE_RETRY_PROMPT =
   'That reply was written in the wrong language. Write the same answer again, ' +
@@ -108,7 +117,22 @@ const evidenceRetry = (
 const FIELD_LABEL = /(?:^|\s)\p{Lu}\p{Ll}+:\s/gu;
 const FIELD_DUMP_MIN_LABELS = 3;
 
+// The grounding rule's "a date for when, an amount for how much, a count for
+// how many, a name for who" filled in as a form, on one line or one field per
+// line ("Date: 2026-12-10\nAmount: $100\nCount: 7\nName: Veidoo", Apple's
+// models as a first answer). Only those labels: an answer may well list
+// "Day pass: 150.00 EUR" or "Pros: … Cons: …".
+const TEMPLATE_FIELD = /(?:^|\s)(date|amount|count|name)\s*:[ \t]*\S/giu;
+
+export const isTemplateDump = (text: string): boolean =>
+  new Set(
+    [...visibleAnswer(text).matchAll(TEMPLATE_FIELD)].map(match =>
+      match[1]!.toLowerCase(),
+    ),
+  ).size >= FIELD_DUMP_MIN_LABELS;
+
 export const isFieldDump = (text: string): boolean =>
+  isTemplateDump(text) ||
   visibleAnswer(text)
     .split('\n')
     .some(
@@ -158,6 +182,19 @@ export const planAnswerRecheck = (
 
   const language = detectQuestionLanguage(question);
   const wrongLanguage = (text: string) => isWrongLanguageAnswer(text, question);
+
+  if (isTemplateDump(draft)) {
+    return {
+      reason: 'fieldDump',
+      ...continuedRetry(FIELD_DUMP_RETRY_PROMPT, language),
+      accepts: acceptance(
+        draft,
+        retried => isFieldDump(retried) || wrongLanguage(retried),
+        false,
+        question,
+      ),
+    };
+  }
 
   if (wrongLanguage(draft)) {
     return {

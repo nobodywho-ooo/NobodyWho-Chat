@@ -159,4 +159,52 @@ describe('planAnswerRecheck', () => {
       ),
     ).toBe(true);
   });
+
+  describe('an answer that fills the grounding rule in as a form', () => {
+    const question = 'What is the best e-reader under 100 euros?';
+    const context =
+      '\n --- Source 1: Best E-Readers Under $100 --- \n ' +
+      'Best Overall Under $100: Veidoo 5.8 inch Ebook Reader HD Touch. \n' +
+      ' --- End of Source 1 ---';
+    const dump = 'Date: 2026-12-10\nAmount: $100\nCount: 7\nName: Veidoo';
+
+    it('asks again in the conversation, for sentences', () => {
+      const recheck = planAnswerRecheck(dump, {
+        question,
+        context,
+        intentKind: 'recommendation',
+      })!;
+
+      expect(recheck.reason).toBe('fieldDump');
+      expect(recheck.continuesConversation).toBe(true);
+      expect(recheck.prompt).toContain('full sentences');
+      expect(recheck.prompt).toMatch(/\(Answer in English\.\)$/);
+      expect(
+        recheck.accepts(
+          'The best e-reader under $100 is the Veidoo 5.8 inch, according to WorthRated.',
+        ),
+      ).toBe(true);
+      expect(
+        recheck.accepts('- Date: today\n- Amount: $100\n- Name: Veidoo'),
+      ).toBe(false);
+    });
+
+    it('catches the fields on one line too', () => {
+      expect(
+        planAnswerRecheck('Date: 2026-12-10 Amount: $100 Name: Veidoo', {
+          question,
+          context,
+        })?.reason,
+      ).toBe('fieldDump');
+    });
+
+    it('leaves a list of other labels alone', () => {
+      expect(
+        planAnswerRecheck(
+          'Zermatt passes:\n- Day pass: 150.00 EUR\n- Two-day pass: 285.00 EUR\n- Season pass: 995.00 EUR',
+          { question: SKI_QUESTION, context: SKI_CONTEXT, intentKind: 'price' },
+        )?.reason,
+      ).not.toBe('fieldDump');
+    });
+  });
 });

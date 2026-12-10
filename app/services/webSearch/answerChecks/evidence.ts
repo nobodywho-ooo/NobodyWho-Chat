@@ -20,6 +20,11 @@ const SOURCE_TITLE_LINE = /^[ \t]*--- Source \d+: (.*?) ---[ \t]*$/gmu;
 export const withoutSourceMarkers = (context: string): string =>
   context.replace(SOURCE_MARKER_LINE, '');
 
+export const sourceTitles = (context: string): string =>
+  [...context.matchAll(SOURCE_TITLE_LINE)]
+    .map(match => foldForMatching(match[1] ?? ''))
+    .join('\n');
+
 const NUMBER_RUN = /\d[\d.,:]*/g;
 const NAME_RUN = /\p{Lu}[\p{L}\p{N}-]{2,}/gu;
 const GROUPED_FIGURE = /^\d{1,3}(?:[.,:]\d{2,3})+$/;
