@@ -101,21 +101,12 @@ import {
   resolveMessageDocumentPath,
 } from './messageDocuments';
 import { toChatHistory, toModelHistory } from './chatHistory';
-import {
-  splitIntoChunks,
-  concatWavs,
-  synthesizeChunked,
-  synthesizeSpeech,
-} from './ttsAudio';
+import { synthesizeSpeech } from './ttsAudio';
 import { resolveTtsPrefs } from './ttsVoices';
 import { resolveSttQuantization } from './sttModel';
 import { STT_LANGUAGE_OPTIONS, WHISPER_LANGUAGES } from './sttLanguages';
 import { cleanTranscript } from './transcript';
-import {
-  ttsEngineForArchitecture,
-  ttsEngineForFamily,
-  ttsEngineForModel,
-} from './ttsEngine';
+import { ttsEngineForFamily, ttsEngineForModel } from './ttsEngine';
 import { micBands, wavToEnvelope } from './audioLevels';
 import { concatPcm, resamplePcm } from './pcm';
 import {
@@ -212,16 +203,12 @@ export {
   sleep,
   toChatHistory,
   toModelHistory,
-  splitIntoChunks,
-  concatWavs,
-  synthesizeChunked,
   synthesizeSpeech,
   resolveTtsPrefs,
   resolveSttQuantization,
   STT_LANGUAGE_OPTIONS,
   WHISPER_LANGUAGES,
   cleanTranscript,
-  ttsEngineForArchitecture,
   ttsEngineForFamily,
   ttsEngineForModel,
   micBands,

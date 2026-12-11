@@ -20,6 +20,7 @@ import {
 import {
   ANSWER_RECHECK_TIME_BUDGET_MS,
   ChatEngine,
+  ChatTokenStream,
   EmbeddingSlotAccess,
   NEW_CHAT_KEY,
   WebSearchTurn,
@@ -77,7 +78,7 @@ const streamTurn = async (
   chat: ChatEngine,
   input: string | Prompt,
   webTurn: WebSearchTurn | undefined,
-): Promise<ReturnType<ChatEngine['ask']>> => {
+): Promise<ChatTokenStream> => {
   if (!webTurn) {
     return chat.ask(input);
   }

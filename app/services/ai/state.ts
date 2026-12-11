@@ -1,4 +1,3 @@
-import type { TextToSpeechArchitecture } from 'react-native-nobodywho';
 import type { ImplicitThinkOpen } from 'helpers';
 import { ChatPipeline, ModelPipeline, ModelSlot } from 'types';
 
@@ -27,8 +26,6 @@ export interface AiServiceState {
   chatCanThink: boolean;
   /** The reasoning delimiter its chat template prefills while thinking is on, if any. */
   chatThinkOpen?: ImplicitThinkOpen;
-  /** Which TTS engine backs the loaded voice, for callers that chunk text. */
-  ttsArchitecture?: TextToSpeechArchitecture;
 }
 
 export const INITIAL_STATE: AiServiceState = {
@@ -40,5 +37,4 @@ export const INITIAL_STATE: AiServiceState = {
   chatPipeline: ModelPipeline.textGeneration,
   chatCanThink: false,
   chatThinkOpen: undefined,
-  ttsArchitecture: undefined,
 };

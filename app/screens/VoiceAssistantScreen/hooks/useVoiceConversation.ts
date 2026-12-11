@@ -28,6 +28,7 @@ import { DEFAULT_ASSISTANT_CONFIG, getAppState } from 'database';
 import { insertConversation, insertMessage } from 'repositories';
 import {
   AiModelState,
+  type ChatTokenStream,
   notifyConversationSync,
   settleConversationDigest,
   subscribeToolInvocations,
@@ -123,7 +124,6 @@ export const useVoiceConversation = ({
     sttState,
     ttsState,
     vadState,
-    ttsArchitecture,
     ensureVoiceEngine,
   } = useAiService();
   const chat = slots.chat.ref;
@@ -588,10 +588,10 @@ export const useVoiceConversation = ({
     // when generation is stopped early, with no rollback.
     generatingRef.current = true;
 
-    let answerStream: ReturnType<typeof chatInstance.ask> | undefined;
+    let answerStream: ChatTokenStream | undefined;
 
     try {
-      answerStream = chatInstance.ask(question);
+      answerStream = await chatInstance.ask(question);
 
       for await (const token of answerStream) {
         if (!isCurrent()) {
@@ -658,18 +658,14 @@ export const useVoiceConversation = ({
       return;
     }
 
-    // 3. Synthesize the answer to a WAV. Whether the engine needs its text
-    // chunked client-side is a property of the engine, resolved inside
-    // synthesizeSpeech so this path and the read-aloud button can't disagree.
-    // Long answers take seconds here, so this gets its own phase rather than
-    // leaving "thinking" on screen after the model has finished thinking.
+    // 3. Synthesize the answer to a WAV. Long answers take seconds here, so
+    // this gets its own phase rather than leaving "thinking" on screen after
+    // the model has finished thinking.
     setStatus('synthesizing');
 
     let wav: Uint8Array | undefined;
     try {
-      wav = await borrowTts(engine =>
-        synthesizeSpeech(engine, ttsArchitecture, spoken, isCurrent),
-      );
+      wav = await borrowTts(engine => synthesizeSpeech(engine, spoken));
     } catch (error) {
       log('useVoiceConversation synthesize', error, { capture: true });
       setStatus(isCurrent() ? 'error' : 'idle');
@@ -699,7 +695,6 @@ export const useVoiceConversation = ({
     chatThinkOpen,
     borrowStt,
     borrowTts,
-    ttsArchitecture,
     drainCapture,
     voiceLevels,
     player,

@@ -175,13 +175,13 @@ beforeEach(() => {
   mockPrepareWebSearchTurn.mockReset();
   mockRestoreChatForTurn.mockReset().mockResolvedValue(undefined);
   mockRestoreWebSearchTurn.mockReset().mockResolvedValue(undefined);
-  mockChat.complete.mockReset().mockImplementation(() => stream());
+  mockChat.complete.mockReset().mockImplementation(async () => stream());
   mockChatThinkOpen = undefined;
   mockChatCanThink = true;
   delete mockAppState.assistantConfig;
   mockChat.setTemplateVariable.mockClear();
   mockChatRef.current = mockChat;
-  mockChat.ask.mockReset().mockImplementation(() => stream());
+  mockChat.ask.mockReset().mockImplementation(async () => stream());
   mockChatPipeline = ModelPipeline.textGeneration;
   mockLaunchImageLibraryAsync.mockReset().mockResolvedValue({
     canceled: false,
@@ -738,6 +738,27 @@ test('a generation error persists the partial answer and a "failed" system messa
     ([m]) => m.role === 'system',
   );
   expect(systemCall?.[0]).toMatchObject({
+    role: 'system',
+    content: 'screens.chat.generationFailed',
+  });
+});
+
+test('a failed prefill (ask rejects) persists a "failed" system message and no answer', async () => {
+  mockChat.ask.mockRejectedValue(new Error('prefill failed'));
+
+  const screen = await render(
+    <ChatScreen
+      conversationId={7}
+      messages={[]}
+      onConversationCreated={jest.fn()}
+    />,
+  );
+
+  await send(screen, 'hi');
+
+  const roles = mockInsertMessage.mock.calls.map(([m]) => m.role);
+  expect(roles).toEqual(['user', 'system']);
+  expect(mockInsertMessage.mock.calls[1]?.[0]).toMatchObject({
     role: 'system',
     content: 'screens.chat.generationFailed',
   });

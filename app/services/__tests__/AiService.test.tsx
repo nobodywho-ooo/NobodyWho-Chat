@@ -657,9 +657,6 @@ test('createTts loads the engine from the model directory', async () => {
   });
   expect(result.current.ttsState).toBe(AiModelState.Ready);
   expect(result.current.slots.tts.ref.current).toBe(tts);
-  // The loaded architecture is published so playback can branch on it (Kokoro
-  // needs chunking, Supertonic does not).
-  expect(result.current.ttsArchitecture).toBe('supertonic');
   // The chat slot is untouched.
   expect(result.current.chatState).toBe(AiModelState.NotLoaded);
 });
@@ -742,8 +739,6 @@ test('disposeTts destroys the engine via the teardown chain', async () => {
   await act(() => result.current.slots.tts.dispose());
   expect(result.current.slots.tts.ref.current).toBeUndefined();
   expect(result.current.ttsState).toBe(AiModelState.NotLoaded);
-  // The architecture is cleared so a stale value can't survive a model switch.
-  expect(result.current.ttsArchitecture).toBeUndefined();
 
   // The native destroy is deferred onto the load chain.
   await act(async () => {
@@ -989,7 +984,6 @@ test('a dispose during a replacement teardown leaves the slot unloaded, not load
   // up for the rest of the session.
   expect(result.current.ttsState).toBe(AiModelState.NotLoaded);
   expect(result.current.slots.tts.ref.current).toBeUndefined();
-  expect(result.current.ttsArchitecture).toBeUndefined();
 
   // It also stops before loading the replacement at all, rather than allocating
   // an engine only to destroy it again.

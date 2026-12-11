@@ -671,8 +671,8 @@ jest.mock('react-native-nobodywho', () => {
       SpeechEnded: 2,
       Silence: 3,
     },
-    Encoder: { fromPath: jest.fn() },
-    CrossEncoder: { fromPath: jest.fn() },
+    Encoder: { create: jest.fn(), fromPath: jest.fn() },
+    CrossEncoder: { create: jest.fn(), fromPath: jest.fn() },
     SamplerPresets: {
       default: jest.fn(() => ({ preset: 'default' })),
       temperature: jest.fn(temperature => ({

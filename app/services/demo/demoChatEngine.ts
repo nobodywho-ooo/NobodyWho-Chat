@@ -70,7 +70,7 @@ export class DemoChatEngine implements ChatEngine {
 
   constructor(private readonly reply: () => string) {}
 
-  ask(message: string | Prompt): ChatTokenStream {
+  async ask(message: string | Prompt): Promise<ChatTokenStream> {
     this.stopped = false;
     this.history.push({ role: 'user', content: promptText(message) });
 
@@ -87,7 +87,7 @@ export class DemoChatEngine implements ChatEngine {
     );
   }
 
-  complete(): ChatTokenStream {
+  async complete(): Promise<ChatTokenStream> {
     this.stopped = false;
     return demoStream(
       this.reply(),

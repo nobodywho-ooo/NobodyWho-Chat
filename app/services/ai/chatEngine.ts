@@ -17,9 +17,15 @@ export interface ChatEngineStats {
 /** What a `complete` turn may override; the rest of the chat stays as it is. */
 export type ChatCompleteOptions = Pick<Options, 'templateVariables'>;
 
+// `ask` and `complete` resolve with the answer's stream once the turn has
+// started: nobodywho prefills the prompt first and rejects if that fails. A
+// failure can still surface from the stream itself, so callers handle both.
 export interface ChatEngine {
-  ask(message: string | Prompt): ChatTokenStream;
-  complete(messages: Message[], options?: ChatCompleteOptions): ChatTokenStream;
+  ask(message: string | Prompt): Promise<ChatTokenStream>;
+  complete(
+    messages: Message[],
+    options?: ChatCompleteOptions,
+  ): Promise<ChatTokenStream>;
   stopGeneration(): void;
   getChatHistory(): Promise<Message[]>;
   setChatHistory(messages: Message[]): Promise<void>;

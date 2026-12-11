@@ -255,7 +255,7 @@ export class AppleChatEngine implements ChatEngine {
     );
   }
 
-  ask(message: string | Prompt): ChatTokenStream {
+  async ask(message: string | Prompt): Promise<ChatTokenStream> {
     const turn: Message[] = [
       ...this.history,
       { role: 'user', content: promptContent(message) },
@@ -264,10 +264,10 @@ export class AppleChatEngine implements ChatEngine {
     return this.generate(turn);
   }
 
-  complete(
+  async complete(
     messages: Message[],
     options: ChatCompleteOptions = {},
-  ): ChatTokenStream {
+  ): Promise<ChatTokenStream> {
     if (options.templateVariables) {
       this.templateVariables = { ...options.templateVariables };
     }

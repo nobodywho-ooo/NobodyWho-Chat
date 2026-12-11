@@ -207,7 +207,7 @@ export const prepareWebSearchTurn = async ({
     chatWasBorrowed = true;
     let out = '';
 
-    const stream = chat.complete(
+    const stream = await chat.complete(
       messages.map((message): Message =>
         message.role === 'system'
           ? { role: 'system', content: message.content }
@@ -413,7 +413,7 @@ export const runAnswerRecheck = async (
   let retried = '';
 
   try {
-    const stream = chat.complete(messages, {
+    const stream = await chat.complete(messages, {
       templateVariables: { ...templateVariables, enable_thinking: false },
     });
 

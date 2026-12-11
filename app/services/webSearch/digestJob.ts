@@ -52,7 +52,7 @@ const runDigestUpdate = async (
         borrowed = true;
         let out = '';
 
-        const stream = chat.complete(
+        const stream = await chat.complete(
           messages.map((message): Message =>
             message.role === 'system'
               ? { role: 'system', content: message.content }

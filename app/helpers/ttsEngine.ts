@@ -9,15 +9,10 @@ export interface TtsLanguageOption {
 }
 
 // What the app needs to know about each TTS engine nobodywho can load.
-//
-// Kokoro rejects synthesize() calls over its phoneme cap, so long text has to
-// be split and the resulting WAVs stitched client-side. Supertonic and
-// pocket-tts chunk internally.
 export interface TtsEngine {
   architecture: TextToSpeechArchitecture;
   voices: (model: Model) => string[];
   languages: (model: Model) => TtsLanguageOption[];
-  needsClientChunking: boolean;
 }
 
 interface TtsEngineEntry extends TtsEngine {
@@ -95,14 +90,12 @@ const ENGINES: readonly TtsEngineEntry[] = [
         (a, b) => voiceStyleRank(a) - voiceStyleRank(b),
       ),
     languages: tabledLanguages(SUPERTONIC_LANGUAGES),
-    needsClientChunking: false,
   },
   {
     architecture: 'kokoro',
     match: /kokoro/,
     voices: model => listModelFiles(model.id, 'voices', '.safetensors'),
     languages: tabledLanguages(KOKORO_LANGUAGES),
-    needsClientChunking: true,
   },
   {
     architecture: 'pocket-tts',
@@ -117,7 +110,6 @@ const ENGINES: readonly TtsEngineEntry[] = [
         return code === undefined ? [] : [{ name, code }];
       });
     },
-    needsClientChunking: false,
   },
 ];
 
@@ -128,8 +120,3 @@ export const ttsEngineForFamily = (family: string): TtsEngine | undefined => {
 
 export const ttsEngineForModel = (model: Model): TtsEngine | undefined =>
   ttsEngineForFamily(model.family);
-
-export const ttsEngineForArchitecture = (
-  architecture: TextToSpeechArchitecture | undefined,
-): TtsEngine | undefined =>
-  ENGINES.find(engine => engine.architecture === architecture);

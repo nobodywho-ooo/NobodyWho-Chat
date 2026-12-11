@@ -95,7 +95,7 @@ test('streams deltas of the cumulative snapshots and records the turn', async ()
   const fake = createNative();
   const engine = createEngine(fake.asNative);
 
-  const stream = engine.ask('Hi');
+  const stream = await engine.ask('Hi');
   fake.update('Hel');
   fake.update('Hello');
   fake.update('Hello there');
@@ -142,7 +142,7 @@ test('complete takes a leading system message and template variables, which stay
   const fake = createNative();
   const engine = createEngine(fake.asNative);
 
-  const stream = engine.complete(
+  const stream = await engine.complete(
     [
       { role: 'system', content: 'Plan the search.' },
       { role: 'user', content: 'Find X' },
@@ -172,7 +172,7 @@ test('stopGeneration cancels natively, ends the stream and keeps the partial ans
   const fake = createNative();
   const engine = createEngine(fake.asNative);
 
-  const stream = engine.ask('Tell me a story');
+  const stream = await engine.ask('Tell me a story');
   fake.update('Once upon');
   engine.stopGeneration();
   // A late snapshot after the cancel is ignored.
@@ -192,7 +192,7 @@ test('a guardrail violation fails the stream as refused and leaves history alone
   const fake = createNative();
   const engine = createEngine(fake.asNative);
 
-  const stream = engine.ask('Something unsafe');
+  const stream = await engine.ask('Something unsafe');
   fake.fail('GUARDRAIL_VIOLATION');
 
   const failure = await collect(stream).catch(error => error);
@@ -205,7 +205,7 @@ test('an unknown native error keeps its code', async () => {
   const fake = createNative();
   const engine = createEngine(fake.asNative);
 
-  const stream = engine.ask('Hi');
+  const stream = await engine.ask('Hi');
   fake.fail('DECODING_FAILURE', 'bad output');
 
   const failure = await stream.completed().catch(error => error);
@@ -224,7 +224,7 @@ test('an exceeded context window is retried once with only what must stay', asyn
     { role: 'assistant', content: 'Earlier answer' },
   ]);
 
-  const stream = engine.ask('Now');
+  const stream = await engine.ask('Now');
   fake.fail('CONTEXT_WINDOW_EXCEEDED');
 
   expect(fake.native.generateStream).toHaveBeenCalledTimes(2);
@@ -245,7 +245,7 @@ test('an exceeded context window after the retry fails as contextExceeded', asyn
   const fake = createNative();
   const engine = createEngine(fake.asNative);
 
-  const stream = engine.ask('Now');
+  const stream = await engine.ask('Now');
   fake.fail('CONTEXT_WINDOW_EXCEEDED');
   fake.fail('CONTEXT_WINDOW_EXCEEDED');
 
@@ -269,7 +269,7 @@ test('tools are bridged to their spec with positional arguments, for the length 
   };
   const engine = createEngine(fake.asNative, { tools: [tool] });
 
-  const stream = engine.ask('Convert 3 m');
+  const stream = await engine.ask('Convert 3 m');
   const { options } = fake.lastCall();
 
   expect(options.tools).toEqual([
@@ -321,7 +321,7 @@ test('withheld tools are neither sent nor registered, until offered again', asyn
   const engine = createEngine(fake.asNative, { tools: [tool] });
 
   await engine.setToolsEnabled(false);
-  const withheld = engine.ask('Hi');
+  const withheld = await engine.ask('Hi');
 
   expect(fake.lastCall().options.tools).toBeUndefined();
   expect(
@@ -347,7 +347,7 @@ test('reasoning is requested and wrapped in think tags when enabled', async () =
     thinking: true,
   });
 
-  const stream = engine.ask('Why?');
+  const stream = await engine.ask('Why?');
   expect(fake.lastCall().options.providerOptions).toEqual({
     reasoningLevel: 'moderate',
   });
@@ -467,7 +467,7 @@ test('a bogus "null" snapshot never reaches the answer', async () => {
   const fake = createNative();
   const engine = createEngine(fake.asNative);
 
-  const stream = engine.ask('Hi');
+  const stream = await engine.ask('Hi');
   fake.update('null');
   fake.update('Hi');
   fake.update('Hi there!');
@@ -485,7 +485,7 @@ test('a snapshot that only repeats the start of the answer adds nothing', async 
   const fake = createNative();
   const engine = createEngine(fake.asNative);
 
-  const stream = engine.ask('Hi');
+  const stream = await engine.ask('Hi');
   fake.update('Hello there');
   fake.update('Hello');
   fake.update('Hello there, friend');
@@ -503,7 +503,7 @@ test('a destroyed engine refuses to generate', async () => {
   const engine = createEngine(fake.asNative);
   engine.destroy();
 
-  await expect(engine.ask('Hi').completed()).rejects.toThrow('destroy');
+  await expect((await engine.ask('Hi')).completed()).rejects.toThrow('destroy');
   expect(fake.native.generateStream).not.toHaveBeenCalled();
 });
 
@@ -540,7 +540,7 @@ describe('exact token counts (iOS 26.4+)', () => {
     const fake = createNative();
     const engine = createEngine(fake.asNative, { countsTokens: true });
 
-    const stream = engine.ask('Hi');
+    const stream = await engine.ask('Hi');
     engine.stopGeneration();
     await flush();
 
@@ -556,7 +556,7 @@ describe('exact token counts (iOS 26.4+)', () => {
     engine.ask('second');
     await flush();
 
-    expect(await collect(first)).toEqual([]);
+    expect(await collect(await first)).toEqual([]);
     expect(fake.native.generateStream).toHaveBeenCalledTimes(1);
     expect(fake.lastCall().messages.at(-1)).toEqual({
       role: 'user',
@@ -568,7 +568,7 @@ describe('exact token counts (iOS 26.4+)', () => {
     const fake = createNative();
     const engine = createEngine(fake.asNative, { countsTokens: true });
 
-    const stream = engine.ask('one two three');
+    const stream = await engine.ask('one two three');
     await flush();
     fake.update('four five');
     // System (2) + user (3) words, 4 overhead tokens each = 13: the OS saw
@@ -585,7 +585,7 @@ describe('exact token counts (iOS 26.4+)', () => {
     const fake = createNative();
     const engine = createEngine(fake.asNative, { countsTokens: true });
 
-    const stream = engine.ask('hello');
+    const stream = await engine.ask('hello');
     await flush();
     fake.update('hi');
     fake.complete({ inputTokens: 2500, outputTokens: 1 });
@@ -609,7 +609,7 @@ describe('exact token counts (iOS 26.4+)', () => {
 describe('token count', () => {
   test('is the native output token count when the OS reports one', async () => {
     const fake = createNative();
-    const stream = createEngine(fake.asNative).ask('Hi');
+    const stream = await createEngine(fake.asNative).ask('Hi');
     fake.update('Hello');
     fake.update('Hello there, how are you?');
     fake.complete({ inputTokens: 12, outputTokens: 7 });
@@ -620,7 +620,7 @@ describe('token count', () => {
 
   test('is estimated from the generated text without one, not counted per snapshot', async () => {
     const fake = createNative();
-    const stream = createEngine(fake.asNative).ask('Hi');
+    const stream = await createEngine(fake.asNative).ask('Hi');
     const answer = 'word '.repeat(40).trim();
     fake.update(answer);
     fake.complete();
@@ -631,7 +631,7 @@ describe('token count', () => {
 
   test('leaves out the <think> markers the engine adds', async () => {
     const fake = createNative();
-    const stream = createEngine(fake.asNative, {
+    const stream = await createEngine(fake.asNative, {
       canThink: true,
       thinking: true,
     }).ask('Hi');
@@ -651,7 +651,7 @@ describe('token count', () => {
   test('is estimated when the generation is stopped', async () => {
     const fake = createNative();
     const engine = createEngine(fake.asNative);
-    const stream = engine.ask('Hi');
+    const stream = await engine.ask('Hi');
     fake.update('Hello there');
     engine.stopGeneration();
 
@@ -700,7 +700,7 @@ describe('image prompts (iOS 27)', () => {
     const fake = createNative();
     const engine = createEngine(fake.asNative, { acceptsImages: true });
 
-    const stream = engine.ask(
+    const stream = await engine.ask(
       prompt(text('What is this?'), image('/docs/cat.jpg'), audio('/a.wav')),
     );
     fake.update('A cat.');

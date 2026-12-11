@@ -306,7 +306,6 @@ const withDemoStandIn = <TInstance extends NativeInstance, TOptions>(
 export const TTS_ENGINE: EngineSpec<TextToSpeech, TtsOptions> = withDemoStandIn(
   {
     slot: ModelSlot.tts,
-    cleared: { ttsArchitecture: undefined },
 
     open: async (model, opts) => {
       const source = modelDirectoryWithAllParts(model);
@@ -325,7 +324,7 @@ export const TTS_ENGINE: EngineSpec<TextToSpeech, TtsOptions> = withDemoStandIn(
         language: opts.language,
       });
 
-      return { instance, state: { ttsArchitecture: engine.architecture } };
+      return { instance };
     },
   },
 );
@@ -380,11 +379,16 @@ export const EMBEDDING_ENGINE: EngineSpec<Encoder, EmbeddingOptions> =
 
       const loaded = await NobodyWhoModel.load({ modelPath, useGpu: true });
 
-      return {
-        instance: new Encoder({
-          model: loaded,
-          contextSize: EMBEDDING_CONTEXT_SIZE,
-        }),
-      };
+      try {
+        return {
+          instance: await Encoder.create({
+            model: loaded,
+            contextSize: EMBEDDING_CONTEXT_SIZE,
+          }),
+        };
+      } catch (error) {
+        loaded.destroy();
+        throw error;
+      }
     },
   });

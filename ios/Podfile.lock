@@ -192,7 +192,7 @@ PODS:
   - MMKV (2.4.3):
     - MMKVCore (~> 2.4.3)
   - MMKVCore (2.4.3)
-  - Nobodywho (6.0.0):
+  - Nobodywho (7.0.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3085,7 +3085,7 @@ SPEC CHECKSUMS:
   LiquidGlass: 90d4f92e7a6c8577f38515c30a3fe36d3c157760
   MMKV: 2d6d4dd9205ea86bf9d5f3cf5fe6796d880d4710
   MMKVCore: 065b61d4f942d3b6e1c913c378c120934f315ee4
-  Nobodywho: 095e43c75719e72bd818ab13a3ff629f7e11ffe7
+  Nobodywho: 8d9b0a91a3154f7166acdb9e9df93a9c41e2c29c
   op-sqlite: 9e09cc646119816c897e8bd3b9fb891c7b61e57e
   RCT-Folly: 82921e585c0400eda46fac1068297aa9dfb035e4
   RCTDeprecation: c62b9b3fbf0d26b76755f3ebd1c913a4fb469dde

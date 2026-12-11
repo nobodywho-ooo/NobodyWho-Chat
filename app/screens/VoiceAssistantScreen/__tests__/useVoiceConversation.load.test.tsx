@@ -24,7 +24,6 @@ jest.mock('services', () => ({
     sttState: 'notLoaded',
     ttsState: 'notLoaded',
     vadState: 'notLoaded',
-    ttsArchitecture: undefined,
     ensureVoiceEngine: mockEnsureVoiceEngine,
   }),
   AiModelState: {

@@ -67,7 +67,6 @@ jest.mock('services', () => ({
     chatThinkOpen: mockChatThinkOpen,
     sttState: 'ready',
     ttsState: 'ready',
-    ttsArchitecture: undefined,
   }),
   AiModelState: {
     NotLoaded: 'notLoaded',
@@ -109,8 +108,6 @@ jest.mock('database', () => ({
 
 // Synthesis and the playback envelope are stubbed so a test can assert that the
 // TTS engine was never asked to work, rather than feed it real WAV bytes.
-// Whether an in-flight chunked synthesis stops when the caller moves on is
-// covered in helpers/__tests__/ttsAudio.test.ts.
 jest.mock('helpers', () => ({
   ...jest.requireActual('helpers'),
   synthesizeSpeech: jest.fn(async () => Uint8Array.from([1, 2, 3])),

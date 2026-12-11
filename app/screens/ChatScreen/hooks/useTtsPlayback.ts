@@ -23,7 +23,7 @@ export const useTtsPlayback = (): TtsPlayback => {
   const busyRef = useRef(false);
   const generationRef = useRef(0);
   const { slots, ensureVoiceEngine } = useAiService();
-  const { borrow: borrowTts, loadedState: ttsLoadedState } = slots.tts;
+  const { borrow: borrowTts } = slots.tts;
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
 
@@ -70,14 +70,7 @@ export const useTtsPlayback = (): TtsPlayback => {
           return;
         }
 
-        const wav = await borrowTts(engine =>
-          synthesizeSpeech(
-            engine,
-            ttsLoadedState.current?.ttsArchitecture,
-            text,
-            () => generation === generationRef.current,
-          ),
-        );
+        const wav = await borrowTts(engine => synthesizeSpeech(engine, text));
 
         if (wav === undefined || generation !== generationRef.current) {
           return; // Stopped or unmounted while synthesizing => do nothing
@@ -99,7 +92,7 @@ export const useTtsPlayback = (): TtsPlayback => {
         busyRef.current = false;
       }
     },
-    [borrowTts, ensureVoiceEngine, ttsLoadedState, player],
+    [borrowTts, ensureVoiceEngine, player],
   );
 
   return { loadingId, playingId, play, stop };
