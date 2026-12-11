@@ -97,7 +97,7 @@ export const LogoLoadingScreen: React.FC<LogoLoadingScreenProps> = ({
             width={width}
             height={height}
             preserveAspectRatio="none"
-            color={colors.onSurface}
+            color={colors.primary}
           />
         </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.layer, dotsStyle]}>
@@ -106,7 +106,7 @@ export const LogoLoadingScreen: React.FC<LogoLoadingScreenProps> = ({
             delay={CENTER_DELAY}
             width={width}
             height={height}
-            color={colors.onSurface}
+            color={colors.primary}
             instant={reducedMotion}
           />
           {CORNER_CELLS.map((cell, index) => (
@@ -116,7 +116,7 @@ export const LogoLoadingScreen: React.FC<LogoLoadingScreenProps> = ({
               delay={FIRST_CORNER_DELAY + index * CORNER_INTERVAL}
               width={width}
               height={height}
-              color={colors.onSurface}
+              color={colors.primary}
               haptic={index === CORNER_CELLS.length - 1 ? 'heavy' : 'medium'}
               instant={reducedMotion}
             />
