@@ -386,8 +386,9 @@ describe('cancel', () => {
   });
 });
 
-test('reports curated models covered only by a download as still in progress', async () => {
+test('reports curated models covered only by a running download as still in progress', async () => {
   mockPendingDownloads = [{ model: chat, partsProgress: [] }];
+  mockIsDownloadActive.mockImplementation(modelId => modelId === chat.id);
   const { result } = await renderHook(() =>
     useCuratedModels(catalogueOf([chat])),
   );
@@ -396,6 +397,53 @@ test('reports curated models covered only by a download as still in progress', a
     'inProgress',
   );
   expect(mockStartDownload).not.toHaveBeenCalled();
+  expect(mockResumeDownload).not.toHaveBeenCalled();
+});
+
+// A failed download (e.g. offline) keeps its row until the next return to the
+// app: the sheet's Retry must restart it, not find it "in progress".
+test('resumes an interrupted download covering the curated models, and waits for it', async () => {
+  const chatDownload = { model: chat, partsProgress: [] };
+  mockPendingDownloads = [chatDownload];
+  mockGetModelById.mockResolvedValue(undefined);
+  let finishResume: () => void = () => {};
+  mockResumeDownload.mockImplementationOnce(
+    () => new Promise<void>(resolve => (finishResume = resolve)),
+  );
+  const { result } = await renderHook(() =>
+    useCuratedModels(catalogueOf([chat])),
+  );
+
+  let pending: Promise<string> = Promise.resolve('');
+  await act(() => {
+    pending = result.current.downloadCurated(CURATED_TEXT_MODELS, {
+      alertOnFailure: false,
+    });
+  });
+
+  expect(mockResumeDownload).toHaveBeenCalledWith(chatDownload, {
+    alertOnFailure: false,
+  });
+  expect(mockStartDownload).not.toHaveBeenCalled();
+  // Nothing new to fit on the disk.
+  expect(mockCheckDiskSpaceForModels).not.toHaveBeenCalled();
+  expect(result.current.isDownloading).toBe(true);
+
+  // It failed again: the caller gets to offer Retry once more.
+  await act(async () => {
+    finishResume();
+    expect(await pending).toBe('failed');
+  });
+  expect(result.current.isDownloading).toBe(false);
+
+  mockGetModelById.mockImplementation(async (id: number) => buildModel(id));
+  let outcome;
+  await act(async () => {
+    outcome = await result.current.downloadCurated(CURATED_TEXT_MODELS);
+  });
+
+  expect(outcome).toBe('done');
+  expect(mockResumeDownload).toHaveBeenCalledTimes(2);
 });
 
 test('reports curated models already installed as done', async () => {
