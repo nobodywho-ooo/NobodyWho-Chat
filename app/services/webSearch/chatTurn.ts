@@ -78,6 +78,12 @@ const ASSEMBLED_INSTRUCTION_CHARS = 2500;
 // the page said; the full text was only ever for the model.
 const PERSISTED_PASSAGE_MAX_CHARS = 400;
 
+// A plan is a short JSON object; a reply this long is a model that won't stop
+// (no end-of-sequence), which would otherwise run until Stop. The search
+// deadline doesn't bound it on purpose — it starts after the plan, so a slow
+// device's planning doesn't eat the search's own time.
+export const PLANNER_REPLY_MAX_CHARS = 2000;
+
 const textOf = (message: Message): string => {
   const { content } = message;
 
@@ -229,6 +235,11 @@ export const prepareWebSearchTurn = async ({
         break;
       }
       out += token;
+
+      if (out.length >= PLANNER_REPLY_MAX_CHARS) {
+        chat.stopGeneration();
+        break;
+      }
     }
 
     return out;

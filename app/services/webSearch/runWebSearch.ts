@@ -598,7 +598,10 @@ const searchWithCleanup = async (
 
     emit({ type: 'ranking' });
 
-    if (embed) {
+    // After a stop or the deadline, or with no page text to re-rank, the
+    // retrieval would return the results as they are; don't load (and
+    // dispose) the embedding model only to find that out.
+    if (embed && !signal.aborted && contentCountOf(enriched) > 0) {
       const scoreStartedAt = Date.now();
       const retrievalQuery: WebRetrievalQuery = {
         semanticQuery: plan.intent ? `${plan.intent}. ${query}` : query,
@@ -620,11 +623,20 @@ const searchWithCleanup = async (
             ),
           ),
         );
-      const retrieval = await (input.isolateEmbeddings
-        ? input.isolateEmbeddings(runRetrieval)
-        : runRetrieval());
-      grounded = retrieval.results;
-      signals = retrieval.signals;
+
+      try {
+        const retrieval = await (input.isolateEmbeddings
+          ? input.isolateEmbeddings(runRetrieval)
+          : runRetrieval());
+        grounded = retrieval.results;
+        signals = retrieval.signals;
+      } catch (error) {
+        // The model failed to load (the retrieval itself only guards the
+        // embeddings). Rank without it, the way a failed embedding does,
+        // rather than lose every page already read.
+        log('Web transient retrieval skipped (embedding model failed)', error);
+      }
+
       timings.embedRankMs += Date.now() - scoreStartedAt;
     }
 

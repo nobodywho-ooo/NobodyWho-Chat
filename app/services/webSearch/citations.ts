@@ -166,6 +166,15 @@ const bestSourceFor = (
   return bestScore >= CITATION_MIN_MATCH_SCORE ? bestIndex : null;
 };
 
+// Whether the model had the source in front of it. A result left out of the
+// context (past its budget, or dropped by the first-turn cap) is listed as
+// `read: false` with no source number; one in the context always has its
+// number, even when only its snippet made it in (also `read: false`), so
+// `read` alone would drop sources the answer can cite.
+const reachedTheModel = (source: WebSource): boolean =>
+  source.used !== false &&
+  (source.sourceNumber !== undefined || source.read !== false);
+
 const mostVoted = (votes: Map<number, number>): number | null => {
   let winner: number | null = null;
   let best = 0;
@@ -189,7 +198,7 @@ export const attributeSourcesByBlock = (
     return [];
   }
 
-  const usable = sources.filter(source => source.used !== false);
+  const usable = sources.filter(reachedTheModel);
   const blocks = splitIntoBlocks(visible);
 
   if (usable.length === 0) {

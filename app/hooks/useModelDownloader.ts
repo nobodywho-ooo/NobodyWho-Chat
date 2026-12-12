@@ -198,12 +198,19 @@ export const createPartRetryPolicy = (
   };
 };
 
-// Drops everything a download left behind
+// Drops everything a download left behind. Never throws: it runs before the
+// model id is released, and a directory that can't be removed (a part still
+// being written or moved) must not keep the model stopping forever.
 const discardTransfers = async (modelId: number): Promise<void> => {
   await stopModelTransfers(modelId).catch(error =>
     log('runDownload stopModelTransfers', error),
   );
-  deleteModelDirectory(modelId);
+
+  try {
+    deleteModelDirectory(modelId);
+  } catch (error) {
+    log('runDownload deleteModelDirectory', error);
+  }
 };
 
 const reportedFailures = new Set<number>();

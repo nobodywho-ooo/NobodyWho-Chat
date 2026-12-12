@@ -233,7 +233,7 @@ export const downloadedPartPath = (
   return file.exists ? toPlainPath(file.uri) : null;
 };
 
-const existingTasks = async (): Promise<Map<string, DownloadTask>> => {
+const listExistingTasks = async (): Promise<Map<string, DownloadTask>> => {
   try {
     const tasks = await getExistingDownloadTasks();
     return new Map(tasks.map(task => [task.id, task]));
@@ -241,6 +241,22 @@ const existingTasks = async (): Promise<Map<string, DownloadTask>> => {
     log('modelDownload getExistingDownloadTasks', error);
     return new Map();
   }
+};
+
+// The listing in flight, shared by every caller until it settles. Each listing
+// rebuilds all the task objects from its own native snapshot and makes them the
+// ones events are delivered to. A model's parts start at the same time: had
+// each its own listing, a later one, taken before another part resumed its
+// paused task, would hand that task's events to a copy still PAUSED, which
+// drops progress until the transfer ends (iOS, resumed multi-part downloads).
+let pendingListing: Promise<Map<string, DownloadTask>> | undefined;
+
+const existingTasks = (): Promise<Map<string, DownloadTask>> => {
+  pendingListing ??= listExistingTasks().finally(() => {
+    pendingListing = undefined;
+  });
+
+  return pendingListing;
 };
 
 export const stopModelTransfers = async (modelId: number): Promise<void> => {

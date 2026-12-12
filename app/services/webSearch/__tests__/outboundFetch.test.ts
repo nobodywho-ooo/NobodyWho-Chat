@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import {
   isHttpUrl,
   isPrivateHost,
@@ -100,6 +101,77 @@ describe('isPrivateHost', () => {
     expect(isPrivateHost('123movies.example')).toBe(false);
     expect(isPrivateHost('10.example.com')).toBe(false);
     expect(isPrivateHost('0x7f.example.com')).toBe(false);
+  });
+
+  it('flags a private IPv4 spelled with dots into a wildcard DNS name', () => {
+    expect(isPrivateHost('192.168.1.1.nip.io')).toBe(true);
+    expect(isPrivateHost('127.0.0.1.sslip.io')).toBe(true);
+    expect(isPrivateHost('app.10.0.0.1.nip.io')).toBe(true);
+    expect(isPrivateHost('169.254.169.254.wildcard.example')).toBe(true);
+    expect(isPrivateHost('127.0.0.1.nip.io.')).toBe(true);
+  });
+
+  it('flags a private IPv4 spelled with dashes into one label', () => {
+    expect(isPrivateHost('192-168-1-1.sslip.io')).toBe(true);
+    expect(isPrivateHost('10-0-0-1.nip.io')).toBe(true);
+    expect(isPrivateHost('app-172-16-0-1.nip.io')).toBe(true);
+    expect(isPrivateHost('127-0-0-1-app.sslip.io')).toBe(true);
+    expect(isPrivateHost('www.192-168-0-1.sslip.io')).toBe(true);
+  });
+
+  it('still allows a public IPv4 spelled into a wildcard DNS name', () => {
+    expect(isPrivateHost('8.8.8.8.nip.io')).toBe(false);
+    expect(isPrivateHost('ec2-54-12-34-56.compute-1.amazonaws.com')).toBe(
+      false,
+    );
+    expect(isPrivateHost('release-1-2-3.example.com')).toBe(false);
+    expect(isPrivateHost('300.168.1.1.nip.io')).toBe(false);
+  });
+
+  it('flags the public names that resolve to loopback, subdomains included', () => {
+    expect(isPrivateHost('localtest.me')).toBe(true);
+    expect(isPrivateHost('admin.localtest.me')).toBe(true);
+    expect(isPrivateHost('lvh.me')).toBe(true);
+    expect(isPrivateHost('app.lvh.me')).toBe(true);
+    expect(isPrivateHost('a.b.localhost')).toBe(true);
+    expect(isPrivateHost('notlvh.me')).toBe(false);
+    expect(isPrivateHost('localtest.me.example.com')).toBe(false);
+  });
+
+  it('flags a private IPv4 behind the NAT64 prefix', () => {
+    expect(isPrivateHost('64:ff9b::7f00:1')).toBe(true);
+    expect(isPrivateHost('[64:ff9b::a00:1]')).toBe(true);
+    expect(isPrivateHost('64:ff9b::c0a8:101')).toBe(true);
+    expect(isPrivateHost('64:ff9b::808:808')).toBe(false);
+  });
+
+  it('flags a private IPv4 in an IPv4-compatible IPv6 literal', () => {
+    expect(isPrivateHost('::7f00:1')).toBe(true);
+    expect(isPrivateHost('::a00:1')).toBe(true);
+    expect(isPrivateHost('::808:808')).toBe(false);
+  });
+});
+
+describe('assertPublicHttpUrl — names and literals the URL parser rewrites', () => {
+  it('refuses a NAT64 literal after the parser compresses it to hex', () => {
+    expect(() => assertPublicHttpUrl('http://[64:ff9b::127.0.0.1]/')).toThrow(
+      /private-range/,
+    );
+    expect(() => assertPublicHttpUrl('http://[::ffff:10.0.0.1]/')).toThrow(
+      /private-range/,
+    );
+  });
+
+  it('refuses wildcard DNS and loopback names in a url', () => {
+    expect(() => assertPublicHttpUrl('http://10.0.0.1.nip.io/')).toThrow(
+      /private-range/,
+    );
+    expect(() =>
+      assertPublicHttpUrl('https://192-168-1-1.sslip.io:8443/admin'),
+    ).toThrow(/private-range/);
+    expect(() => assertPublicHttpUrl('http://lvh.me:3000/')).toThrow(
+      /private-range/,
+    );
   });
 });
 
@@ -218,5 +290,103 @@ describe('fetchTextWithLimit — a redirect into a private range', () => {
     await expect(
       fetchTextWithLimit('https://example.com/go', { timeoutMs: 1000 }),
     ).resolves.toContain('secret');
+  });
+});
+
+class EncodingXhr {
+  static requestHeaders: Record<string, string> = {};
+  static contentEncoding: string | null = null;
+  static delivered = false;
+
+  readyState = 0;
+  status = 0;
+  statusText = 'OK';
+  response: ArrayBuffer | null = null;
+  responseType = '';
+  responseURL = '';
+  aborted = false;
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  onprogress: ((event: { loaded: number }) => void) | null = null;
+  onreadystatechange: (() => void) | null = null;
+
+  open() {}
+  setRequestHeader(name: string, value: string) {
+    EncodingXhr.requestHeaders[name.toLowerCase()] = value;
+  }
+  getResponseHeader(name: string): string | null {
+    return name.toLowerCase() === 'content-encoding'
+      ? EncodingXhr.contentEncoding
+      : null;
+  }
+  abort() {
+    this.aborted = true;
+  }
+  send() {
+    this.readyState = 2;
+    this.onreadystatechange?.();
+    if (this.aborted) {
+      return;
+    }
+    EncodingXhr.delivered = true;
+    this.status = 200;
+    this.response = new TextEncoder().encode('<html>page</html>')
+      .buffer as ArrayBuffer;
+    this.onload?.();
+  }
+}
+
+describe('fetchTextWithLimit — the body is read as sent, never inflated', () => {
+  const originalXhr = (globalThis as unknown as { XMLHttpRequest: unknown })
+    .XMLHttpRequest;
+
+  beforeEach(() => {
+    EncodingXhr.requestHeaders = {};
+    EncodingXhr.contentEncoding = null;
+    EncodingXhr.delivered = false;
+    (globalThis as unknown as { XMLHttpRequest: unknown }).XMLHttpRequest =
+      EncodingXhr;
+  });
+
+  afterEach(() => {
+    (globalThis as unknown as { XMLHttpRequest: unknown }).XMLHttpRequest =
+      originalXhr;
+  });
+
+  it('asks for the identity encoding next to the caller’s headers', async () => {
+    await fetchTextWithLimit('https://example.com/a', {
+      timeoutMs: 1000,
+      headers: { Accept: 'text/html' },
+    });
+    expect(EncodingXhr.requestHeaders).toEqual({
+      accept: 'text/html',
+      'accept-encoding': 'identity',
+    });
+  });
+
+  it('refuses a body that comes back compressed anyway on Android, before reading it', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    EncodingXhr.contentEncoding = 'gzip';
+    await expect(
+      fetchTextWithLimit('https://example.com/a', { timeoutMs: 1000 }),
+    ).rejects.toThrow(/Unsupported content encoding: gzip/);
+    expect(EncodingXhr.delivered).toBe(false);
+    jest.restoreAllMocks();
+  });
+
+  it('reads a compressed body on iOS, which inflates it within the caps', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    EncodingXhr.contentEncoding = 'gzip';
+    await expect(
+      fetchTextWithLimit('https://example.com/a', { timeoutMs: 1000 }),
+    ).resolves.toContain('page');
+    jest.restoreAllMocks();
+  });
+
+  it('reads a body that names identity as its encoding', async () => {
+    EncodingXhr.contentEncoding = ' Identity ';
+    await expect(
+      fetchTextWithLimit('https://example.com/a', { timeoutMs: 1000 }),
+    ).resolves.toContain('page');
   });
 });

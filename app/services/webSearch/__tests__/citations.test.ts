@@ -103,4 +103,37 @@ describe('attributeSourcesByBlock', () => {
       { text: 'The bank moved its rate [1].', source: null },
     ]);
   });
+
+  it('never credits a result that was left out of the context, however close its title', () => {
+    const leftOut: WebSource = {
+      name: 'Paris forecast: heavy rain and strong wind tomorrow',
+      url: 'https://forecast.example/paris',
+      read: false,
+    };
+
+    const blocks = attributeSourcesByBlock(
+      'Paris will see heavy rain and strong wind tomorrow.',
+      [reuters, leftOut],
+    );
+
+    expect(blocks).toEqual([
+      {
+        text: 'Paris will see heavy rain and strong wind tomorrow.',
+        source: null,
+      },
+    ]);
+  });
+
+  it('still credits a source the context carried by its snippet alone', () => {
+    const snippetOnly: WebSource = { ...weather, read: false };
+
+    const blocks = attributeSourcesByBlock('Expect a wet day [2].', [
+      reuters,
+      snippetOnly,
+    ]);
+
+    expect(blocks).toEqual([
+      { text: 'Expect a wet day.', source: snippetOnly },
+    ]);
+  });
 });
