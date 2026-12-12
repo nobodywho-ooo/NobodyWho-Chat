@@ -435,6 +435,13 @@ export function useChatGeneration({
       });
     };
 
+    // The chat this turn runs on was released under it: going to the background
+    // frees it, and a model or assistant-settings change rebuilds it. Its
+    // native history goes with it and the next load rebuilds from the
+    // database, so the turn still has to write what it produced — skip that
+    // and the answer on screen is gone once the conversation reloads.
+    const chatReleased = () => chat.current !== activeChat;
+
     const persistSystemMessage = async (content: string) => {
       const outcome = await persist({
         role: 'system',
@@ -454,6 +461,17 @@ export function useChatGeneration({
       ]);
     };
 
+    // Cut off before a token came: takes the empty answer row off screen and,
+    // unless the screen moved to another conversation, says why the stored
+    // question has no answer.
+    const endWithoutAnswer = async () => {
+      await persistAssistant();
+
+      if (!abandonedRef.current) {
+        await persistSystemMessage(t('screens.chat.generationStopped'));
+      }
+    };
+
     let webTurn: WebSearchTurn | undefined;
     let acceptedAnswer: string | undefined;
 
@@ -464,9 +482,10 @@ export function useChatGeneration({
     // The chat may still be writing the previous turn's digest on this chat.
     await settleConversationDigest();
 
-    if (chat.current !== activeChat || abandonedRef.current) {
-      turnConversationRef.current = undefined;
+    if (chatReleased() || abandonedRef.current) {
       unsubscribe();
+      await endWithoutAnswer();
+      turnConversationRef.current = undefined;
       setIsStreaming(false);
       return;
     }
@@ -504,7 +523,8 @@ export function useChatGeneration({
           searchAbortRef.current = null;
         }
 
-        if (chat.current !== activeChat) {
+        if (chatReleased()) {
+          await endWithoutAnswer();
           return;
         }
 
@@ -565,10 +585,6 @@ export function useChatGeneration({
         scheduleRender();
       }
 
-      if (chat.current !== activeChat) {
-        return;
-      }
-
       const metrics = {
         ...computeGenerationMetrics(
           startedAt,
@@ -578,7 +594,9 @@ export function useChatGeneration({
         ...(webSearchMs !== undefined ? { webSearchMs } : {}),
       };
 
-      const stoppedDuringAnswer = stopRequestedRef.current;
+      // Releasing the chat stops its generation, so the answer is cut short
+      // the same way a tap on Stop cuts it: keep it, and note it was stopped.
+      const stoppedDuringAnswer = stopRequestedRef.current || chatReleased();
 
       if (abandonedRef.current) {
         await persistAssistant(metrics);
@@ -615,13 +633,12 @@ export function useChatGeneration({
           log('ChatScreen answer re-check failed', error);
         }
 
-        if (chat.current !== activeChat) {
-          return;
-        }
-
+        // Released mid re-check: the retry was cut off, but the answer it was
+        // refining is complete and already on screen — keep that one.
         const accepted =
           !stopRequestedRef.current &&
           !abandonedRef.current &&
+          !chatReleased() &&
           recheck.accepts(retried);
 
         log('ChatScreen answer re-check', accepted ? 'accepted' : 'rejected');
@@ -649,7 +666,12 @@ export function useChatGeneration({
       await persistAssistant(
         webSearchMs !== undefined ? { webSearchMs } : undefined,
       );
-      await persistSystemMessage(failureMessage(error));
+      // A chat released mid-call can fail the call: that's a stop, not a fault.
+      await persistSystemMessage(
+        chatReleased()
+          ? t('screens.chat.generationStopped')
+          : failureMessage(error),
+      );
     } finally {
       cancelScheduledRender();
       unsubscribe();
