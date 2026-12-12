@@ -212,6 +212,29 @@ const extractMetaTags = (html: string): Map<string, string> => {
   return tags;
 };
 
+// Found with searches rather than one lazy `<title[^>]*>([\s\S]*?)<\/title>`:
+// a page of unclosed <title> openers made that regex rescan the rest of the
+// page from every one of them. Only the first opener can match anyway — a
+// later one has no `</title>` after it if the first one had none.
+const titleElementText = (html: string): string | undefined => {
+  const open = html.search(/<title/i);
+
+  if (open === -1) {
+    return undefined;
+  }
+
+  const textStart = html.indexOf('>', open) + 1;
+
+  if (textStart === 0) {
+    return undefined;
+  }
+
+  const rest = html.slice(textStart);
+  const close = rest.search(/<\/title>/i);
+
+  return close === -1 ? undefined : rest.slice(0, close);
+};
+
 const extractTitle = (
   html: string,
   metaTags: Map<string, string>,
@@ -222,9 +245,9 @@ const extractTitle = (
     return singleLine(decodeEntities(og));
   }
 
-  const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleElementText(html);
 
-  return title?.[1] ? singleLine(decodeEntities(title[1])) : undefined;
+  return title ? singleLine(decodeEntities(title)) : undefined;
 };
 
 const singleLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
@@ -307,15 +330,47 @@ const FACET_COUNT = /\(\s*\d[\d\s.,]*\s*\)/g;
 const PROMO_PERCENT = /-?\d+\s*%/g;
 
 const LIST_INTRODUCTION = /[:\uFF1A]\s*$/;
-const LINK_TEXT = /<a\b[^>]*>([^<]{1,60})<\/a>/gi;
+const LINK_TEXT_MAX_CHARS = 60;
 const MENU_RUN_LINK_SHARE = 0.5;
 
-export const linkTexts = (html: string): Set<string> =>
-  new Set(
-    [...html.matchAll(LINK_TEXT)].map(match =>
-      decodeEntities(match[1]!).replace(/\s+/g, ' ').trim().toLowerCase(),
-    ),
-  );
+// The texts `<a\b[^>]*>([^<]{1,60})<\/a>` would match, scanned by hand: as one
+// regex, every `<a` opener rescans to the next `>`, which a page of bare
+// openers turns quadratic. All openers before the same `>` share that `>` and
+// so the same outcome; the scan judges them once and moves past it.
+export const linkTexts = (html: string): Set<string> => {
+  const texts = new Set<string>();
+  const opener = /<a\b/gi;
+  const closer = /<\/a>/iy;
+
+  for (let open = opener.exec(html); open; open = opener.exec(html)) {
+    const textStart = html.indexOf('>', open.index) + 1;
+
+    if (textStart === 0) {
+      break;
+    }
+
+    const textEnd = html.indexOf('<', textStart);
+    closer.lastIndex = textEnd;
+
+    if (
+      textEnd > textStart &&
+      textEnd - textStart <= LINK_TEXT_MAX_CHARS &&
+      closer.test(html)
+    ) {
+      texts.add(
+        decodeEntities(html.slice(textStart, textEnd))
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase(),
+      );
+      opener.lastIndex = closer.lastIndex;
+    } else {
+      opener.lastIndex = textStart;
+    }
+  }
+
+  return texts;
+};
 
 const dropMenuRuns = (text: string, links: Set<string> = new Set()): string => {
   const lines = text.split('\n');
@@ -520,7 +575,12 @@ export const groupBlockRecords = (html: string): string =>
   renderBlockFrame(parseBlockFrames(html));
 
 const SPLIT_GAP = '(?:\\n| \\| | )';
-const INTEGER_PART = '(?:\\d{3,}|\\d{1,3}(?: \\d{3})+)';
+// Capped so a page-long run of "123 123 123 …" can't make every group start
+// rescan the rest of the run (quadratic). A longer amount still joins: the
+// match starts at a later group instead, and since the integer part is copied
+// back as it was, the text comes out the same.
+const DIGIT_GROUPS_MAX = 6;
+const INTEGER_PART = `(?:\\d{3,}|\\d{1,3}(?: \\d{3}){1,${DIGIT_GROUPS_MAX}})`;
 const AMOUNT_BEFORE_UNIT = new RegExp(
   `(?<![\\p{L}\\p{N}])(${INTEGER_PART})${SPLIT_GAP}(\\d{2}) ?(\\p{L}{1,3}|\\p{Sc})(?![\\p{L}\\p{N}])`,
   'gu',
@@ -531,7 +591,7 @@ const AMOUNT_AFTER_SYMBOL = new RegExp(
 );
 
 const AMOUNT_SPLIT_BY_STOP = new RegExp(
-  `(?<![\\p{L}\\p{N}])(\\d{1,3}(?: \\d{3})*)\\. (\\d{2}) ?(\\p{L}{1,3}|\\p{Sc})(?![\\p{L}\\p{N}])`,
+  `(?<![\\p{L}\\p{N}])(\\d{1,3}(?: \\d{3}){0,${DIGIT_GROUPS_MAX}})\\. (\\d{2}) ?(\\p{L}{1,3}|\\p{Sc})(?![\\p{L}\\p{N}])`,
   'gu',
 );
 

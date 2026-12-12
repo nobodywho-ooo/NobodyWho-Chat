@@ -1,8 +1,10 @@
 import {
   extractArticle,
   joinSplitAmounts,
+  linkTexts,
   looksLikeBotWall,
 } from '../url/extractArticle';
+import { URL_PARSE_MAX_CHARS } from '../constants/web';
 
 declare const TextEncoder: {
   new (): { encode: (input?: string) => Uint8Array };
@@ -1080,6 +1082,62 @@ describe('extractArticle — hostile and malformed markup', () => {
     const article = await extractArticle('https://example.com/a');
     expect(article.text).toContain('smooth animations');
     expect(article.text).not.toContain('Tail marker');
+  });
+
+  const elapsedMs = (run: () => unknown): number => {
+    const started = Date.now();
+    run();
+    return Date.now() - started;
+  };
+
+  it('finds the title past a page-long run of unclosed <title> openers in linear time', async () => {
+    mockFetch('<title>'.repeat(URL_PARSE_MAX_CHARS / 7));
+    const started = Date.now();
+    const article = await extractArticle('https://example.com/a');
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(article.title).toBe('example.com');
+
+    mockFetch(
+      `<html><head><TITLE lang="en">Shop &amp; more</Title></head><title>Second</title><body>${paragraph}</body></html>`,
+    );
+    expect((await extractArticle('https://example.com/a')).title).toBe(
+      'Shop & more',
+    );
+  });
+
+  it('collects link texts past a page-long run of bare <a openers in linear time', () => {
+    const third = URL_PARSE_MAX_CHARS / 3;
+    expect(elapsedMs(() => linkTexts('<a '.repeat(third)))).toBeLessThan(1000);
+    expect(
+      elapsedMs(() =>
+        linkTexts(`${'<a '.repeat(third / 2)}>${'x'.repeat(third)}`),
+      ),
+    ).toBeLessThan(1000);
+    expect(
+      linkTexts(
+        `<a <a href="/">Home</a> <A class=x>About&amp;Us</A> <ab>no</ab> <a>${'x'.repeat(61)}</a> <a> Contact </a>`,
+      ),
+    ).toEqual(new Set(['home', 'about&us', 'contact']));
+  });
+
+  it('joins split amounts across a page-long run of digit groups in linear time', () => {
+    expect(
+      elapsedMs(() => joinSplitAmounts('123 '.repeat(URL_PARSE_MAX_CHARS / 4))),
+    ).toBeLessThan(1000);
+    expect(
+      elapsedMs(() =>
+        joinSplitAmounts('123. '.repeat(URL_PARSE_MAX_CHARS / 5)),
+      ),
+    ).toBeLessThan(1000);
+  });
+
+  it('still joins an amount with more digit groups than one match takes', () => {
+    expect(joinSplitAmounts('Budżet: 1 234 567 890 123 456 789 00 zł')).toBe(
+      'Budżet: 1 234 567 890 123 456 789,00 zł',
+    );
+    expect(joinSplitAmounts('Dług: 9 876 543 210 987 654 321. 50 PLN')).toBe(
+      'Dług: 9 876 543 210 987 654 321,50 PLN',
+    );
   });
 
   it('strips format characters from the title and the product name', async () => {
