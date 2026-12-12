@@ -14,7 +14,6 @@ import {
   iconButtonSize,
 } from 'components';
 import { ConversationSearchField, ConversationsList } from './components';
-import { useAiService } from 'services';
 import { useModels, useStyled } from 'hooks';
 import { withAlpha } from 'helpers';
 import { isChatPipeline } from 'types';
@@ -42,8 +41,6 @@ export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
 }) => {
   const { t } = useTranslation();
   const { models } = useModels();
-  const { slots } = useAiService();
-  const chat = slots.chat.ref;
   const { colors } = useStyled();
   const { isSidebarLayout } = useSidebar();
   // Duo sidebar matches the Settings screen background
@@ -86,17 +83,18 @@ export const DrawerContentScreen: React.FC<DrawerContentScreenProps> = ({
     onCloseDrawer();
   }, [closeSearch, onCloseDrawer]);
 
+  // An answer being written goes on while these are open: the chat stays
+  // mounted under them, and whatever there would pull the model from under it
+  // (selecting or deleting one, an assistant setting) stops it on the way.
   const handleModelsPress = useCallback(() => {
-    chat.current?.stopGeneration();
     router.navigate(Routes.models);
     closeDrawer();
-  }, [chat, closeDrawer]);
+  }, [closeDrawer]);
 
   const handleSettingsPress = useCallback(() => {
-    chat.current?.stopGeneration();
     router.navigate(Routes.settings);
     closeDrawer();
-  }, [chat, closeDrawer]);
+  }, [closeDrawer]);
 
   const showChat = useCallback(() => {
     router.navigate(Routes.chat);
