@@ -49,6 +49,7 @@ import {
 import { useAppState, useDelayedVisibility, useModels } from 'hooks';
 import {
   AiModelState,
+  ConversationSync,
   VOICE_SLOTS,
   VoiceSlot,
   isModelUsable,
@@ -450,18 +451,38 @@ export const ChatRoot = () => {
     }
   }, []);
 
-  // A voice turn persisted messages to `id`. If it started a brand-new
-  // conversation, adopt it as in-use (for the drawer and next launch), marking
-  // it self-created so the app-state subscription below skips its native reset —
-  // the shared chat already holds the turn. Either way, refresh the display.
+  // A voice turn persisted messages to `conversationId`. On the conversation in
+  // use, only the display needs to catch up. A brand-new conversation is
+  // adopted as in-use (for the drawer and next launch) when the turn opened it
+  // from the empty chat still showing, on the model still selected — marked
+  // self-created so the app-state subscription below skips its native reset, as
+  // the shared chat already holds the turn.
+  //
+  // Anything else is a turn that landed after the user moved on (opened
+  // another conversation, New chat, another model): its rows are stored under
+  // their own conversation and show when it is next opened. Adopting it would
+  // drag the user back — and, across models, pair a conversation with a model
+  // it doesn't belong to, which fails every load until another chat is picked.
   const handleConversationSynced = useCallback(
-    (id: number) => {
-      if (getAppState().conversationIdInUse !== id) {
-        selfCreatedConversationIdRef.current = id;
-        setAppState({ conversationIdInUse: id });
+    ({ conversationId, modelId, created }: ConversationSync) => {
+      const { conversationIdInUse, modelIdInUse } = getAppState();
+
+      if (conversationIdInUse === conversationId) {
+        reloadDisplayHistory(conversationId);
+        return;
       }
 
-      reloadDisplayHistory(id);
+      if (
+        !created ||
+        conversationIdInUse !== undefined ||
+        modelIdInUse !== modelId
+      ) {
+        return;
+      }
+
+      selfCreatedConversationIdRef.current = conversationId;
+      setAppState({ conversationIdInUse: conversationId });
+      reloadDisplayHistory(conversationId);
     },
     [reloadDisplayHistory],
   );

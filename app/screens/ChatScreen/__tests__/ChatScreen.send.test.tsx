@@ -660,13 +660,15 @@ test('a plain text send carries no documents even when multimodal is ready', asy
   expect(userCall?.[0].documentsPath).toEqual([]);
 });
 
-test('a model swap mid-stream stops streaming without persisting the assistant', async () => {
-  // Simulate the chat slot being disposed — its ref nulled — after the first token.
+test('a chat released mid-stream keeps the partial answer and notes the stop', async () => {
+  // The chat slot is disposed — its ref nulled — after the first token, as
+  // going to the background does. The conversation reloads from the database
+  // on the way back, so an answer that isn't written there is lost.
   mockChat.ask.mockImplementation(() =>
     (async function* () {
       yield 'partial';
       mockChatRef.current = undefined;
-      yield 'ignored after swap';
+      yield 'ignored after release';
     })(),
   );
 
@@ -680,11 +682,47 @@ test('a model swap mid-stream stops streaming without persisting the assistant',
 
   await send(screen, 'hi');
 
-  // The user message was persisted before streaming (crash-safety); the
-  // assistant message is NOT, because the chat was swapped mid-stream.
-  const roles = mockInsertMessage.mock.calls.map(([m]) => m.role);
-  expect(roles).toContain('user');
-  expect(roles).not.toContain('assistant');
+  const written = mockInsertMessage.mock.calls.map(([m]) => [
+    m.role,
+    m.content,
+  ]);
+  expect(written).toEqual([
+    ['user', 'hi'],
+    ['assistant', 'partial'],
+    ['system', 'screens.chat.generationStopped'],
+  ]);
+  expect(inputBar(screen).props.isStreaming).toBe(false);
+});
+
+test('a chat released under a failing stream notes a stop, not a failure', async () => {
+  // A destroyed native chat can fail the pending read instead of ending it.
+  mockChat.ask.mockImplementation(() =>
+    (async function* () {
+      yield 'partial';
+      mockChatRef.current = undefined;
+      throw new Error('chat destroyed');
+    })(),
+  );
+
+  const screen = await render(
+    <ChatScreen
+      conversationId={7}
+      messages={[]}
+      onConversationCreated={jest.fn()}
+    />,
+  );
+
+  await send(screen, 'hi');
+
+  const written = mockInsertMessage.mock.calls.map(([m]) => [
+    m.role,
+    m.content,
+  ]);
+  expect(written).toEqual([
+    ['user', 'hi'],
+    ['assistant', 'partial'],
+    ['system', 'screens.chat.generationStopped'],
+  ]);
 });
 
 test('stopping mid-stream persists the partial answer and a "stopped" system message', async () => {
@@ -1754,6 +1792,39 @@ describe('web search', () => {
     );
   });
 
+  test('a chat released mid-search asks nothing and notes the stop', async () => {
+    mockPrepareWebSearchTurn.mockImplementation(async () => {
+      mockChatRef.current = undefined;
+      return {
+        prompt: 'SOURCES… weather in Paris?',
+        sources,
+        snapshot,
+        chatWasBorrowed: false,
+      };
+    });
+    const screen = await render(
+      <ChatScreen
+        conversationId={7}
+        messages={[]}
+        onConversationCreated={jest.fn()}
+      />,
+    );
+
+    await send(screen, 'weather in Paris?');
+
+    expect(mockChat.ask).not.toHaveBeenCalled();
+    expect(mockRestoreWebSearchTurn).not.toHaveBeenCalled();
+    const written = mockInsertMessage.mock.calls.map(([m]) => [
+      m.role,
+      m.content,
+    ]);
+    expect(written).toEqual([
+      ['user', 'weather in Paris?'],
+      ['system', 'screens.chat.generationStopped'],
+    ]);
+    expect(inputBar(screen).props.isStreaming).toBe(false);
+  });
+
   test('opening another conversation mid-search abandons the turn without touching the history', async () => {
     const listeners: ((next: { conversationIdInUse?: number }) => void)[] = [];
     (subscribeAppState as jest.Mock).mockImplementation(listener => {
@@ -2214,6 +2285,29 @@ describe('web search', () => {
       expect(mockInsertMessage).toHaveBeenLastCalledWith(
         expect.objectContaining({ role: 'assistant', content: draft }),
       );
+    });
+
+    test('a chat released during the re-check keeps the first answer', async () => {
+      mockChat.complete.mockImplementation(async function* () {
+        yield 'An adult day pass ';
+        mockChatRef.current = undefined;
+        yield 'costs 150.00 EUR.';
+      });
+      const screen = await renderChat();
+
+      await send(screen, question);
+
+      // The draft was whole and on screen: it is the answer, with no stop note.
+      const written = mockInsertMessage.mock.calls.map(([m]) => [
+        m.role,
+        m.content,
+      ]);
+      expect(written).toEqual([
+        ['user', question],
+        ['assistant', draft],
+      ]);
+      expect(isRefining(screen)).toBe(false);
+      expect(mockRestoreWebSearchTurn).not.toHaveBeenCalled();
     });
 
     test('a grounded answer is not re-checked', async () => {

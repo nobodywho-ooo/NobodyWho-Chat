@@ -131,7 +131,7 @@ export const CustomizeAssistantForm: React.FC<CustomizeAssistantFormProps> = ({
               min={TOKENS_MIN}
               max={TOKENS_MAX}
               step={TOKENS_STEP}
-              onValueChange={contextSize => savePreference({ contextSize })}
+              onValueChange={contextSize => setLocal({ contextSize })}
               modifiers={[labelsHidden()]}
             />
           </HStack>

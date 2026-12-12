@@ -252,6 +252,13 @@ test('a whole turn runs to playback while the screen stays open', async () => {
   expect(mockSynthesizeSpeech).toHaveBeenCalled();
   expect(mockPlayer.play).toHaveBeenCalled();
   expect(result.current.status).toBe('speaking');
+  // Filed under the conversation in use when the turn began, which it didn't
+  // create: the chat root only refreshes it if it's still the one showing.
+  expect(mockNotifyConversationSync).toHaveBeenCalledWith({
+    conversationId: 5,
+    modelId: 0,
+    created: false,
+  });
 });
 
 test('closing the screen mid-answer stops the generation and never speaks it', async () => {

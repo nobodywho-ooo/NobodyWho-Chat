@@ -15,6 +15,7 @@ import {
   insertConversation,
   insertMessage,
 } from 'repositories';
+import type { ConversationSyncListener } from 'services';
 import { ChatScreen } from 'screens';
 
 import { ChatRoot } from '../ChatRoot';
@@ -148,7 +149,7 @@ jest.mock('services', () => ({
   },
   subscribeToolInvocations: jest.fn(() => jest.fn()),
   // Capture the sync listener so a test can drive a voice-turn notification.
-  subscribeConversationSync: jest.fn((listener: (id: number) => void) => {
+  subscribeConversationSync: jest.fn((listener: ConversationSyncListener) => {
     mockConversationSyncListener = listener;
     return jest.fn();
   }),
@@ -196,7 +197,7 @@ let appStateHandler: (state: AppStateStatus) => void = () => {};
 
 // Captures the conversation-sync listener so a test can simulate a voice turn
 // persisting messages (VoiceAssistantScreen → notifyConversationSync).
-let mockConversationSyncListener: (id: number) => void = () => {};
+let mockConversationSyncListener: ConversationSyncListener = () => {};
 
 beforeEach(async () => {
   mockSystemModelStates = {};
@@ -515,9 +516,7 @@ test('a model switch keeps the chat on screen, inert, behind a loading toast', a
     await act(async () => {
       jest.advanceTimersByTime(500);
     });
-    expect(
-      screen.getByText('screens.loadingScreen.loadingModel'),
-    ).toBeTruthy();
+    expect(screen.getByText('screens.loadingScreen.loadingModel')).toBeTruthy();
 
     await act(async () => {
       finishLoad();
@@ -525,9 +524,7 @@ test('a model switch keeps the chat on screen, inert, behind a loading toast', a
 
     // The chat is usable at once; the toast lingers out its minimum time.
     expect(getInputBar(screen).props.disabled).toBe(false);
-    expect(
-      screen.getByText('screens.loadingScreen.loadingModel'),
-    ).toBeTruthy();
+    expect(screen.getByText('screens.loadingScreen.loadingModel')).toBeTruthy();
 
     await act(async () => {
       jest.advanceTimersByTime(1000);
@@ -1017,7 +1014,11 @@ test('a voice turn adopts a freshly created conversation without resetting the c
   ]);
 
   await act(async () => {
-    mockConversationSyncListener(7);
+    mockConversationSyncListener({
+      conversationId: 7,
+      modelId: 0,
+      created: true,
+    });
   });
 
   // The conversation is adopted (drawer + next launch) and its history reloaded.
@@ -1049,7 +1050,11 @@ test('a voice turn on the in-use conversation refreshes the display only', async
 
   // A voice turn appended to the already-loaded conversation.
   await act(async () => {
-    mockConversationSyncListener(5);
+    mockConversationSyncListener({
+      conversationId: 5,
+      modelId: 0,
+      created: false,
+    });
   });
 
   // Display is reloaded, in-use is unchanged, and the chat is not reset again.
@@ -1060,6 +1065,60 @@ test('a voice turn on the in-use conversation refreshes the display only', async
   expect(mockChatInstance.setChatHistory).toHaveBeenCalledTimes(
     resetsBeforeSync,
   );
+});
+
+// A voice turn files itself under the conversation in use when it started; the
+// user may have opened another one before it lands.
+test.each([
+  ['a conversation the user has left', { conversationId: 3, created: false }],
+  [
+    'one it created after the user opened another',
+    { conversationId: 7, created: true },
+  ],
+])(
+  'a voice turn landing on %s leaves the user where they are',
+  async (_case, sync) => {
+    mockGetConversationById.mockResolvedValue({
+      id: 5,
+      title: 'Chat 5',
+      lastUsed: 'now',
+      modelId: 0,
+    });
+    await setAppState({ modelIdInUse: 0, conversationIdInUse: 5 });
+
+    await render(<ChatRoot />);
+    await waitFor(() =>
+      expect(mockGetMessagesByConversationId).toHaveBeenCalledWith(5),
+    );
+    mockGetMessagesByConversationId.mockClear();
+
+    await act(async () => {
+      mockConversationSyncListener({ ...sync, modelId: 0 });
+    });
+
+    expect(getAppState().conversationIdInUse).toBe(5);
+    expect(mockGetMessagesByConversationId).not.toHaveBeenCalled();
+  },
+);
+
+test('a voice turn that opened a conversation on another model is not adopted', async () => {
+  await setAppState({ modelIdInUse: 0 });
+
+  const screen = await render(<ChatRoot />);
+  await showEmptyChat(screen);
+  mockGetMessagesByConversationId.mockClear();
+
+  // The turn ran on model 1; the user switched to model 0 before it landed.
+  await act(async () => {
+    mockConversationSyncListener({
+      conversationId: 7,
+      modelId: 1,
+      created: true,
+    });
+  });
+
+  expect(getAppState().conversationIdInUse).toBeUndefined();
+  expect(mockGetMessagesByConversationId).not.toHaveBeenCalled();
 });
 
 test('switching conversations keeps the chat screen mounted (no loading flash)', async () => {
