@@ -32,10 +32,12 @@ interface CoordinationValue {
   // scroll coordination).
   scrollGestures: NativeGesture[];
   // Height of the bottom strip the drawer swipes must keep their hands off, so
-  // a drag inside the input bar never pulls a drawer in with it. Reported by
-  // the input bar, which measures itself.
+  // a drag inside the input bar or along the tab bar never pulls a drawer in
+  // with it. The taller of what the input bar and the tab bar report: each
+  // measures itself.
   swipeExclusion: number;
   reportSwipeExclusion: (height: number) => void;
+  reportTabBarExclusion: (height: number) => void;
 }
 
 const DrawerCoordinationContext = createContext<CoordinationValue>({
@@ -44,6 +46,7 @@ const DrawerCoordinationContext = createContext<CoordinationValue>({
   scrollGestures: [],
   swipeExclusion: 0,
   reportSwipeExclusion: () => undefined,
+  reportTabBarExclusion: () => undefined,
 });
 
 export const useDrawerCoordination = () =>
@@ -65,13 +68,20 @@ export const DrawerCoordinationProvider: FC<{ children: ReactNode }> = ({
     });
   }, []);
 
-  const [swipeExclusion, setSwipeExclusion] = useState(0);
+  const [inputBarExclusion, setInputBarExclusion] = useState(0);
+  const [tabBarExclusion, setTabBarExclusion] = useState(0);
+  const swipeExclusion = Math.max(inputBarExclusion, tabBarExclusion);
 
   // Rounded and compared before storing: a layout pass reports subpixel heights
   // and fires on every keyboard move, and each change re-renders the drawer.
   const reportSwipeExclusion = useCallback((height: number) => {
     const rounded = Math.round(height);
-    setSwipeExclusion(prev => (prev === rounded ? prev : rounded));
+    setInputBarExclusion(prev => (prev === rounded ? prev : rounded));
+  }, []);
+
+  const reportTabBarExclusion = useCallback((height: number) => {
+    const rounded = Math.round(height);
+    setTabBarExclusion(prev => (prev === rounded ? prev : rounded));
   }, []);
 
   const scrollGestures = useSyncExternalStore(
@@ -86,6 +96,7 @@ export const DrawerCoordinationProvider: FC<{ children: ReactNode }> = ({
       scrollGestures,
       swipeExclusion,
       reportSwipeExclusion,
+      reportTabBarExclusion,
     }),
     [
       openSide,
@@ -93,6 +104,7 @@ export const DrawerCoordinationProvider: FC<{ children: ReactNode }> = ({
       scrollGestures,
       swipeExclusion,
       reportSwipeExclusion,
+      reportTabBarExclusion,
     ],
   );
 
