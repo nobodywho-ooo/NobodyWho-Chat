@@ -1,9 +1,11 @@
+import { Platform } from 'react-native';
 import { isHttpUrl } from 'helpers';
 import { BINARY_BODY_SIGNATURES, URL_FETCH_MAX_BYTES } from '../constants/web';
 import { decodeBytes, latin1, sniffCharset } from './charset';
 
 const XHR_HEADERS_RECEIVED = 2;
 const BINARY_SIGNATURE_BYTES = 8;
+const IDENTITY_ENCODING = 'identity';
 
 const looksBinary = (bytes: Uint8Array): boolean => {
   const head = latin1(bytes.subarray(0, BINARY_SIGNATURE_BYTES));
@@ -288,12 +290,32 @@ export const fetchTextWithLimit = (
       }
     };
 
+    // The request asks for the body as sent (`identity`, below); on Android
+    // one that comes back compressed anyway is refused rather than read: it
+    // arrives still compressed, and the size caps can't vouch for what it
+    // would inflate to. iOS inflates it itself and its progress counts the
+    // inflated bytes, so the caps hold there and the page stays readable.
+    const refuseEncodedBody = (): boolean => {
+      if (Platform.OS !== 'android') {
+        return false;
+      }
+
+      const encoding = xhr.getResponseHeader?.('content-encoding')?.trim();
+
+      if (!encoding || encoding.toLowerCase() === IDENTITY_ENCODING) {
+        return false;
+      }
+
+      fail(`Unsupported content encoding: ${encoding}`);
+      return true;
+    };
+
     xhr.onreadystatechange = () => {
       if (xhr.readyState !== XHR_HEADERS_RECEIVED) {
         return;
       }
 
-      if (refusePrivateRedirect()) {
+      if (refusePrivateRedirect() || refuseEncodedBody()) {
         return;
       }
 
@@ -331,7 +353,7 @@ export const fetchTextWithLimit = (
         return;
       }
 
-      if (refusePrivateRedirect()) {
+      if (refusePrivateRedirect() || refuseEncodedBody()) {
         return;
       }
 
@@ -366,6 +388,12 @@ export const fetchTextWithLimit = (
         xhr.setRequestHeader(name, value);
       }
 
+      // Left unset, OkHttp (Android) asks for gzip on its own and inflates the
+      // body natively: Content-Length goes, progress counts compressed bytes,
+      // and the whole inflated body is buffered before the caps above see it,
+      // so a small gzip bomb passed them all. With the encoding named, it
+      // neither asks nor inflates, and the caps count real bytes.
+      xhr.setRequestHeader('Accept-Encoding', IDENTITY_ENCODING);
       xhr.send();
     } catch (error) {
       finish(() => reject(error as Error));

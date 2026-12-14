@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import {
   isHttpUrl,
   isPrivateHost,
@@ -218,5 +219,103 @@ describe('fetchTextWithLimit — a redirect into a private range', () => {
     await expect(
       fetchTextWithLimit('https://example.com/go', { timeoutMs: 1000 }),
     ).resolves.toContain('secret');
+  });
+});
+
+class EncodingXhr {
+  static requestHeaders: Record<string, string> = {};
+  static contentEncoding: string | null = null;
+  static delivered = false;
+
+  readyState = 0;
+  status = 0;
+  statusText = 'OK';
+  response: ArrayBuffer | null = null;
+  responseType = '';
+  responseURL = '';
+  aborted = false;
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  onprogress: ((event: { loaded: number }) => void) | null = null;
+  onreadystatechange: (() => void) | null = null;
+
+  open() {}
+  setRequestHeader(name: string, value: string) {
+    EncodingXhr.requestHeaders[name.toLowerCase()] = value;
+  }
+  getResponseHeader(name: string): string | null {
+    return name.toLowerCase() === 'content-encoding'
+      ? EncodingXhr.contentEncoding
+      : null;
+  }
+  abort() {
+    this.aborted = true;
+  }
+  send() {
+    this.readyState = 2;
+    this.onreadystatechange?.();
+    if (this.aborted) {
+      return;
+    }
+    EncodingXhr.delivered = true;
+    this.status = 200;
+    this.response = new TextEncoder().encode('<html>page</html>')
+      .buffer as ArrayBuffer;
+    this.onload?.();
+  }
+}
+
+describe('fetchTextWithLimit — the body is read as sent, never inflated', () => {
+  const originalXhr = (globalThis as unknown as { XMLHttpRequest: unknown })
+    .XMLHttpRequest;
+
+  beforeEach(() => {
+    EncodingXhr.requestHeaders = {};
+    EncodingXhr.contentEncoding = null;
+    EncodingXhr.delivered = false;
+    (globalThis as unknown as { XMLHttpRequest: unknown }).XMLHttpRequest =
+      EncodingXhr;
+  });
+
+  afterEach(() => {
+    (globalThis as unknown as { XMLHttpRequest: unknown }).XMLHttpRequest =
+      originalXhr;
+  });
+
+  it('asks for the identity encoding next to the caller’s headers', async () => {
+    await fetchTextWithLimit('https://example.com/a', {
+      timeoutMs: 1000,
+      headers: { Accept: 'text/html' },
+    });
+    expect(EncodingXhr.requestHeaders).toEqual({
+      accept: 'text/html',
+      'accept-encoding': 'identity',
+    });
+  });
+
+  it('refuses a body that comes back compressed anyway on Android, before reading it', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    EncodingXhr.contentEncoding = 'gzip';
+    await expect(
+      fetchTextWithLimit('https://example.com/a', { timeoutMs: 1000 }),
+    ).rejects.toThrow(/Unsupported content encoding: gzip/);
+    expect(EncodingXhr.delivered).toBe(false);
+    jest.restoreAllMocks();
+  });
+
+  it('reads a compressed body on iOS, which inflates it within the caps', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    EncodingXhr.contentEncoding = 'gzip';
+    await expect(
+      fetchTextWithLimit('https://example.com/a', { timeoutMs: 1000 }),
+    ).resolves.toContain('page');
+    jest.restoreAllMocks();
+  });
+
+  it('reads a body that names identity as its encoding', async () => {
+    EncodingXhr.contentEncoding = ' Identity ';
+    await expect(
+      fetchTextWithLimit('https://example.com/a', { timeoutMs: 1000 }),
+    ).resolves.toContain('page');
   });
 });

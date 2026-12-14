@@ -83,6 +83,9 @@ describe('classifyFetchError — reads the errors outboundFetch actually throws'
         new Error('Refusing to read a binary body: https://a.example/f.pdf'),
       ),
     ).toBe('unsupported');
+    expect(
+      classifyFetchError(new Error('Unsupported content encoding: gzip')),
+    ).toBe('unsupported');
   });
 
   it('keeps size limits distinct from everything else', () => {

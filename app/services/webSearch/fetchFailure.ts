@@ -53,7 +53,7 @@ export const classifyFetchError = (error: unknown): FetchFailureReason => {
   if (/timed out/i.test(message)) {
     return 'timeout';
   }
-  if (/unsupported content type|binary body/i.test(message)) {
+  if (/unsupported content (?:type|encoding)|binary body/i.test(message)) {
     return 'unsupported';
   }
   if (/too large/i.test(message)) {
