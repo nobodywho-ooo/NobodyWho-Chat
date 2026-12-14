@@ -196,7 +196,7 @@ const ChatRootScreen = () => {
         message={ctx.loadingMessage}
         loading
         blurTarget={blurTarget}
-        style={{ top: headerHeight + Spacings.md, ...titleInsets }}
+        style={{ top: headerHeight + Spacings.sm, ...titleInsets }}
       />
     </View>
   );

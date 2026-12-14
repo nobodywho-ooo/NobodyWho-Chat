@@ -563,7 +563,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
             : (toggleNotice?.message ?? '')
         }
         blurTarget={blurTargetRef}
-        style={{ top: headerInset + Spacings.md, ...titleInsets }}
+        style={{ top: headerInset + Spacings.sm, ...titleInsets }}
       />
       {embeddingPrompt.open && (
         <EmbeddingDownloadSheet
