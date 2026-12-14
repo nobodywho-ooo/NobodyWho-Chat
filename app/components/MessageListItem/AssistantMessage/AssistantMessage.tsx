@@ -146,10 +146,8 @@ const AssistantMessageComponent: React.FC<AssistantMessageProps> = ({
   }
 
   const accentColor = copied ? colors.primary : colors.onSurfaceVariant;
-  // What parses out, not the raw length: a model whose template opens the
-  // reasoning starts its row with a bare `<think>` (see createThinkOpenWriter),
-  // which renders nothing until the first reasoning token arrives.
   const hasVisibleContent = thinking !== null || rest !== '';
+
   const isAwaitingResponse =
     isStreaming &&
     !isSearchingWeb &&
