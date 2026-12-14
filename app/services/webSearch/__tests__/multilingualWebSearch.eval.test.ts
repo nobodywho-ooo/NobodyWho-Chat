@@ -29,6 +29,7 @@ const embeddings = {
   embedQuery: jest.fn(async () => [1, 0, 0]),
   embedDocument: jest.fn(async () => [1, 0, 0]),
   runWithLoadedModel: jest.fn(<T>(op: () => Promise<T>) => op()),
+  release: jest.fn(),
 } as unknown as WebEmbeddings;
 
 class SinglePageProvider implements WebSearchProvider {

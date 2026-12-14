@@ -3,7 +3,12 @@ import type { Encoder } from 'react-native-nobodywho';
 import { truncateToTokenBudget } from './text/textChunking';
 
 export interface WebEmbeddings {
+  // Loads the model on the first call and keeps it for the calls after, until
+  // release(). A load that failed is not retried before release() either.
   runWithLoadedModel<T>(operation: () => Promise<T>): Promise<T>;
+  // Frees the model, or cancels its load if still under way. Safe to call at
+  // any time and more than once; a no-op when nothing was loaded.
+  release(): void;
   embedQuery(text: string): Promise<number[]>;
   embedDocument(text: string): Promise<number[]>;
 }
@@ -54,11 +59,12 @@ interface EncoderEmbeddingsOptions {
 
 export const createEncoderEmbeddings = ({
   load,
-  release,
+  release: dispose,
   borrow,
   prefixes,
 }: EncoderEmbeddingsOptions): WebEmbeddings => {
-  let chain: Promise<unknown> = Promise.resolve();
+  // The load every operation waits on, shared until release() drops it.
+  let loading: Promise<boolean> | undefined;
 
   const embed = async (text: string): Promise<number[]> => {
     const vector = await borrow(encoder => encoder.encode(text));
@@ -71,22 +77,25 @@ export const createEncoderEmbeddings = ({
   };
 
   return {
-    runWithLoadedModel<T>(operation: () => Promise<T>): Promise<T> {
-      const run = chain.then(async () => {
-        if (!(await load())) {
-          throw new Error('Embedding model could not be loaded');
-        }
+    async runWithLoadedModel<T>(operation: () => Promise<T>): Promise<T> {
+      loading ??= load();
 
-        try {
-          return await operation();
-        } finally {
-          release();
-        }
-      });
+      if (!(await loading)) {
+        throw new Error('Embedding model could not be loaded');
+      }
 
-      chain = run.catch(() => undefined);
+      return operation();
+    },
 
-      return run;
+    release() {
+      if (!loading) {
+        return;
+      }
+
+      loading = undefined;
+      // The slot's teardown waits for an encode still running, and a dispose
+      // landing mid-load makes that load give up — so this is safe at any time.
+      dispose();
     },
 
     embedQuery: text =>

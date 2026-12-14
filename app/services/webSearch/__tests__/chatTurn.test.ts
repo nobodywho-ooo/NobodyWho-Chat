@@ -103,6 +103,7 @@ const prepare = (chat: Chat, extra: Record<string, unknown> = {}) =>
 beforeEach(() => {
   runWebSearchMock.mockReset();
   embeddingSlot.create.mockClear();
+  embeddingSlot.dispose.mockClear();
   useWebSearchStore.setState({ notice: null, isSearchingWeb: false });
 });
 
@@ -237,9 +238,11 @@ describe('prepareWebSearchTurn', () => {
     expect(useWebSearchStore.getState().notice?.kind).toBe('noRoom');
   });
 
-  it('loads the embedding model only for the retrieval', async () => {
+  it('loads the embedding model into its slot once for the whole search', async () => {
     runWebSearchMock.mockImplementation(async ({ embeddings }) => {
       await embeddings.runWithLoadedModel(async () => undefined);
+      await embeddings.runWithLoadedModel(async () => undefined);
+      embeddings.release();
       return { context: [], sourceDocuments: [], telemetry };
     });
     const embeddingModel = {
@@ -252,10 +255,11 @@ describe('prepareWebSearchTurn', () => {
 
     await prepare(makeChat(), { embeddingModel });
 
+    expect(embeddingSlot.create).toHaveBeenCalledTimes(1);
     expect(embeddingSlot.create).toHaveBeenCalledWith({
       model: embeddingModel,
     });
-    expect(embeddingSlot.dispose).toHaveBeenCalled();
+    expect(embeddingSlot.dispose).toHaveBeenCalledTimes(1);
   });
 });
 
