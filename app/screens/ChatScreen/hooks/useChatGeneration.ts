@@ -74,11 +74,26 @@ const STREAM_RENDER_INTERVAL_MS = 50;
 // prefix. A web search whose planner borrowed the chat left the planner's
 // exchange as the history, so that turn is replayed over the snapshot with
 // `complete` instead.
+//
+// Sends nothing, and resolves undefined, once `abandoned` says another
+// conversation was opened: its history is loading into this same chat, and a
+// turn sent after that would land on it. No await sits between that check and
+// the send, so a switch either comes first and is caught here, or comes after
+// the send and is stopped while the answer streams.
 const streamTurn = async (
   chat: ChatEngine,
   input: string | Prompt,
   webTurn: WebSearchTurn | undefined,
-): Promise<ChatTokenStream> => {
+  abandoned: () => boolean,
+): Promise<ChatTokenStream | undefined> => {
+  if (webTurn?.chatWasBorrowed) {
+    await restoreChatForTurn(chat, webTurn.snapshot);
+  }
+
+  if (abandoned()) {
+    return undefined;
+  }
+
   if (!webTurn) {
     return chat.ask(input);
   }
@@ -88,7 +103,6 @@ const streamTurn = async (
   }
 
   const { snapshot, prompt } = webTurn;
-  await restoreChatForTurn(chat, snapshot);
 
   return chat.complete(
     [...snapshot.history, { role: 'user', content: prompt }],
@@ -170,10 +184,13 @@ export function useChatGeneration({
   }, [haltGeneration]);
 
   // Another conversation was opened (New chat, delete, a drawer pick) while a
-  // turn runs. The navigator stops the stream itself, but not the web search,
-  // which would otherwise go on to answer into the shared chat after the new
-  // conversation's history was loaded. Runs synchronously with that switch, so
-  // the planner can't start another completion after the reload lands.
+  // turn runs, and its history is about to load into the shared chat. The
+  // navigator's stopGeneration only stops a generation nobodywho has already
+  // started (starting one clears the stop), so the turn must not reach the
+  // model after this: it checks abandonedRef before the search and before the
+  // ask, and stops a stream it finds abandoned. The search is aborted here,
+  // synchronously with the switch, so the planner can't start another
+  // completion after the reload lands.
   useEffect(
     () =>
       subscribeAppState(next => {
@@ -473,14 +490,20 @@ export function useChatGeneration({
     let answered = false;
     let digest: string | null = null;
 
-    // The chat may still be writing the previous turn's digest on this chat.
-    await settleConversationDigest();
-
-    if (chatReleased() || abandonedRef.current) {
+    // Outside the try below, so it settles the screen itself.
+    const cannotAsk = () => chatReleased() || abandonedRef.current;
+    const endBeforeAsk = async () => {
       unsubscribe();
       await endWithoutAnswer();
       turnConversationRef.current = undefined;
       setIsStreaming(false);
+    };
+
+    // The chat may still be writing the previous turn's digest on this chat.
+    await settleConversationDigest();
+
+    if (cannotAsk()) {
+      await endBeforeAsk();
       return;
     }
 
@@ -492,6 +515,14 @@ export function useChatGeneration({
       log('ChatScreen reading the conversation digest failed', error);
       return null;
     });
+
+    // Checked again before the search or the ask can start: a switch during
+    // the waits above found nothing generating to stop. The settings applied
+    // meanwhile need no check of their own — every turn sets them again.
+    if (cannotAsk()) {
+      await endBeforeAsk();
+      return;
+    }
 
     try {
       const hasMedia = !!imagePath || !!audioPath;
@@ -523,6 +554,9 @@ export function useChatGeneration({
         }
 
         // Moved to another conversation mid-search: nothing to answer here.
+        // The history is left to the switch's reload: the search was aborted
+        // with the switch, so no planner completion lands after it, and the
+        // snapshot is the previous conversation's.
         if (abandonedRef.current) {
           if (webTurn?.chatWasBorrowed) {
             await restoreChatForTurn(activeChat, webTurn.snapshot);
@@ -564,10 +598,29 @@ export function useChatGeneration({
             ])
           : userInput;
 
-      const streamResult = await streamTurn(activeChat, askInput, webTurn);
+      const streamResult = await streamTurn(
+        activeChat,
+        askInput,
+        webTurn,
+        () => abandonedRef.current,
+      );
+
+      // Moved to another conversation before the turn reached the model.
+      if (streamResult === undefined) {
+        await endWithoutAnswer();
+        return;
+      }
 
       for await (const token of streamResult) {
         if (chat.current !== activeChat) {
+          break;
+        }
+
+        // Moved to another conversation after the turn was sent. The
+        // navigator's stop is lost if it landed before nobodywho started this
+        // turn, so stop it again rather than answer into the reloading chat.
+        if (abandonedRef.current) {
+          haltGeneration();
           break;
         }
 
