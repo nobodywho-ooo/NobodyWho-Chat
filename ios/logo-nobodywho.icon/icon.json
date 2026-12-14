@@ -11,12 +11,7 @@
     },
     {
       "appearance" : "dark",
-      "value" : {
-        "linear-gradient" : [
-          "display-p3:0.00000,0.00000,0.00000,1.00000",
-          "extended-gray:0.22028,1.00000"
-        ]
-      }
+      "value" : "automatic"
     }
   ],
   "groups" : [
