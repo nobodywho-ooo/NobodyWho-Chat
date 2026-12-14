@@ -250,6 +250,7 @@
       "thinking": "Thinking",
       "heavyProcessing": "Heavy processing",
       "builtIn": "Built-in",
+      "downloadInterrupted": "Interrupted",
       "tags": {
         "agentic": "Agentic capabilities",
         "anyLanguage": "Any language",
@@ -443,6 +444,8 @@
       "closeDownloads": "Close downloads",
       "downloadsInProgress_one": "{{count}} download in progress",
       "downloadsInProgress_other": "{{count}} downloads in progress",
+      "downloadsInterrupted_one": "{{count}} download interrupted",
+      "downloadsInterrupted_other": "{{count}} downloads interrupted",
       "stopAll": "Stop",
       "availableToDownload": "Available to download",
       "filterModels": "Filter models",

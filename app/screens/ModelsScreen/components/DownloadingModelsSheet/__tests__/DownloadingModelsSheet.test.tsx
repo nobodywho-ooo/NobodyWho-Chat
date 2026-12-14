@@ -27,15 +27,24 @@ const buildDownload = (id: number, progress: number): ModelDownload => {
 const renderSheet = (
   downloads: ModelDownload[],
   {
+    interruptedIds = new Set(),
     onStopPress = jest.fn(),
+    onResumePress = jest.fn(),
     onStopAllPress = jest.fn(),
-  }: { onStopPress?: jest.Mock; onStopAllPress?: jest.Mock } = {},
+  }: {
+    interruptedIds?: ReadonlySet<number>;
+    onStopPress?: jest.Mock;
+    onResumePress?: jest.Mock;
+    onStopAllPress?: jest.Mock;
+  } = {},
 ) =>
   render(
     <DownloadingModelsSheet
       visible
       downloads={downloads}
+      interruptedIds={interruptedIds}
       onStopPress={onStopPress}
+      onResumePress={onResumePress}
       onStopAllPress={onStopAllPress}
       onClose={jest.fn()}
     />,
@@ -66,6 +75,31 @@ test('pressing a downloading card invokes onStopPress with its model', async () 
   await act(() => card.props.onPress(download.model));
 
   expect(onStopPress).toHaveBeenCalledWith(download.model);
+});
+
+test('marks an interrupted download, and pressing it resumes it instead of offering to stop it', async () => {
+  const onStopPress = jest.fn();
+  const onResumePress = jest.fn();
+  const interrupted = buildDownload(1, 0.37);
+  const running = buildDownload(2, 0.5);
+  const screen = await renderSheet([interrupted, running], {
+    interruptedIds: new Set([interrupted.model.id]),
+    onStopPress,
+    onResumePress,
+  });
+
+  const [interruptedCard, runningCard] = cards(screen);
+  expect(interruptedCard.props.isDownloadInterrupted).toBe(true);
+  expect(interruptedCard.props.downloadProgress).toBe(0.37);
+  expect(runningCard.props.isDownloadInterrupted).toBe(false);
+
+  await act(() => interruptedCard.props.onPress(interrupted.model));
+  expect(onResumePress).toHaveBeenCalledWith(interrupted.model);
+  expect(onStopPress).not.toHaveBeenCalled();
+
+  await act(() => runningCard.props.onPress(running.model));
+  expect(onStopPress).toHaveBeenCalledWith(running.model);
+  expect(onResumePress).toHaveBeenCalledTimes(1);
 });
 
 test('the Stop button beside the title invokes onStopAllPress', async () => {

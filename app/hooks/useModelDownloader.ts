@@ -574,6 +574,29 @@ export const useModelDownloader = () => {
     [resumePendingDownloads],
   );
 
+  // Resumes one interrupted download at the user's request, from the row as it
+  // is now (a stop may have dropped it): a failure already reported is reported
+  // again.
+  const retryDownload = useCallback(
+    async (model: Model): Promise<void> => {
+      reportedFailures.delete(model.id);
+
+      const download = await getModelDownloads()
+        .then(pending =>
+          pending.find(candidate => candidate.model.id === model.id),
+        )
+        .catch(error => {
+          log('retryDownload getModelDownloads', error);
+          return undefined;
+        });
+
+      if (download) {
+        await runDownload(download);
+      }
+    },
+    [runDownload],
+  );
+
   const warnNotEnoughSpace = useCallback(
     (models: readonly Model[], check: DiskSpaceCheck) =>
       Alert.alert(
@@ -698,5 +721,6 @@ export const useModelDownloader = () => {
     warnNotEnoughSpace,
     resumeDownloads,
     resumeDownload: runDownload,
+    retryDownload,
   };
 };

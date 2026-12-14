@@ -87,6 +87,52 @@ test('renders correctly ModelCard when model is downloading', async () => {
   expect(tree).toMatchSnapshot();
 });
 
+const actionIcon = (screen: Awaited<ReturnType<typeof render>>) =>
+  screen.container.queryAll(node => node.type === 'PlatformIcon').at(-1)?.props;
+
+test('marks an interrupted download and offers to resume it', async () => {
+  const screen = await render(
+    <ModelCard
+      model={mockModel}
+      downloadProgress={0.37}
+      isDownloadInterrupted
+    />,
+  );
+
+  expect(
+    screen.getByText('components.modelCard.downloadInterrupted'),
+  ).toBeTruthy();
+  expect(screen.getByText('37%')).toBeTruthy();
+  expect(actionIcon(screen)).toEqual(
+    expect.objectContaining({
+      iosIconName: 'play.circle',
+      androidIconName: 'play_circle',
+    }),
+  );
+  expect(
+    screen.getByLabelText(
+      'Qwen3 4B Q4 K M, components.modelCard.downloadInterrupted',
+    ),
+  ).toBeTruthy();
+});
+
+test('a running download is not marked interrupted', async () => {
+  const screen = await render(
+    <ModelCard model={mockModel} downloadProgress={0.37} />,
+  );
+
+  expect(
+    screen.queryByText('components.modelCard.downloadInterrupted'),
+  ).toBeNull();
+  expect(actionIcon(screen)).toEqual(
+    expect.objectContaining({
+      iosIconName: 'arrow.down.circle.dotted',
+      androidIconName: 'downloading',
+    }),
+  );
+  expect(screen.getByLabelText('Qwen3 4B Q4 K M')).toBeTruthy();
+});
+
 test('renders correctly ModelCard when model is downloaded', async () => {
   const tree = (
     await render(<ModelCard model={mockModel} isDownloaded />)

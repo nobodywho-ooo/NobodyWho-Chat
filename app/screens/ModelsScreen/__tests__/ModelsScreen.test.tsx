@@ -312,3 +312,104 @@ test('the downloads sheet Stop button offers to stop every download', async () =
   );
   alertSpy.mockRestore();
 });
+
+describe('an interrupted download', () => {
+  const hooks = jest.requireMock('hooks');
+
+  const interrupted = buildModel(30, { parts: [part('chat-model', 1)] });
+  const running = buildModel(31, { parts: [part('chat-model', 1)] });
+
+  let retryDownload: jest.Mock;
+  let promptStopDownload: jest.Mock;
+
+  beforeEach(() => {
+    retryDownload = jest.fn();
+    promptStopDownload = jest.fn();
+    jest.spyOn(hooks, 'useModelDownloader').mockReturnValue({
+      startDownload: jest.fn(),
+      promptStopDownload,
+      promptStopDownloads: jest.fn(),
+      retryDownload,
+    });
+    jest.spyOn(hooks, 'useHasResumedAtLaunch').mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const renderWith = async (
+    downloads: ReturnType<typeof downloadOf>[],
+    activeIds: number[],
+  ) => {
+    mockUseModelDownloads.mockReturnValue({ downloads, loading: false });
+    jest
+      .spyOn(hooks, 'useActiveDownloadIds')
+      .mockReturnValue(new Set(activeIds));
+
+    const screen = await render(<ModelsScreen />);
+    await act(async () => {});
+    return screen;
+  };
+
+  const toolbar = (screen: Awaited<ReturnType<typeof renderWith>>) => {
+    const only = (type: string) =>
+      screen.container.queryAll(node => node.type === type)[0].props;
+    return {
+      icon: only('StackToolbarIcon').sf,
+      label: only('StackToolbarLabel').label,
+      open: () => act(() => only('StackToolbarButton').onPress()),
+    };
+  };
+
+  const sheetCards = (screen: Awaited<ReturnType<typeof renderWith>>) =>
+    screen.container.queryAll(
+      node =>
+        node.type === 'ModelCard' && node.props.downloadProgress !== undefined,
+    );
+
+  test('pauses the downloads button once every download is interrupted', async () => {
+    const screen = await renderWith([downloadOf(interrupted, 0.37)], []);
+
+    expect(toolbar(screen).icon).toBe('pause.fill');
+    expect(toolbar(screen).label).toBe('screens.models.downloadsInterrupted');
+  });
+
+  test('keeps the downloads button running while one download still runs', async () => {
+    const screen = await renderWith(
+      [downloadOf(interrupted, 0.37), downloadOf(running, 0.5)],
+      [running.id],
+    );
+
+    expect(toolbar(screen).icon).toBe('arrow.down');
+    expect(toolbar(screen).label).toBe('screens.models.downloadsInProgress');
+  });
+
+  test('the sheet resumes an interrupted download and offers to stop a running one', async () => {
+    const screen = await renderWith(
+      [downloadOf(interrupted, 0.37), downloadOf(running, 0.5)],
+      [running.id],
+    );
+    await toolbar(screen).open();
+
+    const [interruptedCard, runningCard] = sheetCards(screen);
+    expect(interruptedCard.props.isDownloadInterrupted).toBe(true);
+    expect(runningCard.props.isDownloadInterrupted).toBe(false);
+
+    await act(() => interruptedCard.props.onPress(interrupted));
+    expect(retryDownload).toHaveBeenCalledWith(interrupted);
+    expect(promptStopDownload).not.toHaveBeenCalled();
+
+    await act(() => runningCard.props.onPress(running));
+    expect(promptStopDownload).toHaveBeenCalledWith(running);
+  });
+
+  test('counts no download as interrupted before the launch resume has run', async () => {
+    jest.spyOn(hooks, 'useHasResumedAtLaunch').mockReturnValue(false);
+    const screen = await renderWith([downloadOf(interrupted, 0.37)], []);
+
+    expect(toolbar(screen).icon).toBe('arrow.down');
+    await toolbar(screen).open();
+    expect(sheetCards(screen)[0].props.isDownloadInterrupted).toBe(false);
+  });
+});

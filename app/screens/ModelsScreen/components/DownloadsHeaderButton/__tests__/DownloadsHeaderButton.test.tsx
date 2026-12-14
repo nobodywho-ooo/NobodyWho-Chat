@@ -46,6 +46,41 @@ test('counts the downloads and fills the ring with their overall progress', asyn
   );
 });
 
+const arrowIcon = (screen: Awaited<ReturnType<typeof render>>) =>
+  screen.container.queryAll(node => node.type === 'PlatformIcon')[0].props;
+
+test('shows a download arrow while the downloads run', async () => {
+  const screen = await render(<DownloadsHeaderButton onPress={jest.fn()} />);
+
+  expect(arrowIcon(screen)).toEqual(
+    expect.objectContaining({
+      iosIconName: 'arrow.down',
+      androidIconName: 'arrow_downward',
+    }),
+  );
+});
+
+test('shows a pause sign and says so once every download is interrupted', async () => {
+  const screen = await render(
+    <DownloadsHeaderButton interrupted onPress={jest.fn()} />,
+  );
+
+  expect(arrowIcon(screen)).toEqual(
+    expect.objectContaining({
+      iosIconName: 'pause.fill',
+      androidIconName: 'pause',
+    }),
+  );
+  expect(
+    screen.getByTestId('downloads-header-button').props.accessibilityLabel,
+  ).toBe('screens.models.downloadsInterrupted');
+  // The ring still shows how far they got.
+  const ring = screen.getByTestId('downloads-progress-ring');
+  expect(ring.props.strokeDashoffset / ring.props.strokeDasharray).toBeCloseTo(
+    0.75,
+  );
+});
+
 test('pressing it calls onPress', async () => {
   const onPress = jest.fn();
   const screen = await render(<DownloadsHeaderButton onPress={onPress} />);

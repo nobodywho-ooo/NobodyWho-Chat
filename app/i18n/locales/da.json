@@ -250,6 +250,7 @@
       "thinking": "Ræsonnement",
       "heavyProcessing": "Krævende",
       "builtIn": "Indbygget",
+      "downloadInterrupted": "Afbrudt",
       "tags": {
         "agentic": "Agentiske evner",
         "anyLanguage": "Alle sprog",
@@ -443,6 +444,8 @@
       "closeDownloads": "Luk downloads",
       "downloadsInProgress_one": "{{count}} download i gang",
       "downloadsInProgress_other": "{{count}} downloads i gang",
+      "downloadsInterrupted_one": "{{count}} download afbrudt",
+      "downloadsInterrupted_other": "{{count}} downloads afbrudt",
       "stopAll": "Stop",
       "availableToDownload": "Tilgængelig til download",
       "filterModels": "Filtrer modeller",

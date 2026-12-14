@@ -3,7 +3,12 @@ import { Alert, View } from 'react-native';
 import { Stack, useNavigation } from 'expo-router';
 import { HeaderScrollView } from 'components';
 import { useTranslation } from 'react-i18next';
-import { useModelDownloader, useStyled } from 'hooks';
+import {
+  useActiveDownloadIds,
+  useHasResumedAtLaunch,
+  useModelDownloader,
+  useStyled,
+} from 'hooks';
 import { isIOS, modelSizeLabel } from 'helpers';
 import { Spacings } from 'style';
 import { Model } from 'types';
@@ -37,9 +42,28 @@ export const ModelsScreen: React.FC = () => {
     hasFetched,
     refetch,
   } = useAvailableModels();
-  const { startDownload, promptStopDownload, promptStopDownloads } =
-    useModelDownloader();
+  const {
+    startDownload,
+    promptStopDownload,
+    promptStopDownloads,
+    retryDownload,
+  } = useModelDownloader();
+  const activeDownloadIds = useActiveDownloadIds();
+  const hasResumedAtLaunch = useHasResumedAtLaunch();
   const hasDownloads = downloads.length > 0;
+
+  // A download still listed but no longer running has failed (offline, a part
+  // out of retries) and waits for the user to resume it. Until the launch
+  // resume has run, every listed download counts as running.
+  const interruptedDownloadIds: ReadonlySet<number> = new Set(
+    hasResumedAtLaunch
+      ? downloads
+          .map(({ model }) => model.id)
+          .filter(id => !activeDownloadIds.has(id))
+      : [],
+  );
+  const areDownloadsInterrupted =
+    hasDownloads && interruptedDownloadIds.size === downloads.length;
 
   if (!hasDownloads && isDownloadsSheetOpen) {
     setDownloadsSheetOpen(false);
@@ -59,10 +83,13 @@ export const ModelsScreen: React.FC = () => {
   const renderHeaderRight = useCallback(
     () => (
       <View style={styles.headerRight}>
-        <DownloadsHeaderButton onPress={openDownloadsSheet} />
+        <DownloadsHeaderButton
+          interrupted={areDownloadsInterrupted}
+          onPress={openDownloadsSheet}
+        />
       </View>
     ),
-    [openDownloadsSheet],
+    [openDownloadsSheet, areDownloadsInterrupted],
   );
 
   useLayoutEffect(() => {
@@ -75,13 +102,18 @@ export const ModelsScreen: React.FC = () => {
     });
   }, [navigation, renderHeaderRight, hasDownloads]);
 
-  const downloadsLabel = t('screens.models.downloadsInProgress', {
-    count: downloads.length,
-  });
+  const downloadsLabel = t(
+    areDownloadsInterrupted
+      ? 'screens.models.downloadsInterrupted'
+      : 'screens.models.downloadsInProgress',
+    { count: downloads.length },
+  );
   const downloadsToolbar = isIOS && hasDownloads && (
     <Stack.Toolbar placement="right">
       <Stack.Toolbar.Button onPress={openDownloadsSheet}>
-        <Stack.Toolbar.Icon sf="arrow.down" />
+        <Stack.Toolbar.Icon
+          sf={areDownloadsInterrupted ? 'pause.fill' : 'arrow.down'}
+        />
         <Stack.Toolbar.Label>{downloadsLabel}</Stack.Toolbar.Label>
         <Stack.Toolbar.Badge
           style={{
@@ -153,7 +185,9 @@ export const ModelsScreen: React.FC = () => {
       <DownloadingModelsSheet
         visible={isDownloadsSheetOpen}
         downloads={downloads}
+        interruptedIds={interruptedDownloadIds}
         onStopPress={promptStopDownload}
+        onResumePress={retryDownload}
         onStopAllPress={stopAllDownloads}
         onClose={closeDownloadsSheet}
       />

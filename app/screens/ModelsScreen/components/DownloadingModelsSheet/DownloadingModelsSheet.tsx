@@ -12,7 +12,11 @@ import styles, { TOP_FADE_HEIGHT } from './DownloadingModelsSheet.styles';
 interface DownloadingModelsSheetProps {
   visible: boolean;
   downloads: ModelDownload[];
+  // Downloads that stopped short of the end (they failed): pressing one
+  // resumes it instead of offering to stop it.
+  interruptedIds: ReadonlySet<number>;
   onStopPress: (model: Model) => void;
+  onResumePress: (model: Model) => void;
   onStopAllPress: () => void;
   onClose: () => void;
 }
@@ -20,7 +24,9 @@ interface DownloadingModelsSheetProps {
 export const DownloadingModelsSheet: React.FC<DownloadingModelsSheetProps> = ({
   visible,
   downloads,
+  interruptedIds,
   onStopPress,
+  onResumePress,
   onStopAllPress,
   onClose,
 }) => {
@@ -80,14 +86,19 @@ export const DownloadingModelsSheet: React.FC<DownloadingModelsSheetProps> = ({
           scrollEventThrottle={16}
           showsVerticalScrollIndicator
         >
-          {downloads.map(download => (
-            <ModelCard
-              key={download.model.id}
-              model={download.model}
-              downloadProgress={modelDownloadProgress(download)}
-              onPress={onStopPress}
-            />
-          ))}
+          {downloads.map(download => {
+            const isInterrupted = interruptedIds.has(download.model.id);
+
+            return (
+              <ModelCard
+                key={download.model.id}
+                model={download.model}
+                downloadProgress={modelDownloadProgress(download)}
+                isDownloadInterrupted={isInterrupted}
+                onPress={isInterrupted ? onResumePress : onStopPress}
+              />
+            );
+          })}
         </Animated.ScrollView>
         <Animated.View
           pointerEvents="none"

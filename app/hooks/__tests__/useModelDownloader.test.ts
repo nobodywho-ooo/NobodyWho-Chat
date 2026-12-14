@@ -800,6 +800,50 @@ test('tracks whether a download is running, and resumes an interrupted one on re
   alert.mockRestore();
 });
 
+test('retries one interrupted download on request, reporting a repeated failure again', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const download = pendingDownload(140);
+  mockGetModelDownloads.mockResolvedValue([download]);
+  mockDownloadModelPart.mockRejectedValue(new Error('offline'));
+
+  const { result } = await renderHook(() => ({
+    downloader: useModelDownloader(),
+    isActive: useActiveDownloadIds().has(140),
+  }));
+
+  await act(async () => result.current.downloader.resumeDownload(download));
+  expect(alert).toHaveBeenCalledTimes(1);
+
+  // Run again unasked (as on a return to the app): already reported.
+  await act(async () => result.current.downloader.resumeDownload(download));
+  expect(alert).toHaveBeenCalledTimes(1);
+
+  // The user pressed Resume: they see this failure too.
+  await act(async () =>
+    result.current.downloader.retryDownload(download.model),
+  );
+  expect(mockDownloadModelPart).toHaveBeenCalledTimes(3);
+  expect(alert).toHaveBeenCalledTimes(2);
+  expect(result.current.isActive).toBe(false);
+  alert.mockRestore();
+});
+
+test('a retry does not restart a download stopped since it was listed', async () => {
+  const download = pendingDownload(141);
+  mockGetModelDownloads.mockResolvedValue([]);
+
+  const { result } = await renderHook(() => ({
+    downloader: useModelDownloader(),
+    isActive: useActiveDownloadIds().has(141),
+  }));
+  await act(async () =>
+    result.current.downloader.retryDownload(download.model),
+  );
+
+  expect(mockDownloadModelPart).not.toHaveBeenCalled();
+  expect(result.current.isActive).toBe(false);
+});
+
 test('checks disk space against what other downloads still have to write', async () => {
   const other = pendingDownload(116);
   mockGetModelDownloads.mockResolvedValue([other]);

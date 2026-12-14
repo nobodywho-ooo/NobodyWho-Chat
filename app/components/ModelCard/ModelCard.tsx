@@ -34,6 +34,8 @@ interface ModelCardProps {
   deleteMode?: boolean;
   model: Model;
   downloadProgress?: number;
+  // The download stopped short of the end (it failed) and waits to be resumed.
+  isDownloadInterrupted?: boolean;
   onPress?: (model: Model) => void;
 }
 
@@ -45,6 +47,7 @@ const ModelCardView: React.FC<ModelCardProps> = ({
   deleteMode,
   model,
   downloadProgress,
+  isDownloadInterrupted = false,
   onPress,
 }) => {
   const { colors } = useStyled();
@@ -53,6 +56,8 @@ const ModelCardView: React.FC<ModelCardProps> = ({
     model;
   const ramGB = useDeviceRamGB();
   const isDownloading = downloadProgress !== undefined;
+  const isInterrupted = isDownloading && isDownloadInterrupted;
+  const interruptedLabel = t('components.modelCard.downloadInterrupted');
   const isHeavyProcessing =
     sizeGB > HEAVY_PROCESSING_SIZE_GB &&
     (ramGB === undefined || ramGB < TWELVE_GB_PHONE_MIN_RAM_GB);
@@ -64,12 +69,16 @@ const ModelCardView: React.FC<ModelCardProps> = ({
     onPress?.(model);
   }, [onPress, model]);
 
-  const downloadIosIcon: IosIconName = isDownloading
-    ? 'arrow.down.circle.dotted'
-    : 'arrow.down.circle';
-  const downloadAndroidIcon: AndroidIconName = isDownloading
-    ? 'downloading'
-    : 'download';
+  const downloadIosIcon: IosIconName = isInterrupted
+    ? 'play.circle'
+    : isDownloading
+      ? 'arrow.down.circle.dotted'
+      : 'arrow.down.circle';
+  const downloadAndroidIcon: AndroidIconName = isInterrupted
+    ? 'play_circle'
+    : isDownloading
+      ? 'downloading'
+      : 'download';
 
   const parameterLabel = parameterCountLabel(parameterCountBillions);
 
@@ -77,7 +86,7 @@ const ModelCardView: React.FC<ModelCardProps> = ({
     <Pressable
       onPress={handlePress}
       accessibilityRole="button"
-      accessibilityLabel={name}
+      accessibilityLabel={isInterrupted ? `${name}, ${interruptedLabel}` : name}
       style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }, style]}
     >
       <View style={getContainerStyle({ isSelected, bordered, colors })}>
@@ -129,6 +138,11 @@ const ModelCardView: React.FC<ModelCardProps> = ({
               >
                 {pipelineLabel[pipeline]}
               </Text>
+              {isInterrupted && (
+                <Text variant="body2" bold style={{ color: colors.primary }}>
+                  {interruptedLabel}
+                </Text>
+              )}
               {isDownloading && (
                 <Text
                   variant="body2"

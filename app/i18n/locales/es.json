@@ -248,6 +248,7 @@
       "thinking": "Razonamiento",
       "heavyProcessing": "Exigente",
       "builtIn": "Integrado",
+      "downloadInterrupted": "Interrumpida",
       "tags": {
         "agentic": "Capacidades agénticas",
         "anyLanguage": "Cualquier idioma",
@@ -441,6 +442,8 @@
       "closeDownloads": "Cerrar descargas",
       "downloadsInProgress_one": "{{count}} descarga en curso",
       "downloadsInProgress_other": "{{count}} descargas en curso",
+      "downloadsInterrupted_one": "{{count}} descarga interrumpida",
+      "downloadsInterrupted_other": "{{count}} descargas interrumpidas",
       "stopAll": "Detener",
       "availableToDownload": "Disponibles para descargar",
       "filterModels": "Filtrar modelos",

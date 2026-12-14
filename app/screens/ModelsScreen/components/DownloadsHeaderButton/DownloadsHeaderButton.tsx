@@ -17,10 +17,13 @@ const ICON_SIZE = 14;
 const RING_CENTER = RING_SIZE / 2;
 
 interface DownloadsHeaderButtonProps {
+  // Every download stopped short of the end and waits to be resumed.
+  interrupted?: boolean;
   onPress: () => void;
 }
 
 export const DownloadsHeaderButton: React.FC<DownloadsHeaderButtonProps> = ({
+  interrupted = false,
   onPress,
 }) => {
   const { t } = useTranslation();
@@ -34,7 +37,12 @@ export const DownloadsHeaderButton: React.FC<DownloadsHeaderButtonProps> = ({
       onPress={onPress}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel={t('screens.models.downloadsInProgress', { count })}
+      accessibilityLabel={t(
+        interrupted
+          ? 'screens.models.downloadsInterrupted'
+          : 'screens.models.downloadsInProgress',
+        { count },
+      )}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       testID="downloads-header-button"
     >
@@ -62,8 +70,8 @@ export const DownloadsHeaderButton: React.FC<DownloadsHeaderButtonProps> = ({
         />
       </Svg>
       <PlatformIcon
-        iosIconName="arrow.down"
-        androidIconName="arrow_downward"
+        iosIconName={interrupted ? 'pause.fill' : 'arrow.down'}
+        androidIconName={interrupted ? 'pause' : 'arrow_downward'}
         size={ICON_SIZE}
         color={colors.onSurface}
       />
