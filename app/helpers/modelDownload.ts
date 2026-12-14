@@ -233,7 +233,7 @@ export const downloadedPartPath = (
   return file.exists ? toPlainPath(file.uri) : null;
 };
 
-const existingTasks = async (): Promise<Map<string, DownloadTask>> => {
+const listExistingTasks = async (): Promise<Map<string, DownloadTask>> => {
   try {
     const tasks = await getExistingDownloadTasks();
     return new Map(tasks.map(task => [task.id, task]));
@@ -241,6 +241,18 @@ const existingTasks = async (): Promise<Map<string, DownloadTask>> => {
     log('modelDownload getExistingDownloadTasks', error);
     return new Map();
   }
+};
+
+// Shared by concurrent callers: each listing replaces the task objects that
+// receive events, so a second one could swap a resumed task for a PAUSED copy.
+let pendingListing: Promise<Map<string, DownloadTask>> | undefined;
+
+const existingTasks = (): Promise<Map<string, DownloadTask>> => {
+  pendingListing ??= listExistingTasks().finally(() => {
+    pendingListing = undefined;
+  });
+
+  return pendingListing;
 };
 
 export const stopModelTransfers = async (modelId: number): Promise<void> => {
