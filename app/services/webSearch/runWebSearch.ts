@@ -598,9 +598,7 @@ const searchWithCleanup = async (
 
     emit({ type: 'ranking' });
 
-    // After a stop or the deadline, or with no page text to re-rank, the
-    // retrieval would return the results as they are; don't load (and
-    // dispose) the embedding model only to find that out.
+    // Retrieval does nothing after a stop or with no page text => skip loading the embedding model
     if (embed && !signal.aborted && contentCountOf(enriched) > 0) {
       const scoreStartedAt = Date.now();
       const retrievalQuery: WebRetrievalQuery = {
