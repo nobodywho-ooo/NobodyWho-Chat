@@ -426,6 +426,37 @@ test('a stop while the existing tasks are listed stops the kept transfer', async
   expect(kept.resume).not.toHaveBeenCalled();
 });
 
+test('parts starting together share one listing of the existing transfers', async () => {
+  // Like the library: each listing builds new task objects from its own
+  // snapshot, and only the latest ones receive the native events.
+  const ids = ['a.gguf', 'b.gguf'].map(fileName =>
+    partTaskId(MODEL_ID, fileName),
+  );
+  downloader.getExistingDownloadTasks.mockImplementationOnce(async () =>
+    ids.map(id => downloader.__makeTask(id, 'PAUSED')),
+  );
+  const signal = new AbortController().signal;
+  const onProgress = jest.fn();
+
+  downloadModelPart(MODEL_ID, URL, 'a.gguf', signal, onProgress).catch(
+    () => {},
+  );
+  downloadModelPart(MODEL_ID, URL, 'b.gguf', signal, jest.fn()).catch(() => {});
+  await new Promise<void>(resolve => setImmediate(() => resolve()));
+
+  expect(downloader.getExistingDownloadTasks).toHaveBeenCalledTimes(1);
+  const [a, b] =
+    await downloader.getExistingDownloadTasks.mock.results[0].value;
+  expect(a.resume).toHaveBeenCalled();
+  expect(b.resume).toHaveBeenCalled();
+  a.handlers.progress({ bytesDownloaded: 40, bytesTotal: 100 });
+  expect(onProgress).toHaveBeenCalledWith(40, 100);
+
+  // Once settled, the next listing asks the OS again.
+  await stopModelTransfers(MODEL_ID);
+  expect(downloader.getExistingDownloadTasks).toHaveBeenCalledTimes(2);
+});
+
 test('stopModelTransfers stops only the transfers of that model', async () => {
   const mine = downloader.__makeTask(
     partTaskId(MODEL_ID, 'a.gguf'),
