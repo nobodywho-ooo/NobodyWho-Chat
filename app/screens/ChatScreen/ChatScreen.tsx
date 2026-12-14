@@ -264,6 +264,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     setInputText,
     setMessages,
     conversationId,
+    historyPending,
     setConversationId,
     onConversationCreated,
     attachments,
@@ -523,6 +524,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           value={inputText}
           isStreaming={isStreaming}
           disabled={disabled}
+          sendDisabled={historyPending}
           attachExpanded={attachExpanded}
           onAttachExpandedChange={setAttachExpanded}
           canAttachImage={canAttachImage}

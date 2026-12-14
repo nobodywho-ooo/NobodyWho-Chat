@@ -659,9 +659,10 @@ test('every feature button is greyed out and disabled while streaming', async ()
 test.each([
   ['recording', { isRecording: true }],
   ['transcribing', { isTranscribing: true }],
-])('send is disabled while %s', async (_, dictation) => {
+  ['another conversation loads', { sendDisabled: true }],
+])('send is disabled while %s', async (_, state) => {
   const screen = await render(
-    <StatefulInputBar value="hello" canDictate {...dictation} />,
+    <StatefulInputBar value="hello" canDictate {...state} />,
   );
 
   const send = screen.container
@@ -671,6 +672,19 @@ test.each([
   expect(send.props.backgroundColor).toBe(
     lightColors.ctaSurfacePrimaryDisabled,
   );
+});
+
+test('while another conversation loads, typing and Stop still work', async () => {
+  const idle = await render(<StatefulInputBar value="hello" sendDisabled />);
+  expect(idle.getByPlaceholderText(PLACEHOLDER).props.editable).toBe(true);
+
+  const streaming = await render(
+    <StatefulInputBar value="hello" sendDisabled isStreaming />,
+  );
+  const stop = streaming.container
+    .queryAll(isIconButton)
+    .find(node => node.props.icon.iosIconName === 'stop')!;
+  expect(stop.props.disabled).toBe(false);
 });
 
 // --- Text set from outside -------------------------------------------------

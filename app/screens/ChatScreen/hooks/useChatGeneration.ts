@@ -117,6 +117,7 @@ interface UseChatGenerationOptions {
   setInputText: (text: string) => void;
   setMessages: React.Dispatch<React.SetStateAction<DisplayMessage[]>>;
   conversationId: number | undefined;
+  historyPending: boolean;
   setConversationId: (id: number) => void;
   onConversationCreated: (conversationId: number) => void;
   attachments: Attachments;
@@ -133,6 +134,7 @@ export function useChatGeneration({
   inputText,
   setInputText,
   conversationId,
+  historyPending,
   setConversationId,
   onConversationCreated,
   attachments,
@@ -195,6 +197,20 @@ export function useChatGeneration({
   const handleSend = async () => {
     const userInput = inputText.trim();
     if (!userInput || isStreaming) {
+      return;
+    }
+
+    // Another conversation is opening (New chat, a drawer pick, a delete) and
+    // this screen still holds the one being left: `conversationId` only moves
+    // once ChatRoot has loaded the next history. A turn started now would be
+    // filed under the old conversation, then run unseen on the chat that load
+    // resets. Refuse it and leave the draft and attachments where they are.
+    // The store is read directly: it changes before its subscribers (and so
+    // `historyPending`) hear about it.
+    if (
+      historyPending ||
+      getAppState().conversationIdInUse !== conversationId
+    ) {
       return;
     }
 

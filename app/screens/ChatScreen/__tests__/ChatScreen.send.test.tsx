@@ -21,7 +21,7 @@ import {
 import { setAppState, subscribeAppState } from 'database';
 import { implicitThinkOpen } from 'helpers';
 import type { ImplicitThinkOpen } from 'helpers';
-import { Model, ModelPipeline } from 'types';
+import { DisplayMessage, Model, ModelPipeline } from 'types';
 import {
   mockGetDocumentAsync,
   mockImageSaveAsync,
@@ -44,10 +44,20 @@ const mockUnlink = deleteAsync as jest.Mock;
 // getAppState must return a stable reference — useAppState() feeds it to
 // useSyncExternalStore, which loops if the snapshot identity changes each call.
 // Mutable so a test can switch thinking off; read lazily by the mock below.
+// conversationIdInUse is the conversation the user has open: ChatRoot only
+// hands the screen a conversation once it matches, so a test rendering another
+// one sets it too (see openConversation).
 const mockAppState: {
   modelIdInUse: number;
+  conversationIdInUse?: number;
   assistantConfig?: { thinking: boolean };
 } = { modelIdInUse: 0 };
+
+// What ChatRoot does with a conversation the screen created (or one it
+// opens): makes it the one in use.
+const openConversation = (id: number | undefined) => {
+  mockAppState.conversationIdInUse = id;
+};
 jest.mock('database', () => ({
   getAppState: jest.fn(() => mockAppState),
   subscribeAppState: jest.fn(() => () => {}),
@@ -179,6 +189,8 @@ beforeEach(() => {
   mockChatThinkOpen = undefined;
   mockChatCanThink = true;
   delete mockAppState.assistantConfig;
+  // The conversation most tests render.
+  openConversation(7);
   mockChat.setTemplateVariable.mockClear();
   mockChatRef.current = mockChat;
   mockChat.ask.mockReset().mockImplementation(async () => stream());
@@ -222,6 +234,7 @@ const send = async (screen: Screen, text: string): Promise<void> => {
 };
 
 test('first send creates a conversation, persists both messages and notifies', async () => {
+  openConversation(undefined);
   const onConversationCreated = jest.fn();
   const screen = await render(
     <ChatScreen
@@ -259,11 +272,12 @@ test('first send creates a conversation, persists both messages and notifies', a
 });
 
 test('a second send appends to the same conversation without creating another', async () => {
+  openConversation(undefined);
   const screen = await render(
     <ChatScreen
       conversationId={undefined}
       messages={[]}
-      onConversationCreated={jest.fn()}
+      onConversationCreated={openConversation}
     />,
   );
 
@@ -928,6 +942,7 @@ test('a conversation deleted before the first write is never asked for an answer
 });
 
 test('a model deleted before the first send drops the turn instead of stranding it', async () => {
+  openConversation(undefined);
   // conversations.model_id is a foreign key, and modelIdInUse can outlive the
   // row it names (a delete that fails part-way leaves it dangling until the
   // next launch sweeps it). insertConversation guards on the model still
@@ -1094,6 +1109,7 @@ test('a message with an attachment anchors uncapped', async () => {
 });
 
 test('a new chat getting its id mid-turn leaves the anchor alone', async () => {
+  openConversation(undefined);
   const screen = await render(
     <ChatScreen
       conversationId={undefined}
@@ -1224,6 +1240,7 @@ test('offers the chevron only while the end of the conversation is out of view',
 });
 
 test('the chevron does not flash while the list is still settling', async () => {
+  openConversation(undefined);
   const screen = await render(
     <ChatScreen
       conversationId={undefined}
@@ -1616,6 +1633,7 @@ test('a model that cannot reason greys out the switch and never thinks', async (
 });
 
 test('a conversation restored while the model loaded is adopted for the next send', async () => {
+  openConversation(5);
   // The chat root mounts the screen with no conversation while the model
   // loads, then hands it the one restored from the last launch.
   const screen = await render(
@@ -1644,6 +1662,7 @@ test('a conversation restored while the model loaded is adopted for the next sen
 });
 
 test('a failure creating the conversation settles the screen', async () => {
+  openConversation(undefined);
   mockInsertConversation.mockRejectedValue(new Error('disk I/O error'));
   const screen = await render(
     <ChatScreen
@@ -1664,6 +1683,97 @@ test('a failure creating the conversation settles the screen', async () => {
   mockInsertConversation.mockResolvedValue(42);
   await send(screen, 'again');
   expect(mockInsertConversation).toHaveBeenCalledTimes(2);
+});
+
+describe('sending while another conversation opens', () => {
+  // New chat (a drawer pick, a delete) moves the conversation in use at once,
+  // but the screen keeps the one being left until ChatRoot has loaded the next
+  // history — seconds, when a background digest has to settle first. A send
+  // in between used to be filed under the old conversation, then answered
+  // unseen on the chat the load was resetting.
+  const earlier: DisplayMessage[] = [
+    { uid: 'row:1', role: 'user', content: 'earlier' },
+  ];
+
+  test('is refused before the switch reaches the screen, keeping the draft', async () => {
+    mockChatPipeline = ModelPipeline.imageTextToText;
+    const screen = await render(
+      <ChatScreen
+        conversationId={7}
+        messages={earlier}
+        onConversationCreated={jest.fn()}
+      />,
+    );
+    await act(async () => {
+      await inputBar(screen).props.onAttachImage();
+    });
+
+    // The store has moved on; its subscribers (ChatRoot) haven't heard yet.
+    openConversation(undefined);
+    await send(screen, 'hello');
+
+    expect(mockInsertConversation).not.toHaveBeenCalled();
+    expect(mockInsertMessage).not.toHaveBeenCalled();
+    expect(mockChat.ask).not.toHaveBeenCalled();
+    expect(screen.queryByText('hello')).toBeNull();
+    expect(inputBar(screen).props.isStreaming).toBe(false);
+    expect(inputBar(screen).props.value).toBe('hello');
+    expect(inputBar(screen).props.imageSource).toBeDefined();
+  });
+
+  test('is refused while the next history loads, then goes to the new chat', async () => {
+    const screen = await render(
+      <ChatScreen
+        conversationId={7}
+        messages={earlier}
+        onConversationCreated={openConversation}
+      />,
+    );
+
+    openConversation(undefined);
+    await screen.rerender(
+      <ChatScreen
+        conversationId={7}
+        messages={earlier}
+        historyPending
+        onConversationCreated={openConversation}
+      />,
+    );
+
+    expect(inputBar(screen).props.sendDisabled).toBe(true);
+    await send(screen, 'hello');
+
+    expect(mockInsertConversation).not.toHaveBeenCalled();
+    expect(mockInsertMessage).not.toHaveBeenCalled();
+    expect(mockChat.ask).not.toHaveBeenCalled();
+    expect(inputBar(screen).props.value).toBe('hello');
+
+    // The new chat is loaded: the draft is still there, and goes into it.
+    await screen.rerender(
+      <ChatScreen
+        conversationId={undefined}
+        messages={[]}
+        onConversationCreated={openConversation}
+      />,
+    );
+
+    expect(inputBar(screen).props.sendDisabled).toBe(false);
+    expect(inputBar(screen).props.value).toBe('hello');
+    await act(async () => {
+      await inputBar(screen).props.onSend();
+    });
+
+    expect(mockInsertConversation).toHaveBeenCalledWith({
+      title: 'hello',
+      modelId: 0,
+    });
+    expect(mockInsertMessage).toHaveBeenNthCalledWith(1, {
+      conversationId: 42,
+      role: 'user',
+      content: 'hello',
+      documentsPath: [],
+    });
+  });
 });
 
 test('keeps the screen awake while an answer streams, and lets it sleep after', async () => {
