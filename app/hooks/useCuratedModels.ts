@@ -157,26 +157,42 @@ export const useCuratedModels = (
         return 'done';
       }
 
-      if (availability.kind === 'inProgress') {
+      // Downloads still transferring are left to finish. An interrupted one (it
+      // failed, e.g. offline, and its row waits for the next return to the
+      // app) is resumed below as a batch, so a retry actually retries.
+      if (
+        availability.kind === 'inProgress' &&
+        availability.downloads.every(({ model }) => isDownloadActive(model.id))
+      ) {
         return 'inProgress';
       }
 
-      if (availability.kind !== 'automatic') {
+      if (
+        availability.kind !== 'automatic' &&
+        availability.kind !== 'inProgress'
+      ) {
         return fail();
       }
 
-      const modelsToDownload = availability.models;
+      const { models: modelsToDownload, pending } =
+        availability.kind === 'automatic'
+          ? availability
+          : { models: [], pending: availability.downloads };
       const batchModels = [
         ...modelsToDownload,
-        ...availability.pending.map(({ model }) => model),
+        ...pending.map(({ model }) => model),
       ];
 
-      const spaceCheck = checkDiskSpaceForModels(modelsToDownload, downloads);
+      // Only new downloads need room: resumed ones had theirs checked when
+      // they started.
+      if (modelsToDownload.length > 0) {
+        const spaceCheck = checkDiskSpaceForModels(modelsToDownload, downloads);
 
-      if (!spaceCheck.fits) {
-        warnNotEnoughSpace(modelsToDownload, spaceCheck);
+        if (!spaceCheck.fits) {
+          warnNotEnoughSpace(modelsToDownload, spaceCheck);
 
-        return 'notEnoughSpace';
+          return 'notEnoughSpace';
+        }
       }
 
       const batch = ++batchRef.current;
@@ -199,7 +215,7 @@ export const useCuratedModels = (
               skipSpaceCheck: true,
             }),
           ),
-          ...availability.pending.map(download =>
+          ...pending.map(download =>
             resumeDownload(download, { alertOnFailure: false }),
           ),
         ]);
