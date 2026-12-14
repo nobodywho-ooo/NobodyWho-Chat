@@ -10,6 +10,7 @@ import {
   Pressable,
   StyleSheet,
   View,
+  type AccessibilityActionEvent,
   type LayoutChangeEvent,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -35,10 +36,12 @@ import {
   type BottomTabBarProps,
 } from 'expo-router/tabs';
 import { PlatformIcon, Text } from 'components';
+import { setAppState } from 'database';
 import { haptics } from 'helpers';
 import { useStableCallback, useStyled } from 'hooks';
 import { Spacings } from 'style';
-import type { AndroidIconName, IosIconName } from 'types';
+import type { AndroidIconName, Conversation, IosIconName } from 'types';
+import { ChatTabMenu, type ChatTabMenuAnchor } from './ChatTabMenu';
 import { useDrawerCoordination } from './DrawerCoordination';
 
 const ICON_SIZE = 24;
@@ -48,12 +51,16 @@ const TAB_HEIGHT = 28;
 // below.
 const PILL_OVERHANG = Spacings.sm;
 const TOOLTIP_WIDTH = 200;
-// A short hold lifts the tab, ready to slide.
+// A short hold lifts the tab, ready to slide; a long one opens the chat menu.
 const HOLD_MS = 200;
+const MENU_MS = 500;
 // Movement that makes a touch a slide between tabs.
 const DRAG_SLOP = 10;
 const PILL_SPRING = { damping: 20, stiffness: 300, mass: 0.6 };
 const LIFT_MS = 150;
+
+// The tab whose long press opens the recent-conversations menu.
+const CHAT_ROUTE = 'index';
 
 interface TabIcon {
   ios: IosIconName;
@@ -84,6 +91,7 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
   const { t } = useTranslation();
   const { colors } = useStyled();
   const reportHeight = use(BottomTabBarHeightCallbackContext);
+  const rowRef = useRef<React.ComponentRef<typeof View>>(null);
 
   // The tabs drawn, left to right: a position in the row maps to one of these.
   const tabs = state.routes.flatMap((route, index) => {
@@ -91,6 +99,7 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
     return icon ? [{ route, index, icon }] : [];
   });
   const tabCount = tabs.length;
+  const chatPosition = tabs.findIndex(({ route }) => route.name === CHAT_ROUTE);
   const focusedPosition = Math.max(
     0,
     tabs.findIndex(({ index }) => index === state.index),
@@ -137,17 +146,70 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
     }
   });
 
+  // --- Recent-conversations menu -------------------------------------------
+
+  const [menuVisible, setMenuVisible] = useState(false);
+  // Kept once the menu closes, so the card stays in place while it fades out.
+  const [menuAnchor, setMenuAnchor] = useState<ChatTabMenuAnchor>();
+
+  // From the row's window position: the gesture knows it as it ends, a screen
+  // reader's action has to measure.
+  const openMenu = useCallback(
+    (position: number, rowX: number, rowY: number) => {
+      setMenuAnchor({
+        x: rowX + position * TAB_WIDTH,
+        y: rowY,
+        width: TAB_WIDTH,
+      });
+      setMenuVisible(true);
+    },
+    [],
+  );
+
+  const measureAndOpenMenu = useCallback(
+    (position: number) =>
+      rowRef.current?.measureInWindow((x, y) => openMenu(position, x, y)),
+    [openMenu],
+  );
+
+  const closeMenu = useCallback(() => setMenuVisible(false), []);
+
+  const showChat = useStableCallback(() => {
+    const tab = tabs[chatPosition];
+
+    if (tab && tab.index !== state.index) {
+      navigateToTab(tab.route.key);
+    }
+  });
+
+  const handleOpenConversation = useStableCallback(
+    (conversation: Conversation) => {
+      closeMenu();
+      setAppState({
+        modelIdInUse: conversation.modelId,
+        conversationIdInUse: conversation.id,
+      });
+      showChat();
+    },
+  );
+
+  const handleNewChat = useStableCallback(() => {
+    closeMenu();
+    setAppState({ conversationIdInUse: undefined });
+    showChat();
+  });
+
   // --- Gestures ------------------------------------------------------------
   //
   // Sliding along the row, or a short hold first, lifts the tab under the
   // finger (its name shows over the pill) and moves between tabs as the finger
   // goes, switching to each one on the way. A short hold let go in place
-  // selects that tab, like a tap. A plain tap never lifts anything: the
-  // Pressables below handle it.
+  // selects that tab, like a tap. A long hold on the chat tab opens its menu.
+  // A plain tap never lifts anything: the Pressables below handle it.
   //
-  // Two gestures recognised together: the pan for the slide, a long press for
-  // the lift. The press gives up once the finger moves, which is where the pan
-  // takes over.
+  // Three gestures recognised together: the pan for the slide, a short long
+  // press for the lift, a long one for the menu. Both presses give up once the
+  // finger moves, which is where the pan takes over.
 
   const [liftedPosition, setLiftedPosition] = useState<number>();
   const lift = useSharedValue(0);
@@ -159,6 +221,7 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
   const heldSlot = useSharedValue(-1);
   const startSlot = useSharedValue(-1);
   const isDragging = useSharedValue(false);
+  const isMenuOpen = useSharedValue(false);
 
   useEffect(() => {
     focusedSlot.set(focusedPosition);
@@ -186,6 +249,13 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
     selectTab(position);
   });
 
+  const handleLongPress = useStableCallback(
+    (position: number, rowX: number, rowY: number) => {
+      haptics.medium();
+      openMenu(position, rowX, rowY);
+    },
+  );
+
   // Memoized: a new config object would be sent to the native handler on
   // every render, and the bar re-renders mid-gesture (the tab it switches to,
   // the label it shows). Out of the gesture hook calls the worklets plugin no
@@ -212,9 +282,13 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
         'worklet';
         startSlot.set(slotAt(event.x));
         isDragging.set(false);
+        isMenuOpen.set(false);
       },
       onActivate: event => {
         'worklet';
+        if (isMenuOpen.get()) {
+          return;
+        }
         isDragging.set(true);
         raise(startSlot.get());
 
@@ -261,7 +335,7 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
       // select the tab here. Moving on ends it canceled, as the pan takes over.
       onDeactivate: event => {
         'worklet';
-        if (event.canceled || isDragging.get()) {
+        if (event.canceled || isDragging.get() || isMenuOpen.get()) {
           return;
         }
         const slot = slotAt(event.x);
@@ -271,22 +345,48 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
       },
     };
 
-    return { pan, hold };
+    const menu: LongPressGestureConfig = {
+      minDuration: MENU_MS,
+      maxDistance: DRAG_SLOP,
+      hitSlop: Spacings.sm,
+      onActivate: event => {
+        'worklet';
+        const slot = slotAt(event.x);
+        if (isDragging.get() || slot !== chatPosition) {
+          return;
+        }
+        isMenuOpen.set(true);
+        heldSlot.set(-1);
+        lift.set(withTiming(0, { duration: LIFT_MS }));
+        scheduleOnRN(
+          handleLongPress,
+          slot,
+          event.absoluteX - event.x,
+          event.absoluteY - event.y,
+        );
+      },
+    };
+
+    return { pan, hold, menu };
   }, [
     tabCount,
+    chatPosition,
     lift,
     focusedSlot,
     heldSlot,
     startSlot,
     isDragging,
+    isMenuOpen,
     handleLift,
     handleHover,
+    handleLongPress,
     selectTab,
   ]);
 
   const gesture = useSimultaneousGestures(
     usePanGesture(gestureConfigs.pan),
     useLongPressGesture(gestureConfigs.hold),
+    useLongPressGesture(gestureConfigs.menu),
   );
 
   const pillStyle = useAnimatedStyle(() => ({
@@ -318,7 +418,7 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
       ]}
     >
       <GestureDetector gesture={gesture}>
-        <View style={styles.row}>
+        <View ref={rowRef} style={styles.row}>
           <Animated.View
             pointerEvents="none"
             style={[
@@ -329,6 +429,15 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
           />
           {tabs.map(({ route, index, icon }, position) => {
             const focused = index === state.index;
+            const isChat = position === chatPosition;
+
+            const onAccessibilityAction = ({
+              nativeEvent,
+            }: AccessibilityActionEvent) => {
+              if (nativeEvent.actionName === 'longpress') {
+                measureAndOpenMenu(position);
+              }
+            };
 
             return (
               <Pressable
@@ -337,6 +446,19 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: focused }}
                 accessibilityLabel={t(icon.labelKey)}
+                accessibilityActions={
+                  isChat
+                    ? [
+                        {
+                          name: 'longpress',
+                          label: t('components.conversationsList.recent'),
+                        },
+                      ]
+                    : undefined
+                }
+                onAccessibilityAction={
+                  isChat ? onAccessibilityAction : undefined
+                }
                 hitSlop={Spacings.sm}
                 style={styles.tab}
               >
@@ -375,6 +497,14 @@ export const ChatTabBar: React.FC<BottomTabBarProps> = ({
           </Animated.View>
         </View>
       </GestureDetector>
+      <ChatTabMenu
+        visible={menuVisible}
+        anchor={menuAnchor}
+        gap={PILL_OVERHANG + Spacings.sm}
+        onClose={closeMenu}
+        onOpenConversation={handleOpenConversation}
+        onNewChat={handleNewChat}
+      />
     </View>
   );
 };
