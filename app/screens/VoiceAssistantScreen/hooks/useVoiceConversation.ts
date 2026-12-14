@@ -449,7 +449,11 @@ export const useVoiceConversation = ({
           });
         }
 
-        notifyConversationSync(conversationId);
+        notifyConversationSync({
+          conversationId,
+          modelId: target.modelId,
+          created: target.conversationId === undefined,
+        });
       } catch (error) {
         log('useVoiceConversation persist turn', error, { capture: true });
       }

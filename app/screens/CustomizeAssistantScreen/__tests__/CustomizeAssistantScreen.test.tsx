@@ -96,12 +96,11 @@ describe('on Android', () => {
     const minus = screen.getByLabelText(
       'screens.customizeAssistant.decreaseMaxTokens',
     );
+    const shows = (value: number) => screen.getByText(String(value));
 
     // One press moves exactly one step off the default.
     await fireEvent.press(plus);
-    expect(getAppState().assistantConfig?.contextSize).toBe(
-      DEFAULT_ASSISTANT_CONFIG.contextSize + TOKENS_STEP,
-    );
+    shows(DEFAULT_ASSISTANT_CONFIG.contextSize + TOKENS_STEP);
 
     // Walking the rest of the way up lands on the ceiling, and the press past it
     // is inert — the default no longer sits at the maximum, so this is the only
@@ -111,20 +110,65 @@ describe('on Android', () => {
     for (let i = 1; i < upPresses; i++) {
       await fireEvent.press(plus);
     }
-    expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MAX);
+    shows(TOKENS_MAX);
 
     await fireEvent.press(plus);
-    expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MAX);
+    shows(TOKENS_MAX);
 
     // And back down to the floor, where the decrease button is likewise inert.
     const downPresses = (TOKENS_MAX - TOKENS_MIN) / TOKENS_STEP;
     for (let i = 0; i < downPresses; i++) {
       await fireEvent.press(minus);
     }
-    expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MIN);
+    shows(TOKENS_MIN);
 
     await fireEvent.press(minus);
-    expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MIN);
+    shows(TOKENS_MIN);
+  });
+
+  test('max tokens are saved once, when the screen closes', async () => {
+    const screen = await renderScreen();
+    const plus = screen.getByLabelText(
+      'screens.customizeAssistant.increaseMaxTokens',
+    );
+
+    // Each saved step would reload the chat model: none is saved while stepping.
+    await fireEvent.press(plus);
+    await fireEvent.press(plus);
+    expect(getAppState().assistantConfig).toBeUndefined();
+
+    await screen.unmount();
+    expect(getAppState().assistantConfig).toEqual({
+      ...DEFAULT_ASSISTANT_CONFIG,
+      contextSize: DEFAULT_ASSISTANT_CONFIG.contextSize + 2 * TOKENS_STEP,
+    });
+  });
+
+  test('a save keeps what was written elsewhere while the screen was open', async () => {
+    const screen = await renderScreen();
+    const input = screen.getByPlaceholderText(
+      'screens.customizeAssistant.systemPromptPlaceholder',
+    );
+    await fireEvent.changeText(input, 'You are a pirate.');
+
+    // The chat's thinking switch and a new voice model's defaults write here too.
+    await act(async () => {
+      await setAppState({
+        assistantConfig: {
+          ...DEFAULT_ASSISTANT_CONFIG,
+          thinking: false,
+          ttsVoice: 'af_heart',
+        },
+      });
+    });
+
+    await screen.unmount();
+    expect(getAppState().assistantConfig).toEqual({
+      ...DEFAULT_ASSISTANT_CONFIG,
+      thinking: false,
+      ttsVoice: 'af_heart',
+      systemPrompt: 'You are a pirate.',
+    });
   });
 
   test('editing the system prompt persists on end editing', async () => {
@@ -284,6 +328,10 @@ describe('on iOS', () => {
     });
 
     await fireEvent(stepper, 'valueChange', TOKENS_MAX);
+    // Saved once on the way out: each saved step would reload the chat model.
+    expect(getAppState().assistantConfig).toBeUndefined();
+
+    await screen.unmount();
     expect(getAppState().assistantConfig?.contextSize).toBe(TOKENS_MAX);
   });
 

@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Platform, Switch, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -7,7 +13,7 @@ import {
   getAppState,
   setAppState,
 } from 'database';
-import { useStyled } from 'hooks';
+import { useAppState, useStyled } from 'hooks';
 import {
   HeaderScrollView,
   IconButton,
@@ -42,32 +48,37 @@ export const CustomizeAssistantScreen: React.FC = () => {
   const { t } = useTranslation();
   const { colors } = useStyled();
 
-  const [config, setConfig] = useState<AssistantConfig>(
-    () => getAppState().assistantConfig ?? DEFAULT_ASSISTANT_CONFIG,
-  );
+  const { assistantConfig: stored = DEFAULT_ASSISTANT_CONFIG } = useAppState();
+
+  const [pending, setPending] = useState<Partial<AssistantConfig>>({});
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
+
+  const config = useMemo(() => ({ ...stored, ...pending }), [stored, pending]);
 
   const setLocal = useCallback((patch: Partial<AssistantConfig>) => {
-    setConfig(current => ({ ...current, ...patch }));
+    setPending(current => ({ ...current, ...patch }));
   }, []);
 
   const savePreference = useCallback((patch: Partial<AssistantConfig>) => {
-    setConfig(current => {
-      const newAssistantConfig = { ...current, ...patch };
-      setAppState({ assistantConfig: newAssistantConfig });
-      return newAssistantConfig;
+    const edits = { ...pendingRef.current, ...patch };
+
+    pendingRef.current = {};
+    setPending({});
+
+    if (Object.keys(edits).length === 0) {
+      return;
+    }
+
+    setAppState({
+      assistantConfig: {
+        ...(getAppState().assistantConfig ?? DEFAULT_ASSISTANT_CONFIG),
+        ...edits,
+      },
     });
   }, []);
 
-  // Closing the screen mid-edit must not lose the pending changes
-  const configRef = useRef(config);
-  configRef.current = config;
-
-  useEffect(
-    () => () => {
-      setAppState({ assistantConfig: configRef.current });
-    },
-    [],
-  );
+  useEffect(() => () => savePreference({}), [savePreference]);
 
   if (Platform.OS === 'ios') {
     return (
@@ -203,7 +214,7 @@ export const CustomizeAssistantScreen: React.FC = () => {
                 : colors.onSurface
             }
             onPress={() =>
-              savePreference({
+              setLocal({
                 contextSize: Math.max(
                   config.contextSize - TOKENS_STEP,
                   TOKENS_MIN,
@@ -227,7 +238,7 @@ export const CustomizeAssistantScreen: React.FC = () => {
                 : colors.onSurface
             }
             onPress={() =>
-              savePreference({
+              setLocal({
                 contextSize: Math.min(
                   config.contextSize + TOKENS_STEP,
                   TOKENS_MAX,
