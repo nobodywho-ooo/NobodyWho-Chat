@@ -942,6 +942,49 @@ test('a download started again right after a stop waits for the stopped one to e
   );
 });
 
+test('a folder that cannot be removed after a stop still lets the model download again', async () => {
+  const { model } = pendingDownload(136);
+  const deleteError = new Error('directory could not be deleted');
+  mockDeleteModelDirectory.mockImplementationOnce(() => {
+    throw deleteError;
+  });
+  mockDownloadModelPart
+    .mockImplementationOnce(
+      (_id, _url, _file, signal: AbortSignal) =>
+        new Promise((_, reject) =>
+          signal.addEventListener('abort', () => reject(new Error('aborted'))),
+        ),
+    )
+    .mockResolvedValue('/docs/models/136/model-136.gguf');
+
+  const { result } = await renderHook(() => useModelDownloader());
+  let stopped: Promise<void> = Promise.resolve();
+  await act(() => {
+    stopped = result.current.startDownload(model);
+  });
+  await waitFor(() => expect(mockDownloadModelPart).toHaveBeenCalledTimes(1));
+
+  await act(async () => {
+    result.current.stopDownload(model);
+    await stopped;
+  });
+
+  expect(mockLog).toHaveBeenCalledWith(
+    'runDownload deleteModelDirectory',
+    deleteError,
+  );
+  expect(isDownloadActive(136)).toBe(false);
+
+  await act(async () => {
+    await result.current.startDownload(model);
+  });
+
+  expect(mockDownloadModelPart).toHaveBeenCalledTimes(2);
+  expect(mockInsertModel).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 136 }),
+  );
+});
+
 test('an installed model whose slot selection fails is neither reported nor left pending', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   (getAppState as jest.Mock).mockReturnValue({});
