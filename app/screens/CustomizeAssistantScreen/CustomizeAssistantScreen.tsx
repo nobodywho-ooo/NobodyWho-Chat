@@ -50,11 +50,6 @@ export const CustomizeAssistantScreen: React.FC = () => {
 
   const { assistantConfig: stored = DEFAULT_ASSISTANT_CONFIG } = useAppState();
 
-  // Edits on screen but not saved yet: a slider mid-drag, a prompt being typed,
-  // the max-tokens steps. Kept apart from the stored config rather than in a
-  // copy of it, so what others write to that config while this screen is open
-  // (the chat's thinking switch, a newly selected voice model's defaults)
-  // shows here and is never written back over.
   const [pending, setPending] = useState<Partial<AssistantConfig>>({});
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
@@ -65,7 +60,6 @@ export const CustomizeAssistantScreen: React.FC = () => {
     setPending(current => ({ ...current, ...patch }));
   }, []);
 
-  // Saves the pending edits plus `patch` over the config as stored now.
   const savePreference = useCallback((patch: Partial<AssistantConfig>) => {
     const edits = { ...pendingRef.current, ...patch };
 
@@ -84,9 +78,6 @@ export const CustomizeAssistantScreen: React.FC = () => {
     });
   }, []);
 
-  // Closing the screen mid-edit must not lose the pending changes. It's also
-  // when the max tokens are saved: each saved step reloads the chat model, so
-  // they're applied once, after the last.
   useEffect(() => () => savePreference({}), [savePreference]);
 
   if (Platform.OS === 'ios') {

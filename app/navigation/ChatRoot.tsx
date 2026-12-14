@@ -451,21 +451,23 @@ export const ChatRoot = () => {
     }
   }, []);
 
-  // A voice turn persisted messages to `conversationId`. On the conversation in
-  // use, only the display needs to catch up. A brand-new conversation is
-  // adopted as in-use (for the drawer and next launch) when the turn opened it
-  // from the empty chat still showing, on the model still selected — marked
-  // self-created so the app-state subscription below skips its native reset, as
-  // the shared chat already holds the turn.
+  // Called after the voice assistant saves a turn to the database
+  // (useVoiceConversation → notifyConversationSync). The voice screen and this
+  // one share the native chat, so the model already knows the turn; only the
+  // messages shown here can be stale. Three cases:
   //
-  // Anything else is a turn that landed after the user moved on (opened
-  // another conversation, New chat, another model): its rows are stored under
-  // their own conversation and show when it is next opened. Adopting it would
-  // drag the user back — and, across models, pair a conversation with a model
-  // it doesn't belong to, which fails every load until another chat is picked.
+  // 1. The turn went to the conversation in use: reload its messages.
+  // 2. The turn created a new conversation, and the user is still on that empty
+  //    new chat with the same model: make it the conversation in use, then
+  //    reload. Marking it self-created stops the app-state subscription below
+  //    from resetting the native chat, which would lose the turn.
+  // 3. Anything else: the user moved on during the turn. Ignore it; the
+  //    messages are saved and show when that conversation is opened. Adopting
+  //    it would pull the user back, or pair it with the wrong model.
   const handleConversationSynced = useCallback(
     ({ conversationId, modelId, created }: ConversationSync) => {
-      const { conversationIdInUse, modelIdInUse } = getAppState();
+      const { conversationIdInUse, modelIdInUse: selectedModelId } =
+        getAppState();
 
       if (conversationIdInUse === conversationId) {
         reloadDisplayHistory(conversationId);
@@ -475,7 +477,7 @@ export const ChatRoot = () => {
       if (
         !created ||
         conversationIdInUse !== undefined ||
-        modelIdInUse !== modelId
+        selectedModelId !== modelId
       ) {
         return;
       }
