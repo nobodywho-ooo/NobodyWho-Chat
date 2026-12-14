@@ -212,10 +212,7 @@ const extractMetaTags = (html: string): Map<string, string> => {
   return tags;
 };
 
-// Found with searches rather than one lazy `<title[^>]*>([\s\S]*?)<\/title>`:
-// a page of unclosed <title> openers made that regex rescan the rest of the
-// page from every one of them. Only the first opener can match anyway — a
-// later one has no `</title>` after it if the first one had none.
+// Avoid potentially expensive const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
 const titleElementText = (html: string): string | undefined => {
   const open = html.search(/<title/i);
 
