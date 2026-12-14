@@ -16,13 +16,13 @@ Built with **[NobodyWho](https://github.com/nobodywho-ooo/nobodywho)**, a librar
 
 ## Features
 
-- **Fully Private & Offline**: all conversations and data stay on your device; no conversation is collected, shared, or sent to the cloud, and the chat works without an internet connection
-- **Free & Open**: no sign-ups, subscriptions, or paywalls
+- **Fully Private & Offline** - no conversation is collected, shared, or sent to the cloud, and the chat works without an internet connection
+- **Free & Open** - no sign-ups or account, subscriptions, or paywalls
 - **Chat** — stream responses from a local LLM in real time
 - **Industry-leading models** — download and use several powerful LLMs, including thinking models
-- **Tool calling**: give the model access to custom functions (e.g. weather, historical facts, stock prices...)
+- **Tool calling** - give the model access to custom functions (e.g. weather, historical facts, stock prices...)
 - **Vision & Hearing** — image & audio ingestion with a multimodal model
-- **Web Search** - reduce hallucinations, get more accurate & up to date answers without search API, thanks a WebView mounted off-screen. Based on [private-mind](https://github.com/software-mansion-labs/private-mind) implementation, using DuckDuckGo and an optional embedding model.
+- **Web Search** - get more accurate & up to date answers without search API, thanks a WebView mounted off-screen. Based on [private-mind](https://github.com/software-mansion-labs/private-mind) implementation, using DuckDuckGo and an optional embedding model.
 
 ## 1. Getting Started
 
