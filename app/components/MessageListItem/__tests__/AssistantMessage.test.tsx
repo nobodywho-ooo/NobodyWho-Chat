@@ -204,6 +204,34 @@ test('shimmers a thinking label while an empty message is streaming', async () =
   expect(screen.queryByRole('button')).toBeNull();
 });
 
+test('keeps shimmering while the message holds only a template-opened reasoning tag', async () => {
+  // A model whose chat template opens the reasoning gets a bare `<think>`
+  // written into its row before the first token, which shows nothing yet.
+  const message: DisplayMessage = { role: 'assistant', content: '<think>\n' };
+  const screen = await renderAssistant(message, { isStreaming: true });
+  const [shimmer] = screen.container.queryAll(
+    node => node.type === 'ShimmerText',
+  );
+  expect(shimmer.props.text).toBe('components.messageListItem.thinking');
+  expect(
+    screen.queryByLabelText('components.messageListItem.viewThinking'),
+  ).toBeNull();
+});
+
+test('hands over to the thinking block once the reasoning starts', async () => {
+  const message: DisplayMessage = {
+    role: 'assistant',
+    content: '<think>\nweighing',
+  };
+  const screen = await renderAssistant(message, { isStreaming: true });
+  expect(
+    screen.container.queryAll(node => node.type === 'ShimmerText'),
+  ).toHaveLength(0);
+  expect(
+    screen.getByLabelText('components.messageListItem.viewThinking'),
+  ).toBeTruthy();
+});
+
 test('shows no thinking label once the message has content', async () => {
   const message: DisplayMessage = { role: 'assistant', content: 'streaming…' };
   const screen = await renderAssistant(message, { isStreaming: true });
@@ -495,6 +523,20 @@ describe('web search block', () => {
     used: true,
     read: true,
   };
+
+  test('after the search, a template-opened turn shimmers until its reasoning starts', async () => {
+    // The search ends by writing its sources and the opening tag into the row;
+    // the grounded prompt then prefills for seconds before the first token.
+    const screen = await renderAssistant(
+      { role: 'assistant', content: '<think>', webSources: [forecast] },
+      { isStreaming: true },
+    );
+
+    const [shimmer] = screen.container.queryAll(
+      node => node.type === 'ShimmerText',
+    );
+    expect(shimmer.props.text).toBe('components.messageListItem.thinking');
+  });
 
   test('a finished answer with sources offers a book button next to copy', async () => {
     const screen = await renderAssistant({

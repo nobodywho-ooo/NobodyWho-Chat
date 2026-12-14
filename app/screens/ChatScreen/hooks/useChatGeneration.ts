@@ -417,7 +417,12 @@ export function useChatGeneration({
       timeToFirstToken?: number;
       webSearchMs?: number;
     }) => {
-      if (!hasMessageContent(accumulated)) {
+      const hasContent = hasMessageContent(accumulated);
+
+      // A turn stopped or failed after calling tools but before any text still
+      // keeps its row: the user saw the tool blocks, and nobodywho's history
+      // already holds the calls and their results.
+      if (!hasContent && turnToolCalls.length === 0) {
         setMessages(prev =>
           prev.filter(message => message.uid !== assistantUid),
         );
@@ -427,7 +432,9 @@ export function useChatGeneration({
 
       await persist({
         role: 'assistant',
-        content: accumulated,
+        // A lone opening delimiter from createThinkOpenWriter is not an answer:
+        // stored, it would be replayed to the model as the assistant's text.
+        content: hasContent ? accumulated : '',
         documentsPath: [],
         toolInvocations: turnToolCalls,
         webSources: turnWebSources,
