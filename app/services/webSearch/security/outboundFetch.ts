@@ -140,13 +140,54 @@ const ipv6Groups = (host: string): number[] | null => {
   return [...left, ...Array<number>(gap).fill(0), ...right];
 };
 
+// The well-known NAT64 prefix (64:ff9b::/96): the last 32 bits are the IPv4
+// address the gateway forwards to, LAN ones included.
+const NAT64_PREFIX = [0x64, 0xff9b, 0, 0, 0, 0];
+
+// Public names that resolve to 127.0.0.1, for every subdomain too.
+const LOOPBACK_DOMAINS = ['localhost', 'localtest.me', 'lvh.me'];
+
+const IPV4_OCTET = /^\d{1,3}$/;
+
+const isPrivateOctetRun = (parts: string[]): boolean =>
+  parts.some((_, start) => {
+    const run = parts.slice(start, start + 4);
+
+    return (
+      run.length === 4 &&
+      run.every(part => IPV4_OCTET.test(part) && Number(part) <= 0xff) &&
+      isPrivateIPv4(Number(run[0]), Number(run[1]))
+    );
+  });
+
+// Wildcard DNS services (nip.io, sslip.io and their many clones) answer a name
+// that spells an address with that address: `10.0.0.1.nip.io` or
+// `app-192-168-1-1.sslip.io` reach the LAN with no IP literal in the url. The
+// spelling is caught wherever it sits in the name, since the services differ.
+const spellsPrivateIPv4 = (host: string): boolean => {
+  const labels = host.split('.');
+
+  return (
+    isPrivateOctetRun(labels) ||
+    labels.some(label => isPrivateOctetRun(label.split('-')))
+  );
+};
+
+// Judges the name alone: JS can't resolve it, so a public name whose DNS
+// points at a private address still gets through. What it catches is every
+// literal form, the names that are loopback by definition, and the wildcard
+// DNS spellings above.
 export const isPrivateHost = (rawHost: string): boolean => {
   const host = rawHost
     .toLowerCase()
     .replace(/^\[|\]$/g, '')
     .replace(/\.$/, '');
 
-  if (host === 'localhost' || host.endsWith('.localhost')) {
+  if (
+    LOOPBACK_DOMAINS.some(
+      domain => host === domain || host.endsWith(`.${domain}`),
+    )
+  ) {
     return true;
   }
 
@@ -178,8 +219,9 @@ export const isPrivateHost = (rawHost: string): boolean => {
     const mapped =
       groups.slice(0, 5).every(group => group === 0) &&
       (groups[5] === 0 || groups[5] === 0xffff);
+    const nat64 = NAT64_PREFIX.every((group, index) => groups[index] === group);
 
-    if (!mapped) {
+    if (!mapped && !nat64) {
       return false;
     }
 
@@ -196,7 +238,7 @@ export const isPrivateHost = (rawHost: string): boolean => {
     return true;
   }
 
-  return false;
+  return spellsPrivateIPv4(host);
 };
 
 const ASCII_HOST = /^[\x21-\x7e]*$/;
@@ -272,6 +314,8 @@ export const fetchTextWithLimit = (
     }
     signal?.addEventListener('abort', onAbort);
 
+    // XHR follows redirects natively and only shows where they ended: a hop
+    // through a private address on the way to a public one isn't seen here.
     const refusePrivateRedirect = (): boolean => {
       const finalUrl = xhr.responseURL;
 
