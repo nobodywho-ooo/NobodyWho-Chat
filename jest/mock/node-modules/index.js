@@ -244,13 +244,16 @@ jest.mock('expo-audio', () => {
 
 // react-native-gesture-handler's native module isn't available under Jest, and
 // the real entrypoint calls TurboModuleRegistry.getEnforcing on import. Stub the
-// pieces the modals use: the usePanGesture hook (returns the config as an inert
-// gesture) and pass-through GestureDetector / GestureHandlerRootView wrappers,
-// plus the RNGH ScrollView (mapped to RN's) that MessageStarters renders.
+// pieces the modals and the chat tab bar use: the gesture hooks (each returns
+// its config as an inert gesture, a composition the list of them), pass-through
+// GestureDetector / GestureHandlerRootView wrappers, and the RNGH ScrollView
+// (mapped to RN's) that MessageStarters renders.
 jest.mock('react-native-gesture-handler', () => {
   const mockReact = require('react');
   return {
     usePanGesture: config => config,
+    useLongPressGesture: config => config,
+    useSimultaneousGestures: (...gestures) => gestures,
     GestureDetector: ({ children }) =>
       mockReact.createElement(mockReact.Fragment, null, children),
     GestureHandlerRootView: ({ children }) =>
@@ -280,18 +283,21 @@ jest.mock('react-native-reanimated', () => {
       // The animated wrapper adds nothing renderable: render the component as is.
       createAnimatedComponent: Component => Component,
     },
-    useSharedValue: initial => ({
-      value: initial,
-      get() {
-        return this.value;
-      },
-      set(next) {
-        this.value = next;
-      },
-    }),
+    // One value per component, kept across renders like the real hook.
+    useSharedValue: initial =>
+      require('react').useState(() => ({
+        value: initial,
+        get() {
+          return this.value;
+        },
+        set(next) {
+          this.value = next;
+        },
+      }))[0],
     useAnimatedStyle: () => ({}),
     useAnimatedReaction: () => {},
     withTiming: value => value,
+    withSpring: value => value,
     withRepeat: animation => animation,
     withSequence: (...animations) => animations[animations.length - 1],
     withDelay: (_delay, animation) => animation,
