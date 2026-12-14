@@ -111,9 +111,10 @@ export class WebViewScrapeProvider implements WebSearchProvider {
     if (message.type === 'serp-challenge') {
       if (!this.challengeActive) {
         clearTimeout(this.pending.timer);
-        this.pending.timer = setTimeout(() => {
-          this.settle([], null);
-        }, SCRAPE_CHALLENGE_TIMEOUT_MS);
+        this.pending.timer = setTimeout(
+          () => this.skipEngine(),
+          SCRAPE_CHALLENGE_TIMEOUT_MS,
+        );
         this.challengeActive = true;
         this.host?.onChallenge?.();
       }
