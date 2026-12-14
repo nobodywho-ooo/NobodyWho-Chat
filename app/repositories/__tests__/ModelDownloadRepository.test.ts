@@ -6,6 +6,7 @@ import {
   createModelDownload,
   updateModelDownloadParts,
   getModelDownloads,
+  getModelDownload,
   deleteModelDownload,
 } from '../ModelDownloadRepository';
 
@@ -106,6 +107,35 @@ describe('getModelDownloads', () => {
       'SELECT * FROM model_downloads ORDER BY model_id',
     );
     expect(downloads).toEqual([{ model, partsProgress }]);
+  });
+});
+
+describe('getModelDownload', () => {
+  test('reads the row of one model in a transaction, behind earlier writes', async () => {
+    const model = buildModel(3);
+    const partsProgress = [part({ progress: 0.4 })];
+    db.execute.mockResolvedValue({
+      rows: [
+        {
+          model_id: 3,
+          model: JSON.stringify(model),
+          parts_progress: JSON.stringify(partsProgress),
+        },
+      ],
+    });
+
+    const download = await getModelDownload(3);
+
+    expect(db.transaction).toHaveBeenCalled();
+    expect(db.execute).toHaveBeenCalledWith(
+      'SELECT * FROM model_downloads WHERE model_id = ?',
+      [3],
+    );
+    expect(download).toEqual({ model, partsProgress });
+  });
+
+  test('is undefined once the row is gone', async () => {
+    expect(await getModelDownload(3)).toBeUndefined();
   });
 });
 

@@ -4,6 +4,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import {
   createModelDownload,
   deleteModelDownload,
+  getModelDownload,
   getModelDownloads,
   insertModel,
   updateModelDownloadParts,
@@ -16,7 +17,7 @@ import {
   log,
   stopModelTransfers,
 } from 'helpers';
-import { ModelPipeline } from 'types';
+import { Model, ModelDownload, ModelPipeline } from 'types';
 import {
   cachedCatalogueModel,
   finishDownloadActivity,
@@ -40,6 +41,7 @@ jest.mock('repositories', () => ({
   createModelDownload: jest.fn(async () => true),
   deleteModelDownload: jest.fn(async () => {}),
   getModelDownloads: jest.fn(async () => []),
+  getModelDownload: jest.fn(async () => undefined),
   insertModel: jest.fn(async () => {}),
   updateModelDownloadParts: jest.fn(async () => {}),
 }));
@@ -79,6 +81,7 @@ jest.mock('helpers', () => ({
 }));
 
 const mockGetModelDownloads = getModelDownloads as jest.Mock;
+const mockGetModelDownload = getModelDownload as jest.Mock;
 const mockDeleteModelDownload = deleteModelDownload as jest.Mock;
 const mockInsertModel = insertModel as jest.Mock;
 const mockDownloadModelPart = downloadModelPart as jest.Mock;
@@ -90,8 +93,13 @@ const mockCachedCatalogueModel = cachedCatalogueModel as jest.Mock;
 const mockReportDownloadActivity = reportDownloadActivity as jest.Mock;
 const mockFinishDownloadActivity = finishDownloadActivity as jest.Mock;
 
-// A pending download for a single-part model, keyed by a unique id per test so
-// the module-level `activeDownloads` map can't leak state between tests.
+// The download rows in the database: a run reads its row again before it
+// starts, so it finds the one the test created, or none once it is deleted.
+const storedDownloads = new Map<number, ModelDownload>();
+
+// A pending download for a single-part model, stored in the database, keyed by
+// a unique id per test so the module-level `activeDownloads` map can't leak
+// state between tests.
 const pendingDownload = (
   id: number,
   pipeline: ModelPipeline = ModelPipeline.textGeneration,
@@ -109,10 +117,12 @@ const pendingDownload = (
       },
     ],
   });
-  return {
+  const download = {
     model,
     partsProgress: model.parts.map(part => ({ ...part, progress: 0 })),
   };
+  storedDownloads.set(id, download);
+  return download;
 };
 
 beforeEach(() => {
@@ -120,7 +130,22 @@ beforeEach(() => {
   // clearAllMocks keeps implementations, so undo a previous test's rejection.
   mockInsertModel.mockResolvedValue(undefined);
   mockGetModelDownloads.mockResolvedValue([]);
-  (createModelDownload as jest.Mock).mockResolvedValue(true);
+  storedDownloads.clear();
+  mockGetModelDownload.mockImplementation(async (modelId: number) =>
+    storedDownloads.get(modelId),
+  );
+  (createModelDownload as jest.Mock).mockImplementation(
+    async (model: Model) => {
+      storedDownloads.set(model.id, {
+        model,
+        partsProgress: model.parts.map(part => ({ ...part, progress: 0 })),
+      });
+      return true;
+    },
+  );
+  mockDeleteModelDownload.mockImplementation(async (modelId: number) => {
+    storedDownloads.delete(modelId);
+  });
   (updateModelDownloadParts as jest.Mock).mockResolvedValue(undefined);
   (setAppState as jest.Mock).mockResolvedValue(undefined);
   (getAppState as jest.Mock).mockReturnValue({ modelIdInUse: 1 });
@@ -623,6 +648,149 @@ test('a restart waits for the stop of a download that had no loop running', asyn
   } finally {
     mockDeleteModelDirectory.mockImplementation(() => {});
   }
+});
+
+// Lets every promise chain the mocks started run to its end.
+const settle = () =>
+  act(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
+
+test('a Stop that lands while the pending downloads are read does not bring the model back', async () => {
+  // No chat model yet: a model installed by mistake would also take the slot.
+  (getAppState as jest.Mock).mockReturnValue({});
+  const onArrival = jest.fn();
+  const unsubscribe = subscribeChatModelArrival(onArrival);
+  const download = pendingDownload(180);
+  mockDownloadModelPart.mockResolvedValue('/docs/models/180/model-180.gguf');
+  // The resume (the app just came back) read the row before the Stop deleted
+  // it, and gets the answer after.
+  let answerRead: (downloads: ModelDownload[]) => void = () => {};
+  mockGetModelDownloads.mockImplementationOnce(
+    () =>
+      new Promise(resolve => {
+        answerRead = resolve;
+      }),
+  );
+
+  const { result } = await renderHook(() => {
+    useResumeModelDownloads();
+    return useModelDownloader();
+  });
+  await waitFor(() => expect(mockGetModelDownloads).toHaveBeenCalled());
+  expect(isDownloadActive(180)).toBe(false);
+
+  await act(async () => {
+    await result.current.stopDownload(download.model);
+    answerRead([download]);
+  });
+  await settle();
+
+  expect(mockDownloadModelPart).not.toHaveBeenCalled();
+  expect(mockInsertModel).not.toHaveBeenCalled();
+  expect(mockSetAppState).not.toHaveBeenCalled();
+  expect(onArrival).not.toHaveBeenCalled();
+  expect(isDownloadActive(180)).toBe(false);
+  unsubscribe();
+});
+
+test('a Stop that lands while a run reads its row again keeps it from starting', async () => {
+  const download = pendingDownload(181);
+  mockDownloadModelPart.mockResolvedValue('/docs/models/181/model-181.gguf');
+  // The row is read before the Stop deletes it, and the answer comes after.
+  let answerRead: (row: ModelDownload | undefined) => void = () => {};
+  mockGetModelDownload.mockImplementationOnce(
+    () =>
+      new Promise(resolve => {
+        answerRead = resolve;
+      }),
+  );
+
+  const { result } = await renderHook(() => useModelDownloader());
+  let run: Promise<void> = Promise.resolve();
+  await act(async () => {
+    // As downloadCurated does, with the row it last rendered.
+    run = result.current.resumeDownload(download);
+  });
+  await waitFor(() => expect(mockGetModelDownload).toHaveBeenCalledWith(181));
+
+  await act(async () => {
+    await result.current.stopDownload(download.model);
+    answerRead(download);
+    await run;
+  });
+
+  expect(mockDownloadModelPart).not.toHaveBeenCalled();
+  expect(mockInsertModel).not.toHaveBeenCalled();
+  expect(isDownloadActive(181)).toBe(false);
+});
+
+test('a run handed a row replaced since (stopped, then started again) goes by the new row', async () => {
+  // The row as it is now: started again, at 0%.
+  const download = pendingDownload(182);
+  // The caller's copy predates the Stop: its part was done, but the Stop
+  // deleted the file.
+  const stale = {
+    ...download,
+    partsProgress: download.partsProgress.map(part => ({
+      ...part,
+      progress: 1,
+      path: '/docs/models/182/deleted.gguf',
+    })),
+  };
+  mockDownloadModelPart.mockResolvedValue('/docs/models/182/model-182.gguf');
+
+  const { result } = await renderHook(() => useModelDownloader());
+  await act(async () => {
+    await result.current.resumeDownload(stale);
+  });
+
+  expect(mockDownloadModelPart).toHaveBeenCalledTimes(1);
+  expect(mockInsertModel.mock.calls[0][0].parts[0].path).toBe(
+    '/docs/models/182/model-182.gguf',
+  );
+});
+
+test('a model tapped again while its refused download is being dropped downloads again', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const { model } = pendingDownload(183);
+  // The dropped download's transfers take a while to stop.
+  let endCleanup: () => void = () => {};
+  (stopModelTransfers as jest.Mock).mockImplementationOnce(
+    () =>
+      new Promise<void>(resolve => {
+        endCleanup = resolve;
+      }),
+  );
+  mockDownloadModelPart
+    .mockRejectedValueOnce(
+      new HttpStatusError('HEAD https://x/model-183.gguf returned 404', 404),
+    )
+    .mockResolvedValue('/docs/models/183/model-183.gguf');
+
+  const { result } = await renderHook(() => useModelDownloader());
+  let dropped: Promise<void> = Promise.resolve();
+  await act(async () => {
+    dropped = result.current.startDownload(model);
+  });
+  await waitFor(() => expect(stopModelTransfers).toHaveBeenCalledWith(183));
+
+  let tappedAgain: Promise<void> = Promise.resolve();
+  await act(async () => {
+    tappedAgain = result.current.startDownload(model);
+  });
+  await act(async () => {
+    endCleanup();
+    await dropped;
+    await tappedAgain;
+  });
+
+  expect(mockDownloadModelPart).toHaveBeenCalledTimes(2);
+  expect(mockInsertModel).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 183 }),
+  );
+  // The Live Activity still ends the dropped download as a failure.
+  expect(mockFinishDownloadActivity).toHaveBeenCalledWith(183, 'failed');
+  expect(isDownloadActive(183)).toBe(false);
+  alert.mockRestore();
 });
 
 // The background rules need the AppState listener, so they are covered by the
