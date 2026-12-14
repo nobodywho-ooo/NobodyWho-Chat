@@ -85,3 +85,6 @@ sentry.properties
 fastlane/report.xml
 fastlane/README.md
 *.p8
+
+# Watchman sync cookies
+.watchman-cookie-*
