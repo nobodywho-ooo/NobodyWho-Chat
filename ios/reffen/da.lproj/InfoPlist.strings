@@ -1,0 +1,5 @@
+/* Shown when the app first asks for the camera. */
+"NSCameraUsageDescription" = "Tillad Local AI at bruge kameraet til at tage billeder til dine chats.";
+
+/* Shown when the app first asks for the microphone. */
+"NSMicrophoneUsageDescription" = "Tillad Local AI at bruge mikrofonen til at omdanne din tale til tekst.";

@@ -28,7 +28,10 @@
     },
     "openMenu": "Menú",
     "showSidebar": "Mostrar barra lateral",
-    "hideSidebar": "Ocultar barra lateral"
+    "hideSidebar": "Ocultar barra lateral",
+    "tabs": {
+      "chat": "Chat"
+    }
   },
   "components": {
     "messageStarters": {

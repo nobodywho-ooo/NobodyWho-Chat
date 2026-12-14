@@ -1,0 +1,5 @@
+/* Shown when the app first asks for the camera. */
+"NSCameraUsageDescription" = "Permite que Local AI use la cámara para hacer fotos para tus chats.";
+
+/* Shown when the app first asks for the microphone. */
+"NSMicrophoneUsageDescription" = "Permite que Local AI use el micrófono para transcribir tu voz a texto.";
