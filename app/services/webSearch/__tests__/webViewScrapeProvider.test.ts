@@ -282,6 +282,33 @@ describe('WebViewScrapeProvider engine chain', () => {
 
     expect(await settle(promise)).toEqual([]);
   });
+
+  it('takes the challenge down when it times out, before the next engine loads', async () => {
+    const provider = new WebViewScrapeProvider();
+    const steps: string[] = [];
+    provider.attachHost({
+      navigate: (_url: string, nonce: number) => {
+        steps.push('navigate');
+        provider.handleMessage(
+          JSON.stringify(
+            steps.length === 1
+              ? { type: 'serp-challenge', nonce }
+              : { type: 'serp-results', results: [], nonce },
+          ),
+        );
+      },
+      reset: () => steps.push('reset'),
+    });
+
+    const promise = provider.search('warsaw weather');
+    await jest.advanceTimersByTimeAsync(0);
+    expect(steps).toEqual(['navigate']);
+
+    await jest.advanceTimersByTimeAsync(SCRAPE_CHALLENGE_TIMEOUT_MS);
+    expect(steps.slice(0, 3)).toEqual(['navigate', 'reset', 'navigate']);
+
+    expect(await settle(promise)).toEqual([]);
+  });
 });
 
 describe('WebViewScrapeProvider — one navigation, one answer', () => {

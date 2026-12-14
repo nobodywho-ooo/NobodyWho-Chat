@@ -125,10 +125,14 @@ export const useScrapeHost = () => {
       navigate: (uri, nonce) =>
         setNav(prev => ({ uri, nonce, key: (prev?.key ?? 0) + 1 })),
 
+      // With no page loaded there is no challenge either; the flag is cleared
+      // here too, or the next engine's page would be read as still challenged
+      // (no empty report) and sit out the whole page-load timeout.
       reset: () => {
         setNav(null);
         setExplaining(false);
         setRevealed(false);
+        useWebSearchStore.getState().setChallengeActive(false);
       },
       onChallenge: () => {
         const current = useWebSearchStore.getState();

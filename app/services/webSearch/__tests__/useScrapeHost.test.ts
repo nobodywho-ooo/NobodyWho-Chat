@@ -156,6 +156,24 @@ describe('useScrapeHost', () => {
     expect(result.current.explainerVisible).toBe(false);
   });
 
+  it('clears the challenge flag and the revealed page when the provider resets (a challenge timed out)', async () => {
+    useWebSearchStore.getState().updateChallengePolicy('reveal');
+    const { result } = await renderHook(() => useScrapeHost());
+
+    await act(async () => {
+      registeredHost().onChallenge();
+    });
+    expect(useWebSearchStore.getState().challengeActive).toBe(true);
+
+    await act(async () => {
+      registeredHost().reset();
+    });
+
+    expect(result.current.revealed).toBe(false);
+    expect(result.current.explainerVisible).toBe(false);
+    expect(useWebSearchStore.getState().challengeActive).toBe(false);
+  });
+
   it('hides and clears the challenge flag on a non-challenge message', async () => {
     (parseSerpMessage as jest.Mock).mockReturnValue({ type: 'serp-results' });
     useWebSearchStore.setState({ challengeActive: true });
