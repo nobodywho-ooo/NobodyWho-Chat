@@ -255,7 +255,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   });
   const { clearAllAttachments } = attachments;
 
-  const { isStreaming, handleSend, stopStreaming } = useChatGeneration({
+  const generation = useChatGeneration({
     chat: slots.chat.ref,
     thinking,
     ingestsImage: canAttachImage,
@@ -271,6 +271,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     onTurnStart: list.anchorSentMessage,
     webSearch,
   });
+  const { isStreaming, streamingUid, handleSend, stopStreaming } = generation;
 
   useKeepAwakeWhile(isStreaming, { requireFocus: false });
 
@@ -352,7 +353,9 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
         <ContentColumn column={column}>
           <MessageListItem
             message={item}
-            isStreaming={isStreaming && index === messages.length - 1}
+            isStreaming={
+              streamingUid !== undefined && item.uid === streamingUid
+            }
             messageId={messageId}
             canPlayAudio={canPlayAudio}
             isAudioLoading={audioLoadingId === messageId}
@@ -365,8 +368,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     },
     [
       column,
-      isStreaming,
-      messages.length,
+      streamingUid,
       canPlayAudio,
       audioLoadingId,
       audioPlayingId,
@@ -379,20 +381,12 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const listExtraData = useMemo(
     () => ({
       column,
-      isStreaming,
-      lastIndex: messages.length - 1,
+      streamingUid,
       canPlayAudio,
       audioLoadingId,
       audioPlayingId,
     }),
-    [
-      column,
-      isStreaming,
-      messages.length,
-      canPlayAudio,
-      audioLoadingId,
-      audioPlayingId,
-    ],
+    [column, streamingUid, canPlayAudio, audioLoadingId, audioPlayingId],
   );
 
   const hasMessages = messages.length > 0;

@@ -2,6 +2,7 @@ import React from 'react';
 import { Alert } from 'react-native';
 import { fireEvent, render, act } from '@testing-library/react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
+import { StreamdownText } from 'react-native-streamdown';
 import { Prompt } from 'react-native-nobodywho';
 import { deleteAsync, getInfoAsync } from 'expo-file-system/legacy';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -1161,6 +1162,79 @@ test('switching conversation drops the anchor and jumps to the latest message', 
   // Rows are keyed by index, so the outgoing conversation's measured heights
   // would otherwise be reused for the incoming one's rows.
   expect(mockClearCaches).toHaveBeenCalledWith({ mode: 'sizes' });
+});
+
+test('a conversation opened under a running turn shows its last answer as finished', async () => {
+  let releaseAnswer: () => void = () => {};
+  const answerGate = new Promise<void>(resolve => {
+    releaseAnswer = resolve;
+  });
+  mockChat.ask.mockImplementation(async function* () {
+    yield 'Hel';
+    await answerGate;
+    yield 'lo';
+  });
+  const screen = await render(
+    <ChatScreen
+      conversationId={7}
+      messages={[]}
+      onConversationCreated={jest.fn()}
+    />,
+  );
+
+  await act(() => inputBar(screen).props.onChangeText('hi'));
+  let sending: Promise<void> = Promise.resolve();
+  await act(async () => {
+    sending = inputBar(screen).props.onSend();
+  });
+
+  // The turn's own answer is the one streaming: drawn live, no copy button.
+  expect(jest.mocked(StreamdownText).mock.lastCall?.[0].markdown).toBe('Hel');
+  expect(screen.queryByLabelText('components.messageListItem.copy')).toBeNull();
+  jest.mocked(StreamdownText).mockClear();
+  jest.mocked(EnrichedMarkdownText).mockClear();
+
+  // Another conversation is opened while the turn still runs. Its last row is
+  // a finished answer, not the turn's: it keeps its copy and sources buttons.
+  await screen.rerender(
+    <ChatScreen
+      conversationId={9}
+      messages={[
+        { uid: 'row:1', role: 'user', content: 'Earlier question' },
+        {
+          uid: 'row:2',
+          role: 'assistant',
+          content: 'Earlier answer',
+          webSources: [
+            {
+              name: 'Example',
+              url: 'https://example.com',
+              used: true,
+              read: true,
+            },
+          ],
+        },
+      ]}
+      onConversationCreated={jest.fn()}
+    />,
+  );
+
+  expect(inputBar(screen).props.isStreaming).toBe(true);
+  expect(StreamdownText).not.toHaveBeenCalled();
+  expect(jest.mocked(EnrichedMarkdownText).mock.lastCall?.[0].markdown).toBe(
+    'Earlier answer',
+  );
+  expect(
+    screen.getByLabelText('components.messageListItem.copy'),
+  ).toBeOnTheScreen();
+  expect(
+    screen.getByLabelText('components.messageListItem.showSources'),
+  ).toBeOnTheScreen();
+
+  await act(async () => {
+    releaseAnswer();
+    await sending;
+  });
 });
 
 test('reloading the shown conversation resets the list layout', async () => {

@@ -143,6 +143,10 @@ export function useChatGeneration({
 }: UseChatGenerationOptions) {
   const { t } = useTranslation();
   const [isStreaming, setIsStreaming] = useState(false);
+  // The running turn's answer row, named by uid rather than list position: the
+  // screen may switch to another conversation under the turn, and its last row
+  // is then someone else's message.
+  const [turnUid, setTurnUid] = useState<string | undefined>(undefined);
   const stopRequestedRef = useRef(false);
   const searchAbortRef = useRef<AbortController | null>(null);
 
@@ -240,6 +244,7 @@ export function useChatGeneration({
     stopRequestedRef.current = false;
     abandonedRef.current = false;
     useWebSearchStore.getState().resetTrace();
+    setTurnUid(assistantUid);
     setIsStreaming(true);
 
     const dropOptimisticTurn = () =>
@@ -730,5 +735,10 @@ export function useChatGeneration({
     haltGeneration();
   };
 
-  return { isStreaming, handleSend, stopStreaming };
+  return {
+    isStreaming,
+    streamingUid: isStreaming ? turnUid : undefined,
+    handleSend,
+    stopStreaming,
+  };
 }
