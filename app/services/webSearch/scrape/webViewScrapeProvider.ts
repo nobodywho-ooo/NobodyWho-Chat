@@ -111,9 +111,6 @@ export class WebViewScrapeProvider implements WebSearchProvider {
     if (message.type === 'serp-challenge') {
       if (!this.challengeActive) {
         clearTimeout(this.pending.timer);
-        // An unanswered challenge is skipped the way the user's Skip does it,
-        // host reset included: otherwise the next engine loads under the
-        // explainer or the revealed page, still flagged as challenged.
         this.pending.timer = setTimeout(
           () => this.skipEngine(),
           SCRAPE_CHALLENGE_TIMEOUT_MS,
