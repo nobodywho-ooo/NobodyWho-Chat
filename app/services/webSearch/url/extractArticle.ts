@@ -215,7 +215,7 @@ const extractMetaTags = (html: string): Map<string, string> => {
 const TITLE_CLOSE = /<\/title>/gi;
 const UNCLOSED_TITLE_MAX_CHARS = 300;
 
-// Avoid potentially expensive const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+// Avoid potentially expensive, instead of const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
 const titleElementText = (html: string): string | undefined => {
   const open = html.search(/<title/i);
 
