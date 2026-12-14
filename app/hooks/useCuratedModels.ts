@@ -157,9 +157,6 @@ export const useCuratedModels = (
         return 'done';
       }
 
-      // Downloads still transferring are left to finish. An interrupted one (it
-      // failed, e.g. offline, and its row waits for the next return to the
-      // app) is resumed below as a batch, so a retry actually retries.
       if (
         availability.kind === 'inProgress' &&
         availability.downloads.every(({ model }) => isDownloadActive(model.id))
@@ -183,8 +180,6 @@ export const useCuratedModels = (
         ...pending.map(({ model }) => model),
       ];
 
-      // Only new downloads need room: resumed ones had theirs checked when
-      // they started.
       if (modelsToDownload.length > 0) {
         const spaceCheck = checkDiskSpaceForModels(modelsToDownload, downloads);
 
