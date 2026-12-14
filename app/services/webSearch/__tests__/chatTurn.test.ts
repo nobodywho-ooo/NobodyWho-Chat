@@ -2,6 +2,7 @@ import type { ChatEngine as Chat } from '../../ai/chatEngine';
 import { APPLE_FOUNDATION_MODEL_ID, type Model } from 'types';
 
 import {
+  PLANNER_REPLY_MAX_CHARS,
   prepareWebSearchTurn,
   restoreChatForTurn,
   restoreWebSearchTurn,
@@ -210,6 +211,30 @@ describe('prepareWebSearchTurn', () => {
       ],
       { templateVariables: { enable_thinking: false } },
     );
+  });
+
+  it('ends a planner reply that runs past any plan', async () => {
+    let planned: string | undefined;
+    // A model that never emits end-of-sequence: one token after another.
+    const chat = makeChat({
+      complete: jest.fn(async function* () {
+        while (true) {
+          yield 'and so on ';
+        }
+      }),
+    });
+    runWebSearchMock.mockImplementation(async ({ generate }) => {
+      planned = await generate([
+        { role: 'user', content: 'Weather in Paris tomorrow?' },
+      ]);
+      return { context: [], sourceDocuments: [], telemetry };
+    });
+
+    await prepare(chat);
+
+    expect(planned!.length).toBeGreaterThanOrEqual(PLANNER_REPLY_MAX_CHARS);
+    expect(planned!.length).toBeLessThan(PLANNER_REPLY_MAX_CHARS + 20);
+    expect(chat.stopGeneration).toHaveBeenCalled();
   });
 
   it('tells the model not to guess, and says so, when the search found nothing', async () => {
