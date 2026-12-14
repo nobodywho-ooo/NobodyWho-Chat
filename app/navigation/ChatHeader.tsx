@@ -305,7 +305,6 @@ export const ChatHeaderTitle = () => {
   const { colors } = useStyled();
   const { modelIdInUse } = useAppState();
   const { models } = useModels();
-  const { slots } = useAiService();
 
   const chevronIconSize = fontSizes.h4 + (isIOS ? -4 : 4);
   const model = models.find(({ id }) => id === modelIdInUse);
@@ -314,13 +313,13 @@ export const ChatHeaderTitle = () => {
   const canChangeModel =
     models.filter(({ pipeline }) => isChatPipeline(pipeline)).length >= 2;
 
+  // Opening the picker leaves the answer running: picking a model stops it.
   const handlePress = useCallback(() => {
-    slots.chat.ref.current?.stopGeneration();
     router.push({
       pathname: Routes.downloadedModels,
       params: { canDelete: 'false' },
     });
-  }, [slots]);
+  }, []);
 
   if (!model?.name) {
     return isIOS ? <EmptyHeaderTitle /> : null;
