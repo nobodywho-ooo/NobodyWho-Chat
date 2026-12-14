@@ -2,7 +2,7 @@ import { log as logHelper } from 'helpers';
 
 import type { WebSearchResult } from '../types';
 import type { WebSearchProvider } from '../types';
-import type { WebEmbeddings } from '../embeddings';
+import { createEncoderEmbeddings, type WebEmbeddings } from '../embeddings';
 
 jest.mock('../text/textSplitter', () => ({
   RecursiveCharacterTextSplitter: jest
@@ -740,7 +740,8 @@ describe('runWebSearch', () => {
       });
 
       expect(out.telemetry.rounds).toHaveLength(2);
-      expect(retrieveWebPassages).toHaveBeenCalledTimes(2);
+      // The first round read no page, so it had nothing to score.
+      expect(retrieveWebPassages).toHaveBeenCalledTimes(1);
       const mergedCall = (retrieveWebPassages as jest.Mock).mock.calls.at(-1)!;
       const scored = mergedCall[0] as { url: string; content?: string }[];
       expect(scored.map(result => result.url)).toContain(
@@ -999,6 +1000,86 @@ describe('runWebSearch', () => {
 
     expect(calls.count).toBeGreaterThan(0);
     expect(order).toEqual(['offload', 'embed', 'restore']);
+  });
+
+  it.each([
+    ['reports it could not', async () => false],
+    [
+      'throws',
+      async (): Promise<boolean> => {
+        throw new Error('out of memory');
+      },
+    ],
+  ])(
+    'keeps the pages it read when the embedding model load %s',
+    async (_, load) => {
+      const provider = new MockProvider({
+        'warsaw weather': [weatherPage('https://weather.example/1')],
+      });
+      const embeddings = createEncoderEmbeddings({
+        load,
+        release: jest.fn(),
+        borrow: async () => undefined,
+        prefixes: { query: '', document: '' },
+      });
+
+      const out = await runWebSearch({
+        query: 'warsaw weather',
+        history: [],
+        provider,
+        embeddings,
+        embeddingModelReady: true,
+        generate: noGen,
+        today: '2026-07-20',
+      });
+
+      expect(out.sourceDocuments).toHaveLength(1);
+      expect(out.context.join('\n')).toContain('weather');
+    },
+  );
+
+  it('does not load the embedding model when no page gave any text', async () => {
+    const provider = new MockProvider({});
+
+    await runWebSearch({
+      query: 'warsaw weather',
+      history: [],
+      provider,
+      embeddings: fakeEmbeddings,
+      embeddingModelReady: true,
+      generate: noGen,
+      today: '2026-07-20',
+    });
+
+    expect(provider.calls.length).toBeGreaterThan(0);
+    expect(fakeEmbeddings.runWithLoadedModel).not.toHaveBeenCalled();
+  });
+
+  it('does not load the embedding model once the search was stopped', async () => {
+    const controller = new AbortController();
+    const provider = new MockProvider({
+      'warsaw weather': [weatherPage('https://weather.example/1')],
+    });
+    const search = provider.search.bind(provider);
+    provider.search = async (query: string) => {
+      const found = await search(query);
+      controller.abort();
+      return found;
+    };
+
+    const out = await runWebSearch({
+      query: 'warsaw weather',
+      history: [],
+      provider,
+      embeddings: fakeEmbeddings,
+      embeddingModelReady: true,
+      generate: noGen,
+      signal: controller.signal,
+      today: '2026-07-20',
+    });
+
+    expect(out.telemetry.aborted).toBe('stopped');
+    expect(fakeEmbeddings.runWithLoadedModel).not.toHaveBeenCalled();
   });
 
   it('lean path (no embeddings) trusts extracted content and does not correct', async () => {
