@@ -12,6 +12,7 @@ import {
   KeyboardController,
   KeyboardEvents,
 } from 'react-native-keyboard-controller';
+import { streamedMessageStore } from 'hooks';
 import { Spacings } from 'style';
 import { DisplayMessage } from 'types';
 
@@ -240,6 +241,18 @@ export const useMessageListScroll = (
     }
     scrollToBottomNow(false);
   }, [following, streamedContent, scrollToBottomNow]);
+
+  // An answer being written reaches `messages` only once it is finished (see
+  // streamedMessageStore); until then its flushes are followed from the store.
+  const lastUid = messages[messages.length - 1]?.uid;
+  useEffect(() => {
+    if (!following || lastUid === undefined) {
+      return;
+    }
+    return streamedMessageStore.subscribe(lastUid, () =>
+      scrollToBottomNow(false),
+    );
+  }, [following, lastUid, scrollToBottomNow]);
 
   useEffect(() => {
     if (!following) {

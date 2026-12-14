@@ -1,4 +1,5 @@
 import React from 'react';
+import { useStreamedMessage } from 'hooks';
 import { DisplayMessage } from 'types';
 
 import { AssistantMessage } from './AssistantMessage/AssistantMessage';
@@ -17,7 +18,7 @@ interface MessageListItemProps {
 }
 
 export const MessageListItem: React.FC<MessageListItemProps> = ({
-  message,
+  message: listedMessage,
   isStreaming = false,
   messageId = '',
   canPlayAudio = false,
@@ -26,6 +27,9 @@ export const MessageListItem: React.FC<MessageListItemProps> = ({
   onPlayAudio,
   onStopAudio,
 }) => {
+  // An answer being written is read here, flush by flush, rather than handed
+  // down through the list: only this row renders for it, not the whole screen.
+  const message = useStreamedMessage(listedMessage);
   const { role, content } = message;
 
   if (role === 'user') {
