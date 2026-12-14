@@ -8,6 +8,8 @@ import { getMarkdownStyle } from 'helpers';
 import { useStyled, useThemeMode } from 'hooks';
 import { Spacings } from 'style';
 
+import { thinkingPreviewMarkdown } from './thinkingPreview';
+
 import { PlatformIcon } from '../../PlatformIcon/PlatformIcon';
 import { Text } from '../../Text/Text';
 
@@ -47,12 +49,10 @@ export const ThinkingBlock: React.FC<ThinkingBlockProps> = ({
     };
   }, [isDarkMode, colors.onSurfaceVariant]);
 
+  // Only the tail: the window shows four lines, and laying out the whole
+  // reasoning on every streamed flush grew with its length.
   const previewThinking = useMemo(
-    () =>
-      thinking
-        .split('\n')
-        .filter(line => line.trim().length > 0)
-        .join('\n'),
+    () => thinkingPreviewMarkdown(thinking),
     [thinking],
   );
 

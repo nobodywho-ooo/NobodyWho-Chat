@@ -4,6 +4,7 @@ import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 import { StreamdownText } from 'react-native-streamdown';
 
 import { ThinkingBlock } from '../AssistantMessage/ThinkingBlock';
+import { PREVIEW_TAIL_CHARS } from '../AssistantMessage/thinkingPreview';
 
 const mockStreamdown = StreamdownText as unknown as jest.Mock;
 const mockEnrichedMarkdown = EnrichedMarkdownText as unknown as jest.Mock;
@@ -39,6 +40,21 @@ test('streams the reasoning into the preview with blank lines stripped', async (
 
   expect(mockStreamdown).toHaveBeenCalled();
   expect(mockStreamdown.mock.calls[0][0].markdown).toBe('line one\nline two');
+});
+
+test('hands the renderer only the tail of long reasoning', async () => {
+  const lines = Array.from(
+    { length: 1000 },
+    (_, index) => `Step ${index}: weigh the next option.`,
+  );
+
+  await render(
+    <ThinkingBlock thinking={lines.join('\n\n')} active onPress={jest.fn()} />,
+  );
+
+  const markdown: string = mockStreamdown.mock.calls[0][0].markdown;
+  expect(lines.join('\n').endsWith(`\n${markdown}`)).toBe(true);
+  expect(markdown.length).toBeLessThan(3 * PREVIEW_TAIL_CHARS);
 });
 
 test('renders a finished thought without the streaming renderer', async () => {
