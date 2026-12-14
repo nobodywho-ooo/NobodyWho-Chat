@@ -427,8 +427,7 @@ test('a stop while the existing tasks are listed stops the kept transfer', async
 });
 
 test('parts starting together share one listing of the existing transfers', async () => {
-  // Like the library: each listing builds new task objects from its own
-  // snapshot, and only the latest ones receive the native events.
+  // Like the library: only the latest listing's tasks receive events.
   const ids = ['a.gguf', 'b.gguf'].map(fileName =>
     partTaskId(MODEL_ID, fileName),
   );
@@ -452,7 +451,7 @@ test('parts starting together share one listing of the existing transfers', asyn
   a.handlers.progress({ bytesDownloaded: 40, bytesTotal: 100 });
   expect(onProgress).toHaveBeenCalledWith(40, 100);
 
-  // Once settled, the next listing asks the OS again.
+  // Once settled, a new listing is taken.
   await stopModelTransfers(MODEL_ID);
   expect(downloader.getExistingDownloadTasks).toHaveBeenCalledTimes(2);
 });
