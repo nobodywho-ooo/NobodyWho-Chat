@@ -417,7 +417,9 @@ export function useChatGeneration({
       timeToFirstToken?: number;
       webSearchMs?: number;
     }) => {
-      if (!hasMessageContent(accumulated)) {
+      const hasContent = hasMessageContent(accumulated);
+
+      if (!hasContent && turnToolCalls.length === 0) {
         setMessages(prev =>
           prev.filter(message => message.uid !== assistantUid),
         );
@@ -427,7 +429,7 @@ export function useChatGeneration({
 
       await persist({
         role: 'assistant',
-        content: accumulated,
+        content: hasContent ? accumulated : '',
         documentsPath: [],
         toolInvocations: turnToolCalls,
         webSources: turnWebSources,

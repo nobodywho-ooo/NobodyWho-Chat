@@ -146,10 +146,12 @@ const AssistantMessageComponent: React.FC<AssistantMessageProps> = ({
   }
 
   const accentColor = copied ? colors.primary : colors.onSurfaceVariant;
+  const hasVisibleContent = thinking !== null || rest !== '';
+
   const isAwaitingResponse =
     isStreaming &&
     !isSearchingWeb &&
-    content.length === 0 &&
+    !hasVisibleContent &&
     toolInvocations.length === 0;
   const isThinkingActive = isStreaming && !isThinkingComplete;
   const canCopyAssistantText = !isStreaming && rest !== '';
