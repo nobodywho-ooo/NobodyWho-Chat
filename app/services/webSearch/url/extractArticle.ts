@@ -212,6 +212,9 @@ const extractMetaTags = (html: string): Map<string, string> => {
   return tags;
 };
 
+const TITLE_CLOSE = /<\/title>/gi;
+const UNCLOSED_TITLE_MAX_CHARS = 300;
+
 // Avoid potentially expensive const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
 const titleElementText = (html: string): string | undefined => {
   const open = html.search(/<title/i);
@@ -226,10 +229,20 @@ const titleElementText = (html: string): string | undefined => {
     return undefined;
   }
 
-  const rest = html.slice(textStart);
-  const close = rest.search(/<\/title>/i);
+  TITLE_CLOSE.lastIndex = textStart;
+  const close = TITLE_CLOSE.exec(html);
 
-  return close === -1 ? undefined : rest.slice(0, close);
+  if (close) {
+    return html.slice(textStart, close.index);
+  }
+
+  const nextTag = html.indexOf('<', textStart);
+  const end = nextTag === -1 ? html.length : nextTag;
+
+  return html.slice(
+    textStart,
+    Math.min(end, textStart + UNCLOSED_TITLE_MAX_CHARS),
+  );
 };
 
 const extractTitle = (

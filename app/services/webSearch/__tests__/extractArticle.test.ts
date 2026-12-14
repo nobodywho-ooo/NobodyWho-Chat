@@ -1105,6 +1105,20 @@ describe('extractArticle — hostile and malformed markup', () => {
     );
   });
 
+  it('takes an unclosed title up to the next tag, capped', async () => {
+    mockFetch(
+      `<html><head><title>Shop &amp; more</head><body>${paragraph}</body></html>`,
+    );
+    expect((await extractArticle('https://example.com/a')).title).toBe(
+      'Shop & more',
+    );
+
+    mockFetch(`<title>${'x'.repeat(1000)}`);
+    expect((await extractArticle('https://example.com/a')).title).toBe(
+      'x'.repeat(300),
+    );
+  });
+
   it('collects link texts past a page-long run of bare <a openers in linear time', () => {
     const third = URL_PARSE_MAX_CHARS / 3;
     expect(elapsedMs(() => linkTexts('<a '.repeat(third)))).toBeLessThan(1000);
