@@ -343,9 +343,7 @@ export function useChatGeneration({
     // per flush. It reaches the screen's state once, when the turn is over.
     let flushTimer: ReturnType<typeof setTimeout> | undefined;
     let lastRenderAt = 0;
-    // Set once the answer has been handed to the screen's state. From then on
-    // the row reads its list item, and a late publish would leave a store entry
-    // that nothing clears, shown over the finished message.
+    // Set once the answer has been handed to the screen's state.
     let settled = false;
 
     const cancelScheduledRender = () => {
@@ -382,10 +380,6 @@ export function useChatGeneration({
     };
 
     // Hands the answer as the row last showed it to the screen's state.
-    // Written by uid, never by position: the screen may have switched to
-    // another conversation under a running turn, and its last row is then
-    // someone else's message. A missing row means the turn is no longer on
-    // screen, so there is nothing to update.
     const settleAssistant = () => {
       settled = true;
       cancelScheduledRender();

@@ -27,8 +27,6 @@ export const MessageListItem: React.FC<MessageListItemProps> = ({
   onPlayAudio,
   onStopAudio,
 }) => {
-  // An answer being written is read here, flush by flush, rather than handed
-  // down through the list: only this row renders for it, not the whole screen.
   const message = useStreamedMessage(listedMessage);
   const { role, content } = message;
 

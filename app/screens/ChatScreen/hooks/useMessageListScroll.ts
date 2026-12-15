@@ -242,26 +242,23 @@ export const useMessageListScroll = (
     scrollToBottomNow(false);
   }, [following, streamedContent, scrollToBottomNow]);
 
-  // An answer being written reaches `messages` only once it is finished (see
-  // streamedMessageStore); until then its flushes are followed from the store.
+  // While following, keep the end in view as it moves
   const lastUid = messages[messages.length - 1]?.uid;
-  useEffect(() => {
-    if (!following || lastUid === undefined) {
-      return;
-    }
-    return streamedMessageStore.subscribe(lastUid, () =>
-      scrollToBottomNow(false),
-    );
-  }, [following, lastUid, scrollToBottomNow]);
-
   useEffect(() => {
     if (!following) {
       return;
     }
-    return listRef.current
-      ?.getState()
-      .listen('totalSize', () => scrollToBottomNow(false));
-  }, [following, scrollToBottomNow]);
+
+    const follow = () => scrollToBottomNow(false);
+    const unsubscribes = [
+      listRef.current?.getState().listen('totalSize', follow),
+      lastUid === undefined
+        ? undefined
+        : streamedMessageStore.subscribe(lastUid, follow),
+    ];
+
+    return () => unsubscribes.forEach(unsubscribe => unsubscribe?.());
+  }, [following, lastUid, scrollToBottomNow]);
 
   const anchorSentMessage = useCallback(
     (index: number) => {
