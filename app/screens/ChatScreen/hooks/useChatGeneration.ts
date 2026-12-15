@@ -75,11 +75,7 @@ const STREAM_RENDER_INTERVAL_MS = 50;
 // exchange as the history, so that turn is replayed over the snapshot with
 // `complete` instead.
 //
-// Sends nothing, and resolves undefined, once `abandoned` says another
-// conversation was opened: its history is loading into this same chat, and a
-// turn sent after that would land on it. No await sits between that check and
-// the send, so a switch either comes first and is caught here, or comes after
-// the send and is stopped while the answer streams.
+// Sends nothing, and resolves undefined, once `abandoned` says another conversation was opened
 const streamTurn = async (
   chat: ChatEngine,
   input: string | Prompt,
@@ -490,7 +486,6 @@ export function useChatGeneration({
     let answered = false;
     let digest: string | null = null;
 
-    // Outside the try below, so it settles the screen itself.
     const cannotAsk = () => chatReleased() || abandonedRef.current;
     const endBeforeAsk = async () => {
       unsubscribe();
@@ -499,7 +494,6 @@ export function useChatGeneration({
       setIsStreaming(false);
     };
 
-    // The chat may still be writing the previous turn's digest on this chat.
     await settleConversationDigest();
 
     if (cannotAsk()) {
@@ -554,9 +548,6 @@ export function useChatGeneration({
         }
 
         // Moved to another conversation mid-search: nothing to answer here.
-        // The history is left to the switch's reload: the search was aborted
-        // with the switch, so no planner completion lands after it, and the
-        // snapshot is the previous conversation's.
         if (abandonedRef.current) {
           if (webTurn?.chatWasBorrowed) {
             await restoreChatForTurn(activeChat, webTurn.snapshot);
@@ -616,9 +607,7 @@ export function useChatGeneration({
           break;
         }
 
-        // Moved to another conversation after the turn was sent. The
-        // navigator's stop is lost if it landed before nobodywho started this
-        // turn, so stop it again rather than answer into the reloading chat.
+        // Moved to another conversation after the turn was sent.
         if (abandonedRef.current) {
           haltGeneration();
           break;
