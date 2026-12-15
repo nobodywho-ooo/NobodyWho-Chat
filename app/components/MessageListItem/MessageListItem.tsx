@@ -1,4 +1,5 @@
 import React from 'react';
+import { useStreamedMessage } from 'hooks';
 import { DisplayMessage } from 'types';
 
 import { AssistantMessage } from './AssistantMessage/AssistantMessage';
@@ -17,7 +18,7 @@ interface MessageListItemProps {
 }
 
 export const MessageListItem: React.FC<MessageListItemProps> = ({
-  message,
+  message: listedMessage,
   isStreaming = false,
   messageId = '',
   canPlayAudio = false,
@@ -26,6 +27,7 @@ export const MessageListItem: React.FC<MessageListItemProps> = ({
   onPlayAudio,
   onStopAudio,
 }) => {
+  const message = useStreamedMessage(listedMessage);
   const { role, content } = message;
 
   if (role === 'user') {

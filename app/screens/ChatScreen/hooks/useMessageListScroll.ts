@@ -12,6 +12,7 @@ import {
   KeyboardController,
   KeyboardEvents,
 } from 'react-native-keyboard-controller';
+import { streamedMessageStore } from 'hooks';
 import { Spacings } from 'style';
 import { DisplayMessage } from 'types';
 
@@ -241,14 +242,23 @@ export const useMessageListScroll = (
     scrollToBottomNow(false);
   }, [following, streamedContent, scrollToBottomNow]);
 
+  // While following, keep the end in view as it moves
+  const lastUid = messages[messages.length - 1]?.uid;
   useEffect(() => {
     if (!following) {
       return;
     }
-    return listRef.current
-      ?.getState()
-      .listen('totalSize', () => scrollToBottomNow(false));
-  }, [following, scrollToBottomNow]);
+
+    const follow = () => scrollToBottomNow(false);
+    const unsubscribes = [
+      listRef.current?.getState().listen('totalSize', follow),
+      lastUid === undefined
+        ? undefined
+        : streamedMessageStore.subscribe(lastUid, follow),
+    ];
+
+    return () => unsubscribes.forEach(unsubscribe => unsubscribe?.());
+  }, [following, lastUid, scrollToBottomNow]);
 
   const anchorSentMessage = useCallback(
     (index: number) => {

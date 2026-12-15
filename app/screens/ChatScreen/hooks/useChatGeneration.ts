@@ -11,6 +11,7 @@ import {
   WebSource,
 } from 'types';
 import { getAppState, subscribeAppState } from 'database';
+import { streamedMessageStore } from 'hooks';
 import {
   getConversationDigest,
   insertConversation,
@@ -337,12 +338,13 @@ export function useChatGeneration({
     );
     let accumulated = thinkOpenWriter.write('turn', '');
 
-    // Written by uid, never by position: the screen may have switched to
-    // another conversation under a running turn, and its last row is then
-    // someone else's message. A missing row means the turn is no longer on
-    // screen, so there is nothing to update.
+    // While the turn runs, the answer is published to streamedMessageStore
+    // under its uid, where only its own row reads it: the screen doesn't render
+    // per flush. It reaches the screen's state once, when the turn is over.
     let flushTimer: ReturnType<typeof setTimeout> | undefined;
     let lastRenderAt = 0;
+    // Set once the answer has been handed to the screen's state.
+    let settled = false;
 
     const cancelScheduledRender = () => {
       if (flushTimer !== undefined) {
@@ -356,12 +358,37 @@ export function useChatGeneration({
       timeToFirstToken?: number;
       refining?: boolean;
     }) => {
+      if (settled) {
+        return;
+      }
+
       cancelScheduledRender();
       lastRenderAt = Date.now();
-      const content = accumulated;
       const toolInvocations =
         turnToolCalls.length > 0 ? [...turnToolCalls] : undefined;
       const webSources = turnWebSources.length > 0 ? turnWebSources : undefined;
+
+      streamedMessageStore.set(assistantUid, {
+        uid: assistantUid,
+        role: 'assistant',
+        content: accumulated,
+        ...(toolInvocations ? { toolInvocations } : {}),
+        ...(webSources ? { webSources } : {}),
+        ...(webSearchMs !== undefined ? { webSearchMs } : {}),
+        ...extra,
+      });
+    };
+
+    // Hands the answer as the row last showed it to the screen's state.
+    const settleAssistant = () => {
+      settled = true;
+      cancelScheduledRender();
+
+      const finished = streamedMessageStore.settle(assistantUid);
+
+      if (finished === undefined) {
+        return;
+      }
 
       setMessages(prev => {
         const at = prev.findIndex(message => message.uid === assistantUid);
@@ -371,21 +398,13 @@ export function useChatGeneration({
         }
 
         const next = [...prev];
-        next[at] = {
-          uid: assistantUid,
-          role: 'assistant',
-          content,
-          ...(toolInvocations ? { toolInvocations } : {}),
-          ...(webSources ? { webSources } : {}),
-          ...(webSearchMs !== undefined ? { webSearchMs } : {}),
-          ...extra,
-        };
+        next[at] = finished;
         return next;
       });
     };
 
-    // Tokens arrive far faster than anyone reads them, and each render walks
-    // the whole screen. The first token after a quiet spell shows at once
+    // Tokens arrive far faster than anyone reads them, and each render parses
+    // the whole answer again. The first token after a quiet spell shows at once
     // (time to first token stays honest); the rest are batched into one render
     // per STREAM_RENDER_INTERVAL_MS.
     const scheduleRender = () => {
@@ -667,6 +686,7 @@ export function useChatGeneration({
     } finally {
       cancelScheduledRender();
       unsubscribe();
+      settleAssistant();
 
       const abandoned = abandonedRef.current;
       turnConversationRef.current = undefined;
