@@ -443,8 +443,6 @@ const searchWithCleanup = async (
     run.abort();
   };
 
-  // Nothing scores with embeddings past an abort, so a Stop or a timeout frees
-  // the model right away instead of once the fetches still running unwind.
   signal.addEventListener('abort', () => embeddings?.release(), {
     once: true,
   });
@@ -613,6 +611,7 @@ const searchWithCleanup = async (
       };
 
       semanticQueryUsed = retrievalQuery.semanticQuery;
+
       // The model loads on the first pass and stays for the next ones; it is
       // released once the search ends (runWebSearch) or is aborted.
       const runRetrieval = () =>
@@ -629,6 +628,7 @@ const searchWithCleanup = async (
             ),
           ),
         );
+
       // Isolation evicts the chat model for one pass only, so the embedding
       // model must be gone before the chat model comes back.
       const runIsolated = async () => {

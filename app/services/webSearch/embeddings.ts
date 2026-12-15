@@ -3,11 +3,7 @@ import type { Encoder } from 'react-native-nobodywho';
 import { truncateToTokenBudget } from './text/textChunking';
 
 export interface WebEmbeddings {
-  // Loads the model on the first call and keeps it for the calls after, until
-  // release(). A load that failed is not retried before release() either.
   runWithLoadedModel<T>(operation: () => Promise<T>): Promise<T>;
-  // Frees the model, or cancels its load if still under way. Safe to call at
-  // any time and more than once; a no-op when nothing was loaded.
   release(): void;
   embedQuery(text: string): Promise<number[]>;
   embedDocument(text: string): Promise<number[]>;
@@ -63,7 +59,6 @@ export const createEncoderEmbeddings = ({
   borrow,
   prefixes,
 }: EncoderEmbeddingsOptions): WebEmbeddings => {
-  // The load every operation waits on, shared until release() drops it.
   let loading: Promise<boolean> | undefined;
 
   const embed = async (text: string): Promise<number[]> => {
@@ -93,8 +88,7 @@ export const createEncoderEmbeddings = ({
       }
 
       loading = undefined;
-      // The slot's teardown waits for an encode still running, and a dispose
-      // landing mid-load makes that load give up — so this is safe at any time.
+
       dispose();
     },
 
