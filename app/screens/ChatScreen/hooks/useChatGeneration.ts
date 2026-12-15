@@ -343,6 +343,10 @@ export function useChatGeneration({
     // per flush. It reaches the screen's state once, when the turn is over.
     let flushTimer: ReturnType<typeof setTimeout> | undefined;
     let lastRenderAt = 0;
+    // Set once the answer has been handed to the screen's state. From then on
+    // the row reads its list item, and a late publish would leave a store entry
+    // that nothing clears, shown over the finished message.
+    let settled = false;
 
     const cancelScheduledRender = () => {
       if (flushTimer !== undefined) {
@@ -356,6 +360,10 @@ export function useChatGeneration({
       timeToFirstToken?: number;
       refining?: boolean;
     }) => {
+      if (settled) {
+        return;
+      }
+
       cancelScheduledRender();
       lastRenderAt = Date.now();
       const toolInvocations =
@@ -379,9 +387,12 @@ export function useChatGeneration({
     // someone else's message. A missing row means the turn is no longer on
     // screen, so there is nothing to update.
     const settleAssistant = () => {
-      const settled = streamedMessageStore.settle(assistantUid);
+      settled = true;
+      cancelScheduledRender();
 
-      if (settled === undefined) {
+      const finished = streamedMessageStore.settle(assistantUid);
+
+      if (finished === undefined) {
         return;
       }
 
@@ -393,7 +404,7 @@ export function useChatGeneration({
         }
 
         const next = [...prev];
-        next[at] = settled;
+        next[at] = finished;
         return next;
       });
     };
