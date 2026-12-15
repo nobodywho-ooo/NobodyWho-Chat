@@ -4,6 +4,7 @@ import { truncateToTokenBudget } from './text/textChunking';
 
 export interface WebEmbeddings {
   runWithLoadedModel<T>(operation: () => Promise<T>): Promise<T>;
+  release(): void;
   embedQuery(text: string): Promise<number[]>;
   embedDocument(text: string): Promise<number[]>;
 }
@@ -54,11 +55,11 @@ interface EncoderEmbeddingsOptions {
 
 export const createEncoderEmbeddings = ({
   load,
-  release,
+  release: dispose,
   borrow,
   prefixes,
 }: EncoderEmbeddingsOptions): WebEmbeddings => {
-  let chain: Promise<unknown> = Promise.resolve();
+  let loading: Promise<boolean> | undefined;
 
   const embed = async (text: string): Promise<number[]> => {
     const vector = await borrow(encoder => encoder.encode(text));
@@ -71,22 +72,24 @@ export const createEncoderEmbeddings = ({
   };
 
   return {
-    runWithLoadedModel<T>(operation: () => Promise<T>): Promise<T> {
-      const run = chain.then(async () => {
-        if (!(await load())) {
-          throw new Error('Embedding model could not be loaded');
-        }
+    async runWithLoadedModel<T>(operation: () => Promise<T>): Promise<T> {
+      loading ??= load();
 
-        try {
-          return await operation();
-        } finally {
-          release();
-        }
-      });
+      if (!(await loading)) {
+        throw new Error('Embedding model could not be loaded');
+      }
 
-      chain = run.catch(() => undefined);
+      return operation();
+    },
 
-      return run;
+    release() {
+      if (!loading) {
+        return;
+      }
+
+      loading = undefined;
+
+      dispose();
     },
 
     embedQuery: text =>

@@ -17,6 +17,7 @@ export * from './useModels';
 export * from './useSlotModel';
 export * from './useSpeechService';
 export * from './useStableCallback';
+export * from './useStreamedMessage';
 export * from './useStyled';
 export * from './useSystemModelStates';
 export * from './useThemeMode';

@@ -79,6 +79,26 @@ export async function getModelDownloads(): Promise<ModelDownload[]> {
   return result.rows.map(rowToModelDownload);
 }
 
+// Read in a transaction, not a plain execute: op-sqlite runs transactions one
+// at a time in the order they were asked for, while a plain execute can
+// overtake them. So this sees every write asked for before it, a Stop's
+// delete included.
+export async function getModelDownload(
+  modelId: number,
+): Promise<ModelDownload | undefined> {
+  const db = getDatabase();
+  let download: ModelDownload | undefined;
+  await db.transaction(async tx => {
+    const result = await tx.execute(
+      'SELECT * FROM model_downloads WHERE model_id = ?',
+      [modelId],
+    );
+    const row = result.rows[0];
+    download = row ? rowToModelDownload(row) : undefined;
+  });
+  return download;
+}
+
 export async function deleteModelDownload(modelId: number): Promise<void> {
   const db = getDatabase();
   await db.transaction(async tx => {

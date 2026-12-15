@@ -11,6 +11,7 @@ import {
   WebSource,
 } from 'types';
 import { getAppState, subscribeAppState } from 'database';
+import { streamedMessageStore } from 'hooks';
 import {
   getConversationDigest,
   insertConversation,
@@ -75,11 +76,22 @@ const STREAM_RENDER_INTERVAL_MS = 50;
 // prefix. A web search whose planner borrowed the chat left the planner's
 // exchange as the history, so that turn is replayed over the snapshot with
 // `complete` instead.
+//
+// Sends nothing, and resolves undefined, once `abandoned` says another conversation was opened
 const streamTurn = async (
   chat: ChatEngine,
   input: string | Prompt,
   webTurn: WebSearchTurn | undefined,
-): Promise<ChatTokenStream> => {
+  abandoned: () => boolean,
+): Promise<ChatTokenStream | undefined> => {
+  if (webTurn?.chatWasBorrowed) {
+    await restoreChatForTurn(chat, webTurn.snapshot);
+  }
+
+  if (abandoned()) {
+    return undefined;
+  }
+
   if (!webTurn) {
     return chat.ask(input);
   }
@@ -89,7 +101,6 @@ const streamTurn = async (
   }
 
   const { snapshot, prompt } = webTurn;
-  await restoreChatForTurn(chat, snapshot);
 
   return chat.complete(
     [...snapshot.history, { role: 'user', content: prompt }],
@@ -177,10 +188,13 @@ export function useChatGeneration({
   }, [haltGeneration]);
 
   // Another conversation was opened (New chat, delete, a drawer pick) while a
-  // turn runs. The navigator stops the stream itself, but not the web search,
-  // which would otherwise go on to answer into the shared chat after the new
-  // conversation's history was loaded. Runs synchronously with that switch, so
-  // the planner can't start another completion after the reload lands.
+  // turn runs, and its history is about to load into the shared chat. The
+  // navigator's stopGeneration only stops a generation nobodywho has already
+  // started (starting one clears the stop), so the turn must not reach the
+  // model after this: it checks abandonedRef before the search and before the
+  // ask, and stops a stream it finds abandoned. The search is aborted here,
+  // synchronously with the switch, so the planner can't start another
+  // completion after the reload lands.
   useEffect(
     () =>
       subscribeAppState(next => {
@@ -355,12 +369,13 @@ export function useChatGeneration({
     );
     let accumulated = thinkOpenWriter.write('turn', '');
 
-    // Written by uid, never by position: the screen may have switched to
-    // another conversation under a running turn, and its last row is then
-    // someone else's message. A missing row means the turn is no longer on
-    // screen, so there is nothing to update.
+    // While the turn runs, the answer is published to streamedMessageStore
+    // under its uid, where only its own row reads it: the screen doesn't render
+    // per flush. It reaches the screen's state once, when the turn is over.
     let flushTimer: ReturnType<typeof setTimeout> | undefined;
     let lastRenderAt = 0;
+    // Set once the answer has been handed to the screen's state.
+    let settled = false;
 
     const cancelScheduledRender = () => {
       if (flushTimer !== undefined) {
@@ -374,12 +389,37 @@ export function useChatGeneration({
       timeToFirstToken?: number;
       refining?: boolean;
     }) => {
+      if (settled) {
+        return;
+      }
+
       cancelScheduledRender();
       lastRenderAt = Date.now();
-      const content = accumulated;
       const toolInvocations =
         turnToolCalls.length > 0 ? [...turnToolCalls] : undefined;
       const webSources = turnWebSources.length > 0 ? turnWebSources : undefined;
+
+      streamedMessageStore.set(assistantUid, {
+        uid: assistantUid,
+        role: 'assistant',
+        content: accumulated,
+        ...(toolInvocations ? { toolInvocations } : {}),
+        ...(webSources ? { webSources } : {}),
+        ...(webSearchMs !== undefined ? { webSearchMs } : {}),
+        ...extra,
+      });
+    };
+
+    // Hands the answer as the row last showed it to the screen's state.
+    const settleAssistant = () => {
+      settled = true;
+      cancelScheduledRender();
+
+      const finished = streamedMessageStore.settle(assistantUid);
+
+      if (finished === undefined) {
+        return;
+      }
 
       setMessages(prev => {
         const at = prev.findIndex(message => message.uid === assistantUid);
@@ -389,21 +429,13 @@ export function useChatGeneration({
         }
 
         const next = [...prev];
-        next[at] = {
-          uid: assistantUid,
-          role: 'assistant',
-          content,
-          ...(toolInvocations ? { toolInvocations } : {}),
-          ...(webSources ? { webSources } : {}),
-          ...(webSearchMs !== undefined ? { webSearchMs } : {}),
-          ...extra,
-        };
+        next[at] = finished;
         return next;
       });
     };
 
-    // Tokens arrive far faster than anyone reads them, and each render walks
-    // the whole screen. The first token after a quiet spell shows at once
+    // Tokens arrive far faster than anyone reads them, and each render parses
+    // the whole answer again. The first token after a quiet spell shows at once
     // (time to first token stays honest); the rest are batched into one render
     // per STREAM_RENDER_INTERVAL_MS.
     const scheduleRender = () => {
@@ -435,7 +467,9 @@ export function useChatGeneration({
       timeToFirstToken?: number;
       webSearchMs?: number;
     }) => {
-      if (!hasMessageContent(accumulated)) {
+      const hasContent = hasMessageContent(accumulated);
+
+      if (!hasContent && turnToolCalls.length === 0) {
         setMessages(prev =>
           prev.filter(message => message.uid !== assistantUid),
         );
@@ -445,7 +479,7 @@ export function useChatGeneration({
 
       await persist({
         role: 'assistant',
-        content: accumulated,
+        content: hasContent ? accumulated : '',
         documentsPath: [],
         toolInvocations: turnToolCalls,
         webSources: turnWebSources,
@@ -491,14 +525,18 @@ export function useChatGeneration({
     let answered = false;
     let digest: string | null = null;
 
-    // The chat may still be writing the previous turn's digest on this chat.
-    await settleConversationDigest();
-
-    if (chatReleased() || abandonedRef.current) {
+    const cannotAsk = () => chatReleased() || abandonedRef.current;
+    const endBeforeAsk = async () => {
       unsubscribe();
       await endWithoutAnswer();
       turnConversationRef.current = undefined;
       setIsStreaming(false);
+    };
+
+    await settleConversationDigest();
+
+    if (cannotAsk()) {
+      await endBeforeAsk();
       return;
     }
 
@@ -510,6 +548,14 @@ export function useChatGeneration({
       log('ChatScreen reading the conversation digest failed', error);
       return null;
     });
+
+    // Checked again before the search or the ask can start: a switch during
+    // the waits above found nothing generating to stop. The settings applied
+    // meanwhile need no check of their own — every turn sets them again.
+    if (cannotAsk()) {
+      await endBeforeAsk();
+      return;
+    }
 
     try {
       const hasMedia = !!imagePath || !!audioPath;
@@ -582,10 +628,27 @@ export function useChatGeneration({
             ])
           : userInput;
 
-      const streamResult = await streamTurn(activeChat, askInput, webTurn);
+      const streamResult = await streamTurn(
+        activeChat,
+        askInput,
+        webTurn,
+        () => abandonedRef.current,
+      );
+
+      // Moved to another conversation before the turn reached the model.
+      if (streamResult === undefined) {
+        await endWithoutAnswer();
+        return;
+      }
 
       for await (const token of streamResult) {
         if (chat.current !== activeChat) {
+          break;
+        }
+
+        // Moved to another conversation after the turn was sent.
+        if (abandonedRef.current) {
+          haltGeneration();
           break;
         }
 
@@ -683,6 +746,7 @@ export function useChatGeneration({
     } finally {
       cancelScheduledRender();
       unsubscribe();
+      settleAssistant();
 
       const abandoned = abandonedRef.current;
       turnConversationRef.current = undefined;

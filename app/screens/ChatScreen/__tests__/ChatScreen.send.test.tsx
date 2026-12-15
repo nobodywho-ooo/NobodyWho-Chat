@@ -16,12 +16,13 @@ import {
   prepareWebSearchTurn,
   restoreChatForTurn,
   restoreWebSearchTurn,
+  subscribeToolInvocations,
   updateConversationDigestInBackground,
 } from 'services';
 import { setAppState, subscribeAppState } from 'database';
 import { implicitThinkOpen } from 'helpers';
 import type { ImplicitThinkOpen } from 'helpers';
-import { DisplayMessage, Model, ModelPipeline } from 'types';
+import { DisplayMessage, Model, ModelPipeline, ToolInvocation } from 'types';
 import {
   mockGetDocumentAsync,
   mockImageSaveAsync,
@@ -173,6 +174,7 @@ const mockRestoreChatForTurn = restoreChatForTurn as jest.Mock;
 const mockRestoreWebSearchTurn = restoreWebSearchTurn as jest.Mock;
 const mockInsertConversation = insertConversation as jest.Mock;
 const mockInsertMessage = insertMessage as jest.Mock;
+const mockSubscribeToolInvocations = subscribeToolInvocations as jest.Mock;
 
 // A finished stream that yields two tokens.
 const stream = async function* () {
@@ -848,6 +850,92 @@ test.each([
     expect(systemCall?.[0]).toMatchObject({ role: 'system', content: message });
   },
 );
+
+describe('a turn cut short after calling tools', () => {
+  const weather: ToolInvocation = {
+    name: 'get_weather',
+    arguments: { city: 'Paris' },
+    result: '{"temperatureCelsius":12}',
+  };
+
+  // The tool runs in JS while the native worker waits on its result, so the
+  // invocation is reported from inside the stream, before it ends.
+  let reportInvocation: (invocation: ToolInvocation) => void;
+
+  beforeEach(() => {
+    mockSubscribeToolInvocations.mockImplementationOnce(listener => {
+      reportInvocation = listener;
+      return jest.fn();
+    });
+  });
+
+  const persisted = () =>
+    mockInsertMessage.mock.calls.map(([m]) => ({
+      role: m.role,
+      content: m.content,
+      ...(m.toolInvocations ? { toolInvocations: m.toolInvocations } : {}),
+    }));
+
+  test('stopping during a slow tool keeps its block though no text came', async () => {
+    const screen = await render(
+      <ChatScreen
+        conversationId={7}
+        messages={[]}
+        onConversationCreated={jest.fn()}
+      />,
+    );
+    // Stop lands while the fetch runs; the stream only ends once the result is
+    // back, with no token streamed either side of the call.
+    mockChat.ask.mockImplementation(() =>
+      (async function* () {
+        inputBar(screen).props.onStop();
+        reportInvocation(weather);
+      })(),
+    );
+
+    await send(screen, 'weather in Paris?');
+
+    expect(persisted()).toEqual([
+      { role: 'user', content: 'weather in Paris?' },
+      { role: 'assistant', content: '', toolInvocations: [weather] },
+      { role: 'system', content: 'screens.chat.generationStopped' },
+    ]);
+    expect(screen.getByText('get_weather')).toBeTruthy();
+  });
+
+  test('a context overflow after a tool result keeps the block, not the bare reasoning tag', async () => {
+    // The template opens the reasoning at the turn and after each tool result,
+    // so the turn holds two opening tags and nothing else when it fails.
+    mockChatThinkOpen = implicitThinkOpen(
+      { family: 'LFM2.5', parameterCountBillions: 1.2 } as Model,
+      true,
+    );
+    const { ChatEngineError } = jest.requireActual('services/ai/chatEngine');
+    mockChat.ask.mockImplementation(() =>
+      (async function* () {
+        reportInvocation(weather);
+        throw new ChatEngineError('contextExceeded', 'prompt too long');
+      })(),
+    );
+
+    const screen = await render(
+      <ChatScreen
+        conversationId={7}
+        messages={[]}
+        onConversationCreated={jest.fn()}
+      />,
+    );
+
+    await send(screen, 'weather in Paris?');
+
+    expect(persisted()).toEqual([
+      { role: 'user', content: 'weather in Paris?' },
+      { role: 'assistant', content: '', toolInvocations: [weather] },
+      { role: 'system', content: 'screens.chat.generationContextExceeded' },
+    ]);
+    expect(screen.getByText('get_weather')).toBeTruthy();
+  });
+});
 
 // Delete Chat halts generation and deletes the conversation without waiting for
 // the turn to settle (see DrawerNavigator), so the rest of a turn can run with

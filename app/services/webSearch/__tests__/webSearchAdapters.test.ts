@@ -89,7 +89,7 @@ describe('embeddings adapter', () => {
     });
   });
 
-  it('loads around the operation, releases after, and prefixes each text', async () => {
+  it('loads once for every operation, keeps the model until released, and prefixes each text', async () => {
     const encode = jest.fn(async (text: string) => [text.length]);
     const load = jest.fn(async () => true);
     const release = jest.fn();
@@ -104,18 +104,29 @@ describe('embeddings adapter', () => {
       await embeddings.embedQuery('rain'),
       await embeddings.embedDocument('rain'),
     ]);
+    await embeddings.runWithLoadedModel(() => embeddings.embedQuery('snow'));
 
     expect(load).toHaveBeenCalledTimes(1);
-    expect(release).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
     expect(encode).toHaveBeenCalledWith('q: rain');
     expect(encode).toHaveBeenCalledWith('d: rain');
     expect(vectors).toEqual([[7], [7]]);
+
+    embeddings.release();
+    embeddings.release();
+
+    expect(release).toHaveBeenCalledTimes(1);
+
+    await embeddings.runWithLoadedModel(async () => undefined);
+
+    expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it('does not run the operation when the model could not load', async () => {
+  it('does not run the operation, nor retry the load, when the model could not load', async () => {
     const operation = jest.fn();
+    const load = jest.fn(async () => false);
     const embeddings = createEncoderEmbeddings({
-      load: async () => false,
+      load,
       release: jest.fn(),
       borrow: async () => undefined,
       prefixes: { query: '', document: '' },
@@ -124,10 +135,14 @@ describe('embeddings adapter', () => {
     await expect(embeddings.runWithLoadedModel(operation)).rejects.toThrow(
       'could not be loaded',
     );
+    await expect(embeddings.runWithLoadedModel(operation)).rejects.toThrow(
+      'could not be loaded',
+    );
     expect(operation).not.toHaveBeenCalled();
+    expect(load).toHaveBeenCalledTimes(1);
   });
 
-  it('releases even when the operation throws', async () => {
+  it('releases nothing it never asked to load', () => {
     const release = jest.fn();
     const embeddings = createEncoderEmbeddings({
       load: async () => true,
@@ -136,10 +151,28 @@ describe('embeddings adapter', () => {
       prefixes: { query: '', document: '' },
     });
 
-    await expect(
-      embeddings.runWithLoadedModel(() => embeddings.embedQuery('x')),
-    ).rejects.toThrow('not loaded');
+    embeddings.release();
+
+    expect(release).not.toHaveBeenCalled();
+  });
+
+  it('cancels a load still under way when released', async () => {
+    let finishLoad: (loaded: boolean) => void = () => {};
+    const release = jest.fn(() => finishLoad(false));
+    const operation = jest.fn();
+    const embeddings = createEncoderEmbeddings({
+      load: () => new Promise<boolean>(resolve => (finishLoad = resolve)),
+      release,
+      borrow: async () => undefined,
+      prefixes: { query: '', document: '' },
+    });
+
+    const running = embeddings.runWithLoadedModel(operation);
+    embeddings.release();
+
+    await expect(running).rejects.toThrow('could not be loaded');
     expect(release).toHaveBeenCalledTimes(1);
+    expect(operation).not.toHaveBeenCalled();
   });
 });
 

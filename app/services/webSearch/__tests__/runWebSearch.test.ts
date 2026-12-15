@@ -56,6 +56,7 @@ const fakeEmbeddings = {
   embedQuery: jest.fn(async (t: string) => axisOf(t)),
   embedDocument: jest.fn(async (t: string) => axisOf(t)),
   runWithLoadedModel: jest.fn(<T>(operation: () => Promise<T>) => operation()),
+  release: jest.fn(),
 } as unknown as WebEmbeddings;
 
 class MockProvider implements WebSearchProvider {
@@ -963,6 +964,7 @@ describe('runWebSearch', () => {
     });
 
     expect(fakeEmbeddings.runWithLoadedModel).toHaveBeenCalled();
+    expect(fakeEmbeddings.release).toHaveBeenCalled();
   });
 
   it('evicts the LLM around every embedding step', async () => {
@@ -980,18 +982,22 @@ describe('runWebSearch', () => {
       order.push('restore');
       return result;
     };
-    (fakeEmbeddings.runWithLoadedModel as jest.Mock).mockImplementation(
-      async (operation: () => Promise<unknown>) => {
-        order.push('embed');
-        return operation();
+    const embeddings = createEncoderEmbeddings({
+      load: async () => {
+        order.push('load');
+        return true;
       },
-    );
+      release: () => order.push('release'),
+      borrow: async work =>
+        work({ encode: async (text: string) => axisOf(text) } as never),
+      prefixes: { query: '', document: '' },
+    });
 
     await runWebSearch({
       query: 'warsaw weather',
       history: [],
       provider,
-      embeddings: fakeEmbeddings,
+      embeddings,
       embeddingModelReady: true,
       generate: noGen,
       isolateEmbeddings,
@@ -999,7 +1005,8 @@ describe('runWebSearch', () => {
     });
 
     expect(calls.count).toBeGreaterThan(0);
-    expect(order).toEqual(['offload', 'embed', 'restore']);
+    // The embedding model is gone before the chat model comes back.
+    expect(order).toEqual(['offload', 'load', 'release', 'restore']);
   });
 
   it.each([
@@ -1016,9 +1023,10 @@ describe('runWebSearch', () => {
       const provider = new MockProvider({
         'warsaw weather': [weatherPage('https://weather.example/1')],
       });
+      const release = jest.fn();
       const embeddings = createEncoderEmbeddings({
         load,
-        release: jest.fn(),
+        release,
         borrow: async () => undefined,
         prefixes: { query: '', document: '' },
       });
@@ -1035,6 +1043,7 @@ describe('runWebSearch', () => {
 
       expect(out.sourceDocuments).toHaveLength(1);
       expect(out.context.join('\n')).toContain('weather');
+      expect(release).toHaveBeenCalledTimes(1);
     },
   );
 

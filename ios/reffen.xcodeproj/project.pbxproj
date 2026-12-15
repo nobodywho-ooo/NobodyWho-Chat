@@ -12,6 +12,7 @@
 		1858775253FA9A5DC3B4B174 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		20462D9DE2DB6D9834EA72E3 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F38E6418BFA871B32464CA /* ExpoModulesProvider.swift */; };
 		2C22C4AB292E428783642245 /* ExpoWidgetsTarget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DFD2F713FFDF457C83471B66 /* ExpoWidgetsTarget.appex */; };
+		33AAF06B4A7A9E530A422911 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8394B76C5124B0CCC2FCE39E /* InfoPlist.strings */; };
 		37DF4143547A42BF96B63310 /* index.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B6D913F1163405B996E081E /* index.swift */; };
 		537049892FA1E57B00CFD0DB /* logo-nobodywho.icon in Resources */ = {isa = PBXBuildFile; fileRef = 537049882FA1E57B00CFD0DB /* logo-nobodywho.icon */; };
 		5C3E7824212B5254252A847C /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 453F441BF27D3F8793772050 /* ExpoModulesProvider.swift */; };
@@ -59,15 +60,19 @@
 		55C16466AFCDB552EB088133 /* libPods-ExpoWidgetsTarget.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-ExpoWidgetsTarget.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		5709B34CF0A7D63546082F79 /* Pods-reffen.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-reffen.release.xcconfig"; path = "Target Support Files/Pods-reffen/Pods-reffen.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-reffen.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-reffen.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		76C20617F1699536B8138CF0 /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = reffen/pt.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = reffen/AppDelegate.swift; sourceTree = "<group>"; };
 		761780EE2CA45674006654EE /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = reffen/SceneDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = reffen/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		91B61A7E9A794AC5B3AFCFAA /* ExpoWidgetsTarget.entitlements */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 511512641481; includeInIndex = 0; lastKnownFileType = unknown; path = ExpoWidgetsTarget.entitlements; sourceTree = "<group>"; };
 		92F38E6418BFA871B32464CA /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-ExpoWidgetsTarget/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
+		B5C2C9CA6C2CB4E13168E041 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = da; path = reffen/da.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		BF46965705F8E6D5E8385C8B /* Pods-ExpoWidgetsTarget.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ExpoWidgetsTarget.release.xcconfig"; path = "Target Support Files/Pods-ExpoWidgetsTarget/Pods-ExpoWidgetsTarget.release.xcconfig"; sourceTree = "<group>"; };
+		C00E2E2BBA6B65F92DE251CF /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = reffen/fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		C11B0A4D2CA45674006654E2 /* RTNClipboard.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = RTNClipboard.h; path = reffen/RTNClipboard.h; sourceTree = "<group>"; };
 		C11B0A4D2CA45674006654E3 /* RTNClipboard.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = RTNClipboard.mm; path = reffen/RTNClipboard.mm; sourceTree = "<group>"; };
 		C11B0A4D2CA45674006654E4 /* reffen.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = reffen.entitlements; path = reffen/reffen.entitlements; sourceTree = "<group>"; };
+		C8236B6BE54C25AFE3D0F888 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = reffen/es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		D233180A330E1FE9F17682E9 /* Pods-ExpoWidgetsTarget.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ExpoWidgetsTarget.debug.xcconfig"; path = "Target Support Files/Pods-ExpoWidgetsTarget/Pods-ExpoWidgetsTarget.debug.xcconfig"; sourceTree = "<group>"; };
 		DE490458CF584FEB974C45D3 /* Info.plist */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		DFD2F713FFDF457C83471B66 /* ExpoWidgetsTarget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; fileEncoding = 511512641481; includeInIndex = 0; path = ExpoWidgetsTarget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -105,6 +110,7 @@
 				C11B0A4D2CA45674006654E2 /* RTNClipboard.h */,
 				C11B0A4D2CA45674006654E3 /* RTNClipboard.mm */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
+				8394B76C5124B0CCC2FCE39E /* InfoPlist.strings */,
 				C11B0A4D2CA45674006654E4 /* reffen.entitlements */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 			);
@@ -273,6 +279,10 @@
 			knownRegions = (
 				en,
 				Base,
+				da,
+				es,
+				fr,
+				pt,
 			);
 			mainGroup = 83CBB9F61A601CBA00E9B192;
 			productRefGroup = 83CBBA001A601CBA00E9B192 /* Products */;
@@ -294,6 +304,7 @@
 				537049892FA1E57B00CFD0DB /* logo-nobodywho.icon in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				1858775253FA9A5DC3B4B174 /* PrivacyInfo.xcprivacy in Resources */,
+				33AAF06B4A7A9E530A422911 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -546,6 +557,20 @@
 			targetProxy = FAA4A39F51684D51A0926728 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		8394B76C5124B0CCC2FCE39E /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				B5C2C9CA6C2CB4E13168E041 /* da */,
+				C8236B6BE54C25AFE3D0F888 /* es */,
+				C00E2E2BBA6B65F92DE251CF /* fr */,
+				76C20617F1699536B8138CF0 /* pt */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {

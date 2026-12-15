@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   createModelDownload,
   deleteModelDownload,
+  getModelDownload,
   getModelDownloads,
   updateModelDownloadParts,
   insertModel,
@@ -94,6 +95,8 @@ const pendingTransferStops = new Map<number, Promise<void>>();
 const whenTransfersStopped = async (modelId: number): Promise<void> => {
   await pendingTransferStops.get(modelId)?.catch(() => undefined);
 };
+
+const stopCounts = new Map<number, number>();
 
 let isInForeground = AppState.currentState !== 'background';
 
@@ -274,6 +277,7 @@ const useRunDownload = () => {
       { alertOnFailure = true }: DownloadOptions = {},
     ): Promise<void> => {
       const { model } = download;
+      const stopsBefore = stopCounts.get(model.id);
 
       await whenTransfersStopped(model.id);
 
@@ -281,7 +285,18 @@ const useRunDownload = () => {
         await whenStoppedDownloadEnded(model.id);
       }
 
-      if (activeDownloads.has(model.id)) {
+      // The caller's copy of the row may be stale: read before a Stop deleted
+      // it, or before a Stop and a new start replaced it.
+      const current = await getModelDownload(model.id).catch(error => {
+        log('runDownload getModelDownload', error);
+        return undefined;
+      });
+
+      if (
+        !current ||
+        stopCounts.get(model.id) !== stopsBefore ||
+        activeDownloads.has(model.id)
+      ) {
         return;
       }
 
@@ -295,9 +310,11 @@ const useRunDownload = () => {
       controller.signal.addEventListener('abort', stopParts);
 
       let modelDownloaded = false;
+      let droppedForGood = false;
+
       const partsProgress = withLatestCatalogueUrls(
         model.id,
-        download.partsProgress,
+        current.partsProgress,
       );
       const waitingParts = new Set<number>();
 
@@ -461,13 +478,13 @@ const useRunDownload = () => {
         }
 
         if (isPermanent) {
+          droppedForGood = true;
           reportedFailures.delete(model.id);
+          controller.abort();
 
           await deleteModelDownload(model.id).catch(deleteError =>
             log('runDownload deleteModelDownload', deleteError),
           );
-
-          await discardTransfers(model.id);
         }
       } finally {
         controller.signal.removeEventListener('abort', stopParts);
@@ -475,7 +492,7 @@ const useRunDownload = () => {
         if (!modelDownloaded) {
           finishDownloadActivity(
             model.id,
-            controller.signal.aborted ? 'stopped' : 'failed',
+            controller.signal.aborted && !droppedForGood ? 'stopped' : 'failed',
           );
         }
 
@@ -636,6 +653,7 @@ export const useModelDownloader = () => {
 
   const stopDownload = useCallback((model: Model): Promise<void> => {
     reportedFailures.delete(model.id);
+    stopCounts.set(model.id, (stopCounts.get(model.id) ?? 0) + 1);
 
     const rowDeleted = deleteModelDownload(model.id).catch(error =>
       log('ModelsScreen stopDownload', error),
