@@ -87,8 +87,6 @@ interface InputBarProps {
   value: string;
   isStreaming: boolean;
   disabled?: boolean;
-  // Sending alone is off (another conversation is loading); typing and Stop
-  // still work.
   sendDisabled?: boolean;
   attachExpanded: boolean;
   onAttachExpandedChange: (expanded: boolean) => void;

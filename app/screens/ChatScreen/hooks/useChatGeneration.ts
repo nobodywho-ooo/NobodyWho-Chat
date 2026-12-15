@@ -48,6 +48,7 @@ import {
   parseThinking,
   resolveMessageDocumentPath,
 } from 'helpers';
+import { useAppState } from 'hooks';
 import type { ImplicitThinkOpen } from 'helpers';
 
 import { Attachments } from './useAttachments';
@@ -151,6 +152,10 @@ export function useChatGeneration({
   const turnConversationRef = useRef<number | undefined>(undefined);
   const abandonedRef = useRef(false);
 
+  // Another conversation is opening - Sending is refused
+  const { conversationIdInUse } = useAppState();
+  const sendBlocked = historyPending || conversationIdInUse !== conversationId;
+
   // Halt native generation. Reads chat.current at call time (not capture time)
   // so it stops whichever chat instance is current — it may have been recreated
   // since this hook mounted.
@@ -205,12 +210,9 @@ export function useChatGeneration({
     // once ChatRoot has loaded the next history. A turn started now would be
     // filed under the old conversation, then run unseen on the chat that load
     // resets. Refuse it and leave the draft and attachments where they are.
-    // The store is read directly: it changes before its subscribers (and so
-    // `historyPending`) hear about it.
-    if (
-      historyPending ||
-      getAppState().conversationIdInUse !== conversationId
-    ) {
+    // `sendBlocked` is what the input bar shows; the store is also read live
+    // for a tap that lands after it changed but before this screen re-rendered.
+    if (sendBlocked || getAppState().conversationIdInUse !== conversationId) {
       return;
     }
 
@@ -746,5 +748,5 @@ export function useChatGeneration({
     haltGeneration();
   };
 
-  return { isStreaming, handleSend, stopStreaming };
+  return { isStreaming, sendBlocked, handleSend, stopStreaming };
 }
