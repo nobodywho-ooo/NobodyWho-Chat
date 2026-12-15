@@ -8,7 +8,7 @@ import {
 } from './feedbackEmail';
 import { capitalize } from './string';
 import { safeJsonParse } from './json';
-import { getMarkdownStyle } from './markdown';
+import { getMarkdownStyle, splitStreamingMarkdown } from './markdown';
 import {
   applyThinking,
   createThinkOpenWriter,
@@ -191,6 +191,7 @@ export {
   capitalize,
   safeJsonParse,
   getMarkdownStyle,
+  splitStreamingMarkdown,
   applyThinking,
   applyToolCalling,
   createThinkOpenWriter,
