@@ -443,6 +443,10 @@ const searchWithCleanup = async (
     run.abort();
   };
 
+  signal.addEventListener('abort', () => embeddings?.release(), {
+    once: true,
+  });
+
   if (stopSignal?.aborted) {
     abortRun('stopped');
   }
@@ -607,6 +611,9 @@ const searchWithCleanup = async (
       };
 
       semanticQueryUsed = retrievalQuery.semanticQuery;
+
+      // The model loads on the first pass and stays for the next ones; it is
+      // released once the search ends (runWebSearch) or is aborted.
       const runRetrieval = () =>
         embeddings!.runWithLoadedModel(() =>
           retrieveWebPassages(
@@ -622,9 +629,19 @@ const searchWithCleanup = async (
           ),
         );
 
+      // Isolation evicts the chat model for one pass only, so the embedding
+      // model must be gone before the chat model comes back.
+      const runIsolated = async () => {
+        try {
+          return await runRetrieval();
+        } finally {
+          embeddings!.release();
+        }
+      };
+
       try {
         const retrieval = await (input.isolateEmbeddings
-          ? input.isolateEmbeddings(runRetrieval)
+          ? input.isolateEmbeddings(runIsolated)
           : runRetrieval());
         grounded = retrieval.results;
         signals = retrieval.signals;
@@ -1035,5 +1052,8 @@ export const runWebSearch = async (
     return await searchWithCleanup(input, cleanups);
   } finally {
     for (const cleanup of cleanups) cleanup();
+    // Scoring passes share one load of the embedding model; this frees it
+    // whichever way the search ended.
+    input.embeddings?.release();
   }
 };
