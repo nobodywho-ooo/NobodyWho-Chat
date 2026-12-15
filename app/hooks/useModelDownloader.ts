@@ -96,8 +96,6 @@ const whenTransfersStopped = async (modelId: number): Promise<void> => {
   await pendingTransferStops.get(modelId)?.catch(() => undefined);
 };
 
-// How many times each model was stopped, so a run can tell a Stop landed
-// while it read its row.
 const stopCounts = new Map<number, number>();
 
 let isInForeground = AppState.currentState !== 'background';
@@ -288,8 +286,7 @@ const useRunDownload = () => {
       }
 
       // The caller's copy of the row may be stale: read before a Stop deleted
-      // it, or before a Stop and a new start replaced it. Go by the row as it
-      // is now, and by none if a Stop landed since this run was asked for.
+      // it, or before a Stop and a new start replaced it.
       const current = await getModelDownload(model.id).catch(error => {
         log('runDownload getModelDownload', error);
         return undefined;
@@ -313,8 +310,8 @@ const useRunDownload = () => {
       controller.signal.addEventListener('abort', stopParts);
 
       let modelDownloaded = false;
-      // A part was refused for good: the download is dropped.
       let droppedForGood = false;
+
       const partsProgress = withLatestCatalogueUrls(
         model.id,
         current.partsProgress,
@@ -483,9 +480,6 @@ const useRunDownload = () => {
         if (isPermanent) {
           droppedForGood = true;
           reportedFailures.delete(model.id);
-          // From here on it winds down like a stopped download, so a new start
-          // waits for the cleanup and for the model id to be released instead
-          // of finding the id taken and never starting a transfer.
           controller.abort();
 
           await deleteModelDownload(model.id).catch(deleteError =>
