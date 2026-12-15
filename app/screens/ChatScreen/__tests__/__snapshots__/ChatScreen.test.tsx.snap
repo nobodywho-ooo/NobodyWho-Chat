@@ -485,6 +485,7 @@ exports[`renders ChatScreen with existing messages 1`] = `
       onToggleThinking={[Function]}
       onToggleWebSearch={[Function]}
       onUnavailable={[Function]}
+      sendDisabled={false}
       style={
         {
           "paddingBottom": 14,
@@ -865,6 +866,7 @@ exports[`renders correctly empty ChatScreen 1`] = `
       onToggleThinking={[Function]}
       onToggleWebSearch={[Function]}
       onUnavailable={[Function]}
+      sendDisabled={false}
       style={
         {
           "paddingBottom": 14,

@@ -49,6 +49,7 @@ import {
   parseThinking,
   resolveMessageDocumentPath,
 } from 'helpers';
+import { useAppState } from 'hooks';
 import type { ImplicitThinkOpen } from 'helpers';
 
 import { Attachments } from './useAttachments';
@@ -128,6 +129,7 @@ interface UseChatGenerationOptions {
   setInputText: (text: string) => void;
   setMessages: React.Dispatch<React.SetStateAction<DisplayMessage[]>>;
   conversationId: number | undefined;
+  historyPending: boolean;
   setConversationId: (id: number) => void;
   onConversationCreated: (conversationId: number) => void;
   attachments: Attachments;
@@ -144,6 +146,7 @@ export function useChatGeneration({
   inputText,
   setInputText,
   conversationId,
+  historyPending,
   setConversationId,
   onConversationCreated,
   attachments,
@@ -159,6 +162,10 @@ export function useChatGeneration({
 
   const turnConversationRef = useRef<number | undefined>(undefined);
   const abandonedRef = useRef(false);
+
+  // Another conversation is opening - Sending is refused
+  const { conversationIdInUse } = useAppState();
+  const sendBlocked = historyPending || conversationIdInUse !== conversationId;
 
   // Halt native generation. Reads chat.current at call time (not capture time)
   // so it stops whichever chat instance is current — it may have been recreated
@@ -209,6 +216,17 @@ export function useChatGeneration({
   const handleSend = async () => {
     const userInput = inputText.trim();
     if (!userInput || isStreaming) {
+      return;
+    }
+
+    // Another conversation is opening (New chat, a drawer pick, a delete) and
+    // this screen still holds the one being left: `conversationId` only moves
+    // once ChatRoot has loaded the next history. A turn started now would be
+    // filed under the old conversation, then run unseen on the chat that load
+    // resets. Refuse it and leave the draft and attachments where they are.
+    // `sendBlocked` is what the input bar shows; the store is also read live
+    // for a tap that lands after it changed but before this screen re-rendered.
+    if (sendBlocked || getAppState().conversationIdInUse !== conversationId) {
       return;
     }
 
@@ -794,5 +812,5 @@ export function useChatGeneration({
     haltGeneration();
   };
 
-  return { isStreaming, handleSend, stopStreaming };
+  return { isStreaming, sendBlocked, handleSend, stopStreaming };
 }

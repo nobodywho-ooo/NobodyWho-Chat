@@ -255,22 +255,24 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   });
   const { clearAllAttachments } = attachments;
 
-  const { isStreaming, handleSend, stopStreaming } = useChatGeneration({
-    chat: slots.chat.ref,
-    thinking,
-    ingestsImage: canAttachImage,
-    ingestsAudio: canAttachAudio,
-    inputText,
-    setInputText,
-    setMessages,
-    conversationId,
-    setConversationId,
-    onConversationCreated,
-    attachments,
-    messages,
-    onTurnStart: list.anchorSentMessage,
-    webSearch,
-  });
+  const { isStreaming, sendBlocked, handleSend, stopStreaming } =
+    useChatGeneration({
+      chat: slots.chat.ref,
+      thinking,
+      ingestsImage: canAttachImage,
+      ingestsAudio: canAttachAudio,
+      inputText,
+      setInputText,
+      setMessages,
+      conversationId,
+      historyPending,
+      setConversationId,
+      onConversationCreated,
+      attachments,
+      messages,
+      onTurnStart: list.anchorSentMessage,
+      webSearch,
+    });
 
   useKeepAwakeWhile(isStreaming, { requireFocus: false });
 
@@ -523,6 +525,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           value={inputText}
           isStreaming={isStreaming}
           disabled={disabled}
+          sendDisabled={sendBlocked}
           attachExpanded={attachExpanded}
           onAttachExpandedChange={setAttachExpanded}
           canAttachImage={canAttachImage}

@@ -30,7 +30,10 @@ const setMessageStarters = (messageStarters: boolean) =>
   });
 
 beforeEach(async () => {
-  await setAppState({ assistantConfig: undefined });
+  await setAppState({
+    assistantConfig: undefined,
+    conversationIdInUse: undefined,
+  });
 });
 
 test('offers no starters by default', async () => {
@@ -82,6 +85,8 @@ test('renders ChatScreen with existing messages', async () => {
     { role: 'user', content: 'Hello there' },
     { role: 'assistant', content: 'Hi! How can I help you?' },
   ];
+  // ChatRoot only hands a conversation down once the store points at it.
+  await setAppState({ conversationIdInUse: 5 });
 
   const { toJSON } = await render(
     <AiServiceProvider>

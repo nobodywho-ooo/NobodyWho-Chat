@@ -87,6 +87,7 @@ const renderGeneration = (webSearchEnabled: boolean) =>
       setInputText: jest.fn(),
       setMessages: jest.fn(),
       conversationId: TURN_CONVERSATION,
+      historyPending: false,
       setConversationId: jest.fn(),
       onConversationCreated: jest.fn(),
       attachments,

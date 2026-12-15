@@ -87,6 +87,7 @@ interface InputBarProps {
   value: string;
   isStreaming: boolean;
   disabled?: boolean;
+  sendDisabled?: boolean;
   attachExpanded: boolean;
   onAttachExpandedChange: (expanded: boolean) => void;
   onChangeText: (text: string) => void;
@@ -124,6 +125,7 @@ const InputBarView: React.FC<InputBarProps> = ({
   value,
   isStreaming,
   disabled = false,
+  sendDisabled = false,
   attachExpanded,
   onAttachExpandedChange,
   onChangeText,
@@ -403,7 +405,13 @@ const InputBarView: React.FC<InputBarProps> = ({
             />
             <SendButton
               isStreaming={isStreaming}
-              disabled={disabled || isRecording || isTranscribing || sending}
+              disabled={
+                disabled ||
+                (sendDisabled && !isStreaming) ||
+                isRecording ||
+                isTranscribing ||
+                sending
+              }
               value={textInputValue}
               onSend={handleSend}
               onStop={onStop}

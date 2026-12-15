@@ -14,7 +14,9 @@ import { useChatGeneration } from '../hooks/useChatGeneration';
 // every hook in it, every child handed a fresh inline prop — rendered again
 // with every flush. Only the row being written changes, so only it should.
 
-const mockAppState = { modelIdInUse: 0 };
+// The screens below render conversation 7, which the store must point at
+// for a send to go through.
+const mockAppState = { modelIdInUse: 0, conversationIdInUse: 7 };
 jest.mock('database', () => ({
   getAppState: jest.fn(() => mockAppState),
   subscribeAppState: jest.fn(() => () => {}),
