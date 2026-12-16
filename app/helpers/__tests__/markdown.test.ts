@@ -93,6 +93,48 @@ describe('splitStreamingMarkdown', () => {
     expect(splitStreamingMarkdown('- a\n\n1\n')).toEqual(['- a', '1\n']);
   });
 
+  test('keeps a fence open past a closing fence indented four columns more', () => {
+    expect(
+      splitStreamingMarkdown(
+        '```md\nExample:\n    ```\n\nstill code\n```\n\nAfter',
+      ),
+    ).toEqual(['```md\nExample:\n    ```\n\nstill code\n```', 'After']);
+  });
+
+  test.each([
+    ['a comment', '<!--\nnote\n\nstill hidden\n-->'],
+    ['a <pre>', '<pre>\nline one\n\nline two\n</pre>'],
+    ['a <script>', '<script type="module">\na();\n\nb();\n</SCRIPT>'],
+    ['a processing instruction', '<?php\necho 1;\n\necho 2;\n?>'],
+    ['a declaration', '<!DOCTYPE\n\nhtml>'],
+    ['a CDATA section', '<![CDATA[\na\n\nb\n]]>'],
+  ])('keeps raw HTML with blank lines in it whole: %s', (_, html) => {
+    expect(splitStreamingMarkdown(`Intro\n\n${html}\n\nAfter`)).toEqual([
+      'Intro',
+      html,
+      'After',
+    ]);
+  });
+
+  test('ends raw HTML on the line that closes it', () => {
+    expect(
+      splitStreamingMarkdown('<!-- note -->\n\nAfter\n\n<pre>x</pre>\n\nEnd'),
+    ).toEqual(['<!-- note -->', 'After', '<pre>x</pre>', 'End']);
+  });
+
+  test('keeps raw HTML that is not closed yet in the last block', () => {
+    expect(splitStreamingMarkdown('Intro\n\n<!--\na\n\nb')).toEqual([
+      'Intro',
+      '<!--\na\n\nb',
+    ]);
+  });
+
+  test('splits HTML that a blank line ends', () => {
+    expect(
+      splitStreamingMarkdown('<div>\na\n\nb\n</div>\n\n<preface>\n\nc'),
+    ).toEqual(['<div>\na', 'b\n</div>', '<preface>', 'c']);
+  });
+
   test('never changes a finished block as the text grows', () => {
     const text = [
       'Let me think.',
@@ -122,6 +164,18 @@ describe('splitStreamingMarkdown', () => {
       '    indented',
       '',
       '> quoted',
+      '',
+      '<!--',
+      'hidden',
+      '',
+      'still hidden',
+      '-->',
+      '',
+      '```md',
+      '    ```',
+      '',
+      'still code',
+      '```',
       '',
       'So the answer is $x^2$.',
       '',
@@ -155,6 +209,8 @@ describe('splitStreamingMarkdown', () => {
       '```\ncode\n\nmore code\n```',
       '- a\n-b is not an item\n\n12. twelve\n\n    indented',
       '> quoted',
+      '<!--\nhidden\n\nstill hidden\n-->',
+      '```md\n    ```\n\nstill code\n```',
       'So the answer is $x^2$.',
       '---',
       'Done.',
@@ -215,6 +271,14 @@ describe('streamingMarkdownTail', () => {
 
   test('keeps a fenced block with blank lines in it whole', () => {
     const block = `\`\`\`py\n${'x = 1\n\n'.repeat(20)}\`\`\``;
+
+    expect(tail(`${paragraphAbove}${block}\n\nDone.`)).toBe(
+      `${block}\n\nDone.`,
+    );
+  });
+
+  test('keeps raw HTML with blank lines in it whole', () => {
+    const block = `<!--\n${'hidden\n\n'.repeat(20)}-->`;
 
     expect(tail(`${paragraphAbove}${block}\n\nDone.`)).toBe(
       `${block}\n\nDone.`,
@@ -293,6 +357,22 @@ describe('streamingMarkdownTail', () => {
 
       expect(lines[0]).toBe(opener);
       expect(lines[1]).toBe('still code');
+    });
+
+    test('does not close a fence on one indented four columns more', () => {
+      const after = 'still code\n```\nAfter.';
+
+      expect(tail(cutBetween('```md\nExample:\n    ```\n', after))).toBe(
+        `\`\`\`md\n${tailOf(after)}`,
+      );
+    });
+
+    test('starts at the line that opened raw HTML the cut lands in', () => {
+      const after = 'still hidden\n-->\nShown.';
+
+      expect(tail(cutBetween('Notes:\n<!--\n', after))).toBe(
+        `<!--\n${tailOf(after)}`,
+      );
     });
 
     test('ignores inline code written with triple backticks', () => {

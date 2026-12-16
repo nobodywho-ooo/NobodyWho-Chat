@@ -33,6 +33,21 @@ const BLANK_LINE = /^\s*$/;
 // block, which never changes how they render.
 const FENCE = /^[ \t]*(`{3,}|~{3,})(.*)$/;
 
+// Raw HTML that runs on past blank lines, up to a line that meets its end
+// condition (CommonMark HTML blocks 1 to 5; the others end at a blank line). The
+// renderer draws no HTML block, so splitting one would show the rest of it as
+// text. Like a fence, it is taken at any indentation.
+const HTML_BLOCKS: readonly { start: RegExp; end: RegExp }[] = [
+  {
+    start: /^[ \t]*<(?:pre|script|style|textarea)(?:[ \t>]|$)/i,
+    end: /<\/(?:pre|script|style|textarea)>/i,
+  },
+  { start: /^[ \t]*<!--/, end: /-->/ },
+  { start: /^[ \t]*<\?/, end: /\?>/ },
+  { start: /^[ \t]*<![A-Za-z]/, end: />/ },
+  { start: /^[ \t]*<!\[CDATA\[/, end: /\]\]>/ },
+];
+
 // A list item: a bullet, or one to nine digits and `.` or `)`, then a space or
 // the end of the line (an empty item).
 const LIST_ITEM = /^[ \t]*(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)/;
@@ -40,36 +55,72 @@ const LIST_ITEM = /^[ \t]*(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)/;
 // The start of a line still being written that could yet become a list item.
 const LIST_ITEM_START = /^(?:[-+*]|\d{1,9}[.)]?)$/;
 
-interface Fence {
-  marker: string;
-  length: number;
-}
+// A block whose lines are taken as they are, blank lines included, until a line
+// closes it: a code fence, or raw HTML.
+type RawBlock =
+  | { kind: 'fence'; marker: string; length: number; indent: number }
+  | { kind: 'html'; end: RegExp };
 
-const openFence = (line: string): Fence | null => {
-  const match = FENCE.exec(line);
-  if (match === null) {
-    return null;
+// Columns of leading whitespace, a tab reaching the next multiple of four.
+const indentOf = (line: string): number => {
+  let columns = 0;
+  for (const char of line) {
+    if (char === ' ') {
+      columns += 1;
+    } else if (char === '\t') {
+      columns += 4 - (columns % 4);
+    } else {
+      break;
+    }
   }
-
-  const [, run, info] = match;
-
-  // A backtick fence's info string cannot hold a backtick: ```a``` is code
-  // inline in a paragraph.
-  if (run[0] === '`' && info.includes('`')) {
-    return null;
-  }
-
-  return { marker: run[0], length: run.length };
+  return columns;
 };
 
-const closesFence = (line: string, fence: Fence): boolean => {
+const openRawBlock = (line: string): RawBlock | null => {
+  const fence = FENCE.exec(line);
+  if (fence !== null) {
+    const [, run, info] = fence;
+
+    // A backtick fence's info string cannot hold a backtick: ```a``` is code
+    // inline in a paragraph.
+    if (run[0] === '`' && info.includes('`')) {
+      return null;
+    }
+
+    return {
+      kind: 'fence',
+      marker: run[0],
+      length: run.length,
+      indent: indentOf(line),
+    };
+  }
+
+  const html = HTML_BLOCKS.find(({ start }) => start.test(line));
+
+  // Raw HTML that ends on its first line is over already.
+  return html === undefined || html.end.test(line)
+    ? null
+    : { kind: 'html', end: html.end };
+};
+
+// A closing fence repeats the opening one's character at least as many times,
+// with nothing after it. Indented more than three columns past the opening fence,
+// it is a line of code instead. Measuring from the opening fence is exact for a
+// fence that isn't indented, and close for one nested in a list item, whose list
+// isn't tracked here.
+const closesRawBlock = (line: string, block: RawBlock): boolean => {
+  if (block.kind === 'html') {
+    return block.end.test(line);
+  }
+
   const match = FENCE.exec(line);
 
   return (
     match !== null &&
-    match[1][0] === fence.marker &&
-    match[1].length >= fence.length &&
-    match[2].trim() === ''
+    match[1][0] === block.marker &&
+    match[1].length >= block.length &&
+    match[2].trim() === '' &&
+    indentOf(line) - block.indent <= 3
   );
 };
 
@@ -108,13 +159,15 @@ interface BlockRange {
 // The top-level blocks of markdown that is still being written.
 //
 // Every block but the last is finished: text appended later never changes it. A
-// block ends at a blank line outside a code fence, once the next line has begun
+// block ends at a blank line outside a code fence or raw HTML, once the next line
+// has begun
 // in a way that cannot carry it on (see startsBlock). The last block runs to the
 // end of the text, trailing blank lines included.
 //
-// So a block start is a safe place to cut the text: no code fence is open there,
-// inline marks and math never span the blank line above it, and its first line is
-// not indented, so it can't turn into indented code when it starts the text.
+// So a block start is a safe place to cut the text: no code fence or raw HTML is
+// open there, inline marks and math never span the blank line above it, and its
+// first line is not indented, so it can't turn into indented code when it starts
+// the text.
 const streamingBlocks = (markdown: string): BlockRange[] => {
   const lines = markdown.split('\n');
   const lastLine = lines.length - 1; // Still being written: no newline yet.
@@ -124,7 +177,7 @@ const streamingBlocks = (markdown: string): BlockRange[] => {
   let blankAt = -1;
   let hasText = false;
   let afterList = false;
-  let fence: Fence | null = null;
+  let raw: RawBlock | null = null;
   let next = 0;
 
   for (let index = 0; index < lines.length; index += 1) {
@@ -132,9 +185,9 @@ const streamingBlocks = (markdown: string): BlockRange[] => {
     const lineStart = next;
     next += line.length + 1;
 
-    if (fence !== null) {
-      if (closesFence(line, fence)) {
-        fence = null;
+    if (raw !== null) {
+      if (closesRawBlock(line, raw)) {
+        raw = null;
       }
       continue;
     }
@@ -157,7 +210,7 @@ const streamingBlocks = (markdown: string): BlockRange[] => {
     }
 
     hasText = true;
-    fence = openFence(line);
+    raw = openRawBlock(line);
     afterList ||= LIST_ITEM.test(line);
   }
 
@@ -170,10 +223,11 @@ const streamingBlocks = (markdown: string): BlockRange[] => {
 // renderer can draw each finished block once and redraw only the last one as it
 // grows.
 //
-// Splitting there keeps the look of one text: fenced code, loose lists and a list
-// item's later paragraphs stay whole, and inline marks, math included, never
-// span a blank line. Only a reference link defined in a later block is left
-// undefined in an earlier one.
+// Splitting there keeps the look of one text: fenced code, raw HTML, loose lists
+// and a list item's later paragraphs stay whole, and inline marks, math included,
+// never span a blank line. Only a link reference definition doesn't reach past
+// its own block: until the text renders whole, a link in another block that uses
+// it shows as typed.
 export const splitStreamingMarkdown = (markdown: string): string[] =>
   streamingBlocks(markdown).map(({ start, end }) => markdown.slice(start, end));
 
@@ -199,15 +253,18 @@ const lineStartOf = (text: string, index: number): number =>
 
 // The tail from `cut`, a line start inside a block that begins at `blockStart`.
 // A fence the cut lands in is reopened above the tail, so the code still renders
-// as code and its closing fence still closes it. A cut inside `$$` math moves
-// back to the line that opened it, unless that is more than `tailChars` further.
+// as code and its closing fence still closes it. A cut inside raw HTML or `$$`
+// math moves back to the line that opened it, unless that is more than
+// `tailChars` further.
 const tailInsideBlock = (
   markdown: string,
   blockStart: number,
   cut: number,
   tailChars: number,
 ): string => {
-  let fence: { fence: Fence; line: string } | null = null;
+  // The raw block still open at the cut, the line that opened it and where
+  // that line starts.
+  let raw: { block: RawBlock; line: string; from: number } | null = null;
   // Where the line that opened math still open at the cut starts, or -1.
   let mathFrom = -1;
   let next = blockStart;
@@ -216,35 +273,37 @@ const tailInsideBlock = (
     const lineStart = next;
     next += line.length + 1;
 
-    if (fence !== null) {
-      if (closesFence(line, fence.fence)) {
-        fence = null;
+    if (raw !== null) {
+      if (closesRawBlock(line, raw.block)) {
+        raw = null;
       }
       continue;
     }
 
-    const opened = openFence(line);
+    const opened = openRawBlock(line);
     if (opened !== null) {
-      fence = { fence: opened, line };
-      // A fence ends the paragraph, and the math it left open with it.
+      raw = { block: opened, line, from: lineStart };
+      // It ends the paragraph, and the math it left open with it.
       mathFrom = -1;
     } else if (togglesMath(line)) {
       mathFrom = mathFrom === -1 ? lineStart : -1;
     }
   }
 
-  // Above the tail, a fence indented four columns or more (nested in a list
-  // item) would be indented code, not a fence. Its lines are left to render as
-  // indented code, which they look like anyway.
-  if (fence !== null && TOP_LEVEL_LINE.test(fence.line)) {
-    return `${fence.line}\n${markdown.slice(cut)}`;
+  if (raw !== null && raw.block.kind === 'fence') {
+    // Above the tail, a fence indented four columns or more (nested in a list
+    // item) would be indented code, not a fence. Its lines are left to render as
+    // indented code, which they look like anyway.
+    return TOP_LEVEL_LINE.test(raw.line)
+      ? `${raw.line}\n${markdown.slice(cut)}`
+      : markdown.slice(cut);
   }
 
-  if (mathFrom !== -1 && mathFrom >= cut - tailChars) {
-    return markdown.slice(mathFrom);
-  }
+  const openedAt = raw !== null ? raw.from : mathFrom;
 
-  return markdown.slice(cut);
+  return openedAt !== -1 && openedAt >= cut - tailChars
+    ? markdown.slice(openedAt)
+    : markdown.slice(cut);
 };
 
 // The end of markdown that is still being written, for a view that only shows
