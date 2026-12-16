@@ -17,7 +17,6 @@ import { Text, fontSizes } from '../../Text/Text';
 
 import styles, { TOP_FADE_HEIGHT } from './ThinkingSheet.styles';
 
-// A finished block of the reasoning never changes again, so it draws once.
 const FinishedBlock = React.memo(EnrichedMarkdownText);
 
 interface ThinkingSheetProps {
@@ -59,9 +58,7 @@ export const ThinkingSheet: React.FC<ThinkingSheetProps> = ({
   }
   const reasoning = shownThinking.current;
 
-  // While the model reasons, a flush only ever changes the last block. Drawing
-  // the finished blocks apart keeps each flush to that block, instead of
-  // repairing, parsing and laying out the whole reasoning again.
+  // While the model reasons, a flush only ever changes the last block.
   const blocks = useMemo(
     () =>
       active && reasoning !== null ? splitStreamingMarkdown(reasoning) : null,
@@ -120,8 +117,6 @@ export const ThinkingSheet: React.FC<ThinkingSheetProps> = ({
             index < blocks.length - 1 ? (
               <FinishedBlock
                 key={index}
-                // Its bottom margin is the gap to the next block, as it would
-                // be within one text.
                 allowTrailingMargin
                 containerStyle={styles.content}
                 markdown={block}
@@ -135,9 +130,6 @@ export const ThinkingSheet: React.FC<ThinkingSheetProps> = ({
                 markdown={block}
                 markdownStyle={markdownStyle}
                 onLinkPress={handleLinkPress}
-                // Text replaced every flush cannot hold a selection, and a
-                // constant value spares the native view a toggle per flush
-                // (on Android, a full reset of its text).
                 selectable={false}
               />
             ),
