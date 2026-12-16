@@ -193,9 +193,9 @@ test('a streamed answer re-renders its own row, never the screen', async () => {
 
   // The finished answer lands in the screen's own state, whole: the turn's end
   // renders the row again from its list item (no longer streaming), and the
-  // store has let it go by then.
-  expect(jest.mocked(EnrichedMarkdownText).mock.lastCall?.[0].markdown).toBe(
-    written,
+  // store has let it go by then. The row keeps the view it streamed into.
+  expect(jest.mocked(StreamdownText).mock.lastCall?.[0]).toEqual(
+    expect.objectContaining({ markdown: written, streamingAnimation: false }),
   );
   expect(insertMessage).toHaveBeenLastCalledWith(
     expect.objectContaining({ role: 'assistant', content: written }),

@@ -156,10 +156,6 @@ store-upload-android-screenshots:
 	python3 screenshots/prepare_upload.py --platform android --only screenshots
 	$(FASTLANE) android upload_store_screenshots
 
-# Builds (make ipa / make aab first). The .ipa lands in App Store Connect
-# (TestFlight, not given to testers); the .aab becomes a draft release on
-# Play's internal testing track (promote it yourself in Play Console). Nothing
-# is sent for review or published.
 store-upload-builds: store-upload-ipa store-upload-aab
 
 store-upload-ipa: sentry-upload-dsyms

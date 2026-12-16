@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking } from 'react-native';
+import { Linking, View } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 import { StreamdownText } from 'react-native-streamdown';
@@ -614,4 +614,84 @@ describe('web search block', () => {
 
     expect(screen.queryByTestId('web-search-block')).toBeNull();
   });
+});
+
+// --- Streamed answer, block by block ---------------------------------------
+
+const streamedRow = (content: string, isStreaming: boolean) => (
+  <AssistantMessage
+    message={{ role: 'assistant', content }}
+    isStreaming={isStreaming}
+    messageId="row:0"
+    canPlayAudio={false}
+    isAudioLoading={false}
+    isAudioPlaying={false}
+  />
+);
+
+test('a streamed flush renders only the block being written', async () => {
+  const streamdown = jest.mocked(StreamdownText);
+  const screen = await render(streamedRow('First paragraph.\n\nSecond', true));
+
+  // The finished block keeps the margin under it, as in one whole text.
+  expect(streamdown.mock.calls.map(([props]) => props)).toEqual([
+    expect.objectContaining({
+      markdown: 'First paragraph.',
+      allowTrailingMargin: true,
+      streamingAnimation: false,
+    }),
+    expect.objectContaining({
+      markdown: 'Second',
+      allowTrailingMargin: false,
+      streamingAnimation: true,
+      selectable: false,
+    }),
+  ]);
+
+  streamdown.mockClear();
+  await screen.rerender(streamedRow('First paragraph.\n\nSecond one', true));
+
+  expect(streamdown.mock.calls.map(([props]) => props.markdown)).toEqual([
+    'Second one',
+  ]);
+});
+
+test('finishing a streamed answer keeps the views that drew it', async () => {
+  // On Android a newly mounted markdown view is blank until its background
+  // render lands, so mounting new ones at the end made the answer flash away.
+  const mounts = jest.fn();
+  jest.mocked(StreamdownText).mockImplementation(props => {
+    React.useEffect(() => {
+      mounts(props.markdown);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    return <View />;
+  });
+
+  const screen = await render(streamedRow('Intro.\n\nThe end', true));
+  expect(mounts).toHaveBeenCalledTimes(2);
+
+  jest.mocked(StreamdownText).mockClear();
+  await screen.rerender(streamedRow('Intro.\n\nThe end', false));
+
+  expect(mounts).toHaveBeenCalledTimes(2);
+  expect(EnrichedMarkdownText).not.toHaveBeenCalled();
+  expect(jest.mocked(StreamdownText).mock.lastCall?.[0]).toEqual(
+    expect.objectContaining({
+      markdown: 'The end',
+      streamingAnimation: false,
+      selectable: true,
+    }),
+  );
+});
+
+test('an answer opened from history is drawn whole', async () => {
+  await renderAssistant(
+    { role: 'assistant', content: 'Intro.\n\nThe end' },
+    { isStreaming: false },
+  );
+  expect(
+    jest.mocked(EnrichedMarkdownText).mock.calls.map(([props]) => props.markdown),
+  ).toEqual(['Intro.\n\nThe end']);
+  expect(StreamdownText).not.toHaveBeenCalled();
 });
