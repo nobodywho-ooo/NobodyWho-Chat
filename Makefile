@@ -162,8 +162,13 @@ store-upload-android-screenshots:
 # is sent for review or published.
 store-upload-builds: store-upload-ipa store-upload-aab
 
-store-upload-ipa:
+store-upload-ipa: sentry-upload-dsyms
 	$(FASTLANE) ios upload_ipa
+
+sentry-upload-dsyms:
+	test -d ios/build/reffen.xcarchive/dSYMs || { echo "No archive: run make ipa first"; exit 1; }
+	SENTRY_PROPERTIES=ios/sentry.properties node_modules/@sentry/cli/bin/sentry-cli \
+		debug-files upload ios/build/reffen.xcarchive/dSYMs
 
 store-upload-aab:
 	$(FASTLANE) android upload_aab
@@ -171,4 +176,4 @@ store-upload-aab:
 .PHONY: store-upload-setup store-upload store-upload-ios store-upload-android \
 	store-upload-ios-texts store-upload-ios-screenshots \
 	store-upload-android-texts store-upload-android-screenshots \
-	store-upload-builds store-upload-ipa store-upload-aab
+	store-upload-builds store-upload-ipa store-upload-aab sentry-upload-dsyms
