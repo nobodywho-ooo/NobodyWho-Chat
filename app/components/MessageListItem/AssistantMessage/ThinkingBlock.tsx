@@ -4,7 +4,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 import { StreamdownText } from 'react-native-streamdown';
-import { getMarkdownStyle } from 'helpers';
+import { getMarkdownStyle, streamingMarkdownTail } from 'helpers';
 import { useStyled, useThemeMode } from 'hooks';
 import { Spacings } from 'style';
 
@@ -16,6 +16,10 @@ const PREVIEW_FONT_SIZE = 14;
 const PREVIEW_LINE_HEIGHT = 20;
 const PREVIEW_HEIGHT = PREVIEW_LINE_HEIGHT * PREVIEW_LINES;
 const FADE_HEIGHT = PREVIEW_LINE_HEIGHT;
+
+// Text the preview keeps: several times what four lines hold in the widest chat
+// column, so the window never runs short.
+export const PREVIEW_TAIL_CHARS = 2000;
 
 const CARD_BORDER_WIDTH = 1;
 const CARD_PADDING_VERTICAL = Spacings.sm;
@@ -47,9 +51,11 @@ export const ThinkingBlock: React.FC<ThinkingBlockProps> = ({
     };
   }, [isDarkMode, colors.onSurfaceVariant]);
 
+  // Only the tail: the window shows four lines, and laying out the whole
+  // reasoning on every streamed flush grew with its length.
   const previewThinking = useMemo(
     () =>
-      thinking
+      streamingMarkdownTail(thinking, PREVIEW_TAIL_CHARS)
         .split('\n')
         .filter(line => line.trim().length > 0)
         .join('\n'),

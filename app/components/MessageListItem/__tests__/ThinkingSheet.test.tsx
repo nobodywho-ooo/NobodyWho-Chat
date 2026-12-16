@@ -32,6 +32,78 @@ test('uses the streaming renderer while thinking is active', async () => {
   expect(mockEnriched).not.toHaveBeenCalled();
 });
 
+const markdownsOf = (mock: jest.Mock): string[] =>
+  mock.mock.calls.map(([props]) => props.markdown);
+
+test('while thinking is active, a flush redraws only the last block', async () => {
+  const onClose = jest.fn();
+  const screen = await render(
+    <ThinkingSheet
+      thinking={'First thought.\n\nSecond'}
+      active
+      onClose={onClose}
+    />,
+  );
+
+  expect(markdownsOf(mockEnriched)).toEqual(['First thought.']);
+  expect(mockEnriched.mock.calls[0][0].allowTrailingMargin).toBe(true);
+  expect(markdownsOf(mockStreamdown)).toEqual(['Second']);
+  expect(mockStreamdown.mock.calls[0][0].selectable).toBe(false);
+
+  jest.clearAllMocks();
+  await screen.rerender(
+    <ThinkingSheet
+      thinking={'First thought.\n\nSecond, a little longer'}
+      active
+      onClose={onClose}
+    />,
+  );
+
+  expect(mockEnriched).not.toHaveBeenCalled();
+  expect(markdownsOf(mockStreamdown)).toEqual(['Second, a little longer']);
+});
+
+test('a block that finishes is drawn once and the next one streams', async () => {
+  const onClose = jest.fn();
+  const screen = await render(
+    <ThinkingSheet
+      thinking={'First thought.\n\nSecond'}
+      active
+      onClose={onClose}
+    />,
+  );
+
+  jest.clearAllMocks();
+  await screen.rerender(
+    <ThinkingSheet
+      thinking={'First thought.\n\nSecond thought.\n\nThi'}
+      active
+      onClose={onClose}
+    />,
+  );
+
+  expect(markdownsOf(mockEnriched)).toEqual(['Second thought.']);
+  expect(markdownsOf(mockStreamdown)).toEqual(['Thi']);
+});
+
+test('once thinking ends, the whole reasoning is one static text', async () => {
+  const onClose = jest.fn();
+  const reasoning = 'First thought.\n\nSecond thought.';
+  const screen = await render(
+    <ThinkingSheet thinking={reasoning} active onClose={onClose} />,
+  );
+
+  jest.clearAllMocks();
+  await screen.rerender(
+    <ThinkingSheet thinking={reasoning} active={false} onClose={onClose} />,
+  );
+
+  expect(markdownsOf(mockEnriched)).toEqual([reasoning]);
+  expect(mockEnriched.mock.calls[0][0].allowTrailingMargin).toBeUndefined();
+  expect(mockEnriched.mock.calls[0][0].selectable).toBeUndefined();
+  expect(mockStreamdown).not.toHaveBeenCalled();
+});
+
 test('opens a tapped link in the reasoning', async () => {
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   await render(
