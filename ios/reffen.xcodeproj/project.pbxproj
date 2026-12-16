@@ -223,8 +223,8 @@
 				00EEFC60759A1932668264C0 /* [CP] Embed Pods Frameworks */,
 				E235C05ADACE081382539298 /* [CP] Copy Pods Resources */,
 				53D7A1E02FF0A00100B1C2D3 /* Copy Prebuilt React Native dSYMs */,
-				53C2BF912FE01CE700924CCC /* Upload Debug Symbols to Sentry */,
 				271311611487492FA0442ECE /* Embed Foundation Extensions */,
+				53C2BF912FE01CE700924CCC /* Upload Debug Symbols to Sentry */,
 			);
 			buildRules = (
 			);
