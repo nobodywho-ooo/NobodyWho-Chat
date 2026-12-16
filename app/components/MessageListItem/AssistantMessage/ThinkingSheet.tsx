@@ -4,7 +4,11 @@ import LinearGradient from 'react-native-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import { StreamdownText } from 'react-native-streamdown';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
-import { getMarkdownStyle, openExternalUrl } from 'helpers';
+import {
+  getMarkdownStyle,
+  openExternalUrl,
+  splitStreamingMarkdown,
+} from 'helpers';
 import { useStyled, useThemeMode } from 'hooks';
 
 import { PlatformIcon } from '../../PlatformIcon/PlatformIcon';
@@ -12,6 +16,8 @@ import { Sheet, useSheetBottomClearance } from '../../Sheet/Sheet';
 import { Text, fontSizes } from '../../Text/Text';
 
 import styles, { TOP_FADE_HEIGHT } from './ThinkingSheet.styles';
+
+const FinishedBlock = React.memo(EnrichedMarkdownText);
 
 interface ThinkingSheetProps {
   thinking: string | null;
@@ -50,13 +56,19 @@ export const ThinkingSheet: React.FC<ThinkingSheetProps> = ({
   if (thinking !== null) {
     shownThinking.current = thinking;
   }
+  const reasoning = shownThinking.current;
+
+  // While the model reasons, a flush only ever changes the last block.
+  const blocks = useMemo(
+    () =>
+      active && reasoning !== null ? splitStreamingMarkdown(reasoning) : null,
+    [active, reasoning],
+  );
 
   const markdownStyle = useMemo(
     () => getMarkdownStyle(isDarkMode, colors.onSurface),
     [isDarkMode, colors.onSurface],
   );
-
-  const Renderer = active ? StreamdownText : EnrichedMarkdownText;
 
   const handleLinkPress = useCallback(({ url }: { url: string }) => {
     openExternalUrl(url);
@@ -93,13 +105,34 @@ export const ThinkingSheet: React.FC<ThinkingSheetProps> = ({
           scrollEventThrottle={16}
           showsVerticalScrollIndicator
         >
-          {shownThinking.current !== null && (
-            <Renderer
+          {blocks === null && reasoning !== null && (
+            <EnrichedMarkdownText
               containerStyle={styles.content}
-              markdown={shownThinking.current}
+              markdown={reasoning}
               markdownStyle={markdownStyle}
               onLinkPress={handleLinkPress}
             />
+          )}
+          {blocks?.map((block, index) =>
+            index < blocks.length - 1 ? (
+              <FinishedBlock
+                key={index}
+                allowTrailingMargin
+                containerStyle={styles.content}
+                markdown={block}
+                markdownStyle={markdownStyle}
+                onLinkPress={handleLinkPress}
+              />
+            ) : (
+              <StreamdownText
+                key={index}
+                containerStyle={styles.content}
+                markdown={block}
+                markdownStyle={markdownStyle}
+                onLinkPress={handleLinkPress}
+                selectable={false}
+              />
+            ),
           )}
         </Animated.ScrollView>
         <Animated.View
