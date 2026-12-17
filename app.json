@@ -1,7 +1,7 @@
 {
   "name": "reffen",
   "displayName": "Local AI",
-  "scheme": "nobodywho",
+  "scheme": "nobodywho-chat",
   "plugins": [
     "expo-audio",
     "expo-router",
