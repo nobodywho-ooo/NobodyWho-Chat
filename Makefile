@@ -123,7 +123,7 @@ screenshots-replace-chat-photo:
 #   GOOGLE_PLAY_JSON_KEY_PATH       (Google Play service account JSON key)
 
 FASTLANE_RUBY ?= /opt/homebrew/opt/ruby/bin
-FASTLANE = LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 BUNDLE_GEMFILE=fastlane/Gemfile \
+FASTLANE = PATH="$(FASTLANE_RUBY):$$PATH" LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 BUNDLE_GEMFILE=fastlane/Gemfile \
 	$(FASTLANE_RUBY)/bundle exec fastlane
 
 # Installs fastlane from fastlane/Gemfile
