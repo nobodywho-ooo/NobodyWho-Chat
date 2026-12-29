@@ -503,12 +503,15 @@
       "sttLanguageAutomatic": "Automatisk"
     },
     "chat": {
-      "generationFailed": "Noget gik galt under genereringen af et svar.",
-      "generationRefused": "Den indbyggede model afviste at svare. Prøv at omformulere din besked.",
-      "generationContextExceeded": "Samtalen er for lang til modellen. Start en ny chat for at fortsætte.",
-      "generationRateLimited": "Modellen er optaget lige nu. Prøv igen om lidt.",
-      "generationUnavailable": "Modellen er ikke tilgængelig lige nu. Tjek at Apple Intelligence er slået til i Indstillinger.",
-      "generationStopped": "Generering stoppet.",
+      "generation": {
+        "failed": "Noget gik galt under genereringen af et svar.",
+        "refused": "Den indbyggede model afviste at svare. Prøv at omformulere din besked.",
+        "contextExceeded": "Samtalen er for lang til modellen. Start en ny chat for at fortsætte.",
+        "contextTooSmall": "Beskeden kan ikke være i modellens kontekst. Øg \"Maks. tokens\" under Tilpas, eller start en ny chat.",
+        "rateLimited": "Modellen er optaget lige nu. Prøv igen om lidt.",
+        "unavailable": "Modellen er ikke tilgængelig lige nu. Tjek at Apple Intelligence er slået til i Indstillinger.",
+        "stopped": "Generering stoppet."
+      },
       "attachmentFailedMessage": "Vedhæftningen kunne ikke tilføjes. {{error}}",
       "embeddingDownload": {
         "title": "Få bedre svar",

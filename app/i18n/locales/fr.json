@@ -503,12 +503,15 @@
       "sttLanguageAutomatic": "Automatique"
     },
     "chat": {
-      "generationFailed": "Une erreur est survenue lors de la génération de la réponse.",
-      "generationRefused": "Le modèle intégré a refusé de répondre. Essayez de reformuler votre message.",
-      "generationContextExceeded": "Cette conversation est trop longue pour le modèle. Commencez une nouvelle discussion pour continuer.",
-      "generationRateLimited": "Le modèle est occupé pour le moment. Réessayez dans un instant.",
-      "generationUnavailable": "Le modèle n'est pas disponible pour le moment. Vérifiez qu'Apple Intelligence est activé dans Réglages.",
-      "generationStopped": "Génération arrêtée.",
+      "generation": {
+        "failed": "Une erreur est survenue lors de la génération de la réponse.",
+        "refused": "Le modèle intégré a refusé de répondre. Essayez de reformuler votre message.",
+        "contextExceeded": "Cette conversation est trop longue pour le modèle. Commencez une nouvelle discussion pour continuer.",
+        "contextTooSmall": "Ce message ne tient pas dans le contexte du modèle. Augmentez « Tokens max » dans Personnaliser, ou commencez une nouvelle discussion.",
+        "rateLimited": "Le modèle est occupé pour le moment. Réessayez dans un instant.",
+        "unavailable": "Le modèle n'est pas disponible pour le moment. Vérifiez qu'Apple Intelligence est activé dans Réglages.",
+        "stopped": "Génération arrêtée."
+      },
       "attachmentFailedMessage": "La pièce jointe n’a pas pu être ajoutée. {{error}}",
       "embeddingDownload": {
         "title": "De meilleures réponses",

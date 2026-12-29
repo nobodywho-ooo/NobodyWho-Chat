@@ -38,13 +38,14 @@ export interface ChatEngine {
   destroy(): void;
 }
 
-// Failures a runtime reports in its own terms, sorted into the few the app
-// answers differently. nobodywho never raises these; adapters do.
+// Failures a runtime
 export type ChatEngineErrorKind =
   /** The model declined, or a safety filter stopped the answer. */
   | 'refused'
   /** The conversation no longer fits, even trimmed. */
   | 'contextExceeded'
+  /** The prompt doesn't fit the context size picked in the settings. */
+  | 'contextTooSmall'
   /** The OS is throttling requests; worth retrying later. */
   | 'rateLimited'
   /** The model can't run right now (switched off, still downloading, …). */
@@ -60,7 +61,25 @@ export class ChatEngineError extends Error {
   }
 }
 
+const NOBODYWHO_CONTEXT_CODES = [
+  'nobodywho::input_exceeds_context',
+  'nobodywho::context_shift_too_few_messages',
+  'nobodywho::context_too_small_for_response',
+];
+
 export const chatEngineErrorKind = (
   error: unknown,
-): ChatEngineErrorKind | undefined =>
-  error instanceof ChatEngineError ? error.kind : undefined;
+): ChatEngineErrorKind | undefined => {
+  if (error instanceof ChatEngineError) {
+    return error.kind;
+  }
+
+  if (
+    error instanceof Error &&
+    NOBODYWHO_CONTEXT_CODES.some(code => error.message.includes(code))
+  ) {
+    return 'contextTooSmall';
+  }
+
+  return undefined;
+};

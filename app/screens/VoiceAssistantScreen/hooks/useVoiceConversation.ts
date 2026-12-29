@@ -444,7 +444,7 @@ export const useVoiceConversation = ({
           await insertMessage({
             conversationId,
             role: 'system',
-            content: t('screens.chat.generationStopped'),
+            content: t('screens.chat.generation.stopped'),
             documentsPath: [],
           });
         }

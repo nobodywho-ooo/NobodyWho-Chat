@@ -11,6 +11,7 @@ import {
   setAppState,
   subscribeAppState,
   DEFAULT_ASSISTANT_CONFIG,
+  MIN_CONTEXT_SIZE,
 } from './appState';
 
 export type { AppState, AssistantConfig } from './appState';
@@ -26,4 +27,5 @@ export {
   setAppState,
   subscribeAppState,
   DEFAULT_ASSISTANT_CONFIG,
+  MIN_CONTEXT_SIZE,
 };

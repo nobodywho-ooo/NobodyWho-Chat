@@ -514,7 +514,7 @@ export function useChatGeneration({
       await persistAssistant();
 
       if (!abandonedRef.current) {
-        await persistSystemMessage(t('screens.chat.generationStopped'));
+        await persistSystemMessage(t('screens.chat.generation.stopped'));
       }
     };
 
@@ -604,7 +604,7 @@ export function useChatGeneration({
           setMessages(prev =>
             prev.filter(message => message.uid !== assistantUid),
           );
-          await persistSystemMessage(t('screens.chat.generationStopped'));
+          await persistSystemMessage(t('screens.chat.generation.stopped'));
 
           return;
         }
@@ -724,7 +724,7 @@ export function useChatGeneration({
       await persistAssistant(metrics);
 
       if (stoppedDuringAnswer) {
-        await persistSystemMessage(t('screens.chat.generationStopped'));
+        await persistSystemMessage(t('screens.chat.generation.stopped'));
       } else {
         answered = true;
       }
@@ -740,7 +740,7 @@ export function useChatGeneration({
 
       await persistSystemMessage(
         chatReleased()
-          ? t('screens.chat.generationStopped')
+          ? t('screens.chat.generation.stopped')
           : failureMessage(error),
       );
     } finally {
@@ -795,15 +795,17 @@ export function useChatGeneration({
   const failureMessage = (error: unknown): string => {
     switch (chatEngineErrorKind(error)) {
       case 'refused':
-        return t('screens.chat.generationRefused');
+        return t('screens.chat.generation.refused');
       case 'contextExceeded':
-        return t('screens.chat.generationContextExceeded');
+        return t('screens.chat.generation.contextExceeded');
+      case 'contextTooSmall':
+        return t('screens.chat.generation.contextTooSmall');
       case 'rateLimited':
-        return t('screens.chat.generationRateLimited');
+        return t('screens.chat.generation.rateLimited');
       case 'unavailable':
-        return t('screens.chat.generationUnavailable');
+        return t('screens.chat.generation.unavailable');
       default:
-        return t('screens.chat.generationFailed');
+        return t('screens.chat.generation.failed');
     }
   };
 

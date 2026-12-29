@@ -705,7 +705,7 @@ test('a chat released mid-stream keeps the partial answer and notes the stop', a
   expect(written).toEqual([
     ['user', 'hi'],
     ['assistant', 'partial'],
-    ['system', 'screens.chat.generationStopped'],
+    ['system', 'screens.chat.generation.stopped'],
   ]);
   expect(inputBar(screen).props.isStreaming).toBe(false);
 });
@@ -737,7 +737,7 @@ test('a chat released under a failing stream notes a stop, not a failure', async
   expect(written).toEqual([
     ['user', 'hi'],
     ['assistant', 'partial'],
-    ['system', 'screens.chat.generationStopped'],
+    ['system', 'screens.chat.generation.stopped'],
   ]);
 });
 
@@ -766,7 +766,7 @@ test('stopping mid-stream persists the partial answer and a "stopped" system mes
   );
   expect(systemCall?.[0]).toMatchObject({
     role: 'system',
-    content: 'screens.chat.generationStopped',
+    content: 'screens.chat.generation.stopped',
   });
 });
 
@@ -793,7 +793,7 @@ test('a generation error persists the partial answer and a "failed" system messa
   );
   expect(systemCall?.[0]).toMatchObject({
     role: 'system',
-    content: 'screens.chat.generationFailed',
+    content: 'screens.chat.generation.failed',
   });
 });
 
@@ -814,15 +814,16 @@ test('a failed prefill (ask rejects) persists a "failed" system message and no a
   expect(roles).toEqual(['user', 'system']);
   expect(mockInsertMessage.mock.calls[1]?.[0]).toMatchObject({
     role: 'system',
-    content: 'screens.chat.generationFailed',
+    content: 'screens.chat.generation.failed',
   });
 });
 
 test.each([
-  ['refused', 'screens.chat.generationRefused'],
-  ['contextExceeded', 'screens.chat.generationContextExceeded'],
-  ['rateLimited', 'screens.chat.generationRateLimited'],
-  ['unavailable', 'screens.chat.generationUnavailable'],
+  ['refused', 'screens.chat.generation.refused'],
+  ['contextExceeded', 'screens.chat.generation.contextExceeded'],
+  ['contextTooSmall', 'screens.chat.generation.contextTooSmall'],
+  ['rateLimited', 'screens.chat.generation.rateLimited'],
+  ['unavailable', 'screens.chat.generation.unavailable'],
 ] as const)(
   'a %s engine error persists its own system message',
   async (kind, message) => {
@@ -898,7 +899,7 @@ describe('a turn cut short after calling tools', () => {
     expect(persisted()).toEqual([
       { role: 'user', content: 'weather in Paris?' },
       { role: 'assistant', content: '', toolInvocations: [weather] },
-      { role: 'system', content: 'screens.chat.generationStopped' },
+      { role: 'system', content: 'screens.chat.generation.stopped' },
     ]);
     expect(screen.getByText('get_weather')).toBeTruthy();
   });
@@ -931,7 +932,7 @@ describe('a turn cut short after calling tools', () => {
     expect(persisted()).toEqual([
       { role: 'user', content: 'weather in Paris?' },
       { role: 'assistant', content: '', toolInvocations: [weather] },
-      { role: 'system', content: 'screens.chat.generationContextExceeded' },
+      { role: 'system', content: 'screens.chat.generation.contextExceeded' },
     ]);
     expect(screen.getByText('get_weather')).toBeTruthy();
   });
@@ -1004,7 +1005,7 @@ test('a delete after Stop leaves no "stopped" note behind', async () => {
   // The note belongs to a conversation that no longer exists, so it is neither
   // persisted nor appended to the chat that replaced it on screen.
   expect(await persistedRoles()).not.toContain('system');
-  expect(screen.queryByText('screens.chat.generationStopped')).toBeNull();
+  expect(screen.queryByText('screens.chat.generation.stopped')).toBeNull();
 });
 
 test('a conversation deleted before the first write is never asked for an answer', async () => {
@@ -2018,7 +2019,7 @@ describe('web search', () => {
     ]);
     expect(written).toEqual([
       ['user', 'weather in Paris?'],
-      ['system', 'screens.chat.generationStopped'],
+      ['system', 'screens.chat.generation.stopped'],
     ]);
     expect(inputBar(screen).props.isStreaming).toBe(false);
   });
@@ -2308,7 +2309,7 @@ describe('web search', () => {
     expect(mockInsertMessage).toHaveBeenLastCalledWith(
       expect.objectContaining({
         role: 'system',
-        content: 'screens.chat.generationStopped',
+        content: 'screens.chat.generation.stopped',
       }),
     );
   });
