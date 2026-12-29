@@ -154,17 +154,17 @@ PODS:
   - hermes-engine (260318099.0.5):
     - hermes-engine/Pre-built (= 260318099.0.5)
   - hermes-engine/Pre-built (260318099.0.5)
-  - libwebp (1.6.0):
-    - libwebp/demux (= 1.6.0)
-    - libwebp/mux (= 1.6.0)
-    - libwebp/sharpyuv (= 1.6.0)
-    - libwebp/webp (= 1.6.0)
-  - libwebp/demux (1.6.0):
+  - libwebp (1.5.0):
+    - libwebp/demux (= 1.5.0)
+    - libwebp/mux (= 1.5.0)
+    - libwebp/sharpyuv (= 1.5.0)
+    - libwebp/webp (= 1.5.0)
+  - libwebp/demux (1.5.0):
     - libwebp/webp
-  - libwebp/mux (1.6.0):
+  - libwebp/mux (1.5.0):
     - libwebp/demux
-  - libwebp/sharpyuv (1.6.0)
-  - libwebp/webp (1.6.0):
+  - libwebp/sharpyuv (1.5.0)
+  - libwebp/webp (1.5.0):
     - libwebp/sharpyuv
   - LiquidGlass (0.8.2):
     - hermes-engine
@@ -3075,13 +3075,13 @@ SPEC CHECKSUMS:
   ExpoStatusBar: 38eff05a54229c9a388cb56cef29117b8dc77eb1
   ExpoSymbols: 43a42871f937948a752814aaf3b0f9f0957a71c6
   ExpoUI: c99698900f1643a9c76967a8165218783667adb6
-  ExpoWidgets: 518f6b53c0e44b674400a883e148bb7bf3e421d3
+  ExpoWidgets: 409175c42445a0c083a4c12d47ada6037a3f1e97
   fast_float: 7c925d1cebf8328d4018d061f49377e9f887e3b4
   FBLazyVector: 07cb4c5b92110c132f2bb73b908e87f35cbe0a19
   fmt: ba0886e864ebb21d14c98b2e12e164b8002f5b93
   glog: 3cf7cb46f743c4bc758ae3e6d9c15bd1b4cfd6d4
   hermes-engine: 79484fc4e58f328d01b9339ef899ca633d3702ee
-  libwebp: af5937a13536ef73f3784d69cc342b98961acf33
+  libwebp: 02b23773aedb6ff1fd38cec7a77b81414c6842a8
   LiquidGlass: 90d4f92e7a6c8577f38515c30a3fe36d3c157760
   MMKV: 2d6d4dd9205ea86bf9d5f3cf5fe6796d880d4710
   MMKVCore: 065b61d4f942d3b6e1c913c378c120934f315ee4
@@ -3166,7 +3166,7 @@ SPEC CHECKSUMS:
   React-viewtransitionnativemodule: 31dae72887e60de89cf6e1c8def004fdfe554119
   React-webperformancenativemodule: c376d2e7367b3c0d65df3b60ff162554791e7f92
   ReactAppDependencyProvider: 2dbb2d65f3a487b8a69449f5b1b12b44656d2204
-  ReactCodegen: f799405e51337dfaf8954bd653dd912f2e9f05d9
+  ReactCodegen: a43b2fb9ab158ad0a69d5a78bf75df02458c8485
   ReactCommon: b63ce798b898ed77c6cfdeb80b18080161f52ed5
   ReactNativeBottomSheet: fa0443c35f06a3e1bdd9eb636a5f4791314e50d8
   ReactNativeDependencies: a5164c3ebbe90d992022b5d9cbabbf770a6d7d05
@@ -3192,4 +3192,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: 37861999f051434af3ba4d4ba477a3a0c783f4c4
 
-COCOAPODS: 1.16.2
+COCOAPODS: 1.17.0

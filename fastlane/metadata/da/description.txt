@@ -9,7 +9,7 @@ Spørg om hvad som helst ved at skrive eller tale, og analysér billeder eller l
 - Websøgning:
 Slå websøgning til for mere præcise og opdaterede svar med kilder. Den er slået fra, indtil du slår den til, og kun din søgning sendes på nettet.
 
-Kør modeller som Apple Intelligence, Gemma fra Google, LFM, Qwen, Bonsai, Granite og mange flere.
+Kør modeller som Apple Foundation, Gemma fra Google, LFM, Qwen, Bonsai, Granite og mange flere.
 Virker helt offline, når en model er downloadet. Større modeller kræver en nyere enhed med mere hukommelse.
 
 Drevet af NobodyWho, en open source-motor til AI-inferens direkte på enheden.

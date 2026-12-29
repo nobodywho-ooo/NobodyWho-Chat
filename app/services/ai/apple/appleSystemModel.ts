@@ -38,7 +38,7 @@ export const appleFoundationModel = (
 
   return {
     id: APPLE_FOUNDATION_MODEL_ID,
-    name: 'Apple Intelligence',
+    name: 'Apple Foundation',
     sizeGB: 0,
     parameterCountBillions,
     author: 'Apple',

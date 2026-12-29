@@ -72,9 +72,9 @@ const EMBEDDING_GEMMA = catalogueModel(30);
 
 // Not a catalogue model: looks like the Apple Foundation Models row
 // (appleFoundationModel), under its own id so the real one is left alone.
-const APPLE_INTELLIGENCE: Model = {
+const APPLE_FOUNDATION: Model = {
   id: 990_003,
-  name: 'Apple Intelligence',
+  name: 'Apple Foundation',
   sizeGB: 0,
   parameterCountBillions: 20,
   author: 'Apple',
@@ -89,8 +89,8 @@ const APPLE_INTELLIGENCE: Model = {
   supportedFileFormat: [],
 };
 
-// Web search: Apple Intelligence where it exists, Gemma 4 on Android.
-const WEB_MODEL = Platform.OS === 'ios' ? APPLE_INTELLIGENCE : GEMMA_4_E2B;
+// Web search: Apple Foundation where it exists, Gemma 4 on Android.
+const WEB_MODEL = Platform.OS === 'ios' ? APPLE_FOUNDATION : GEMMA_4_E2B;
 
 const CHAT_MODELS: Record<ConversationScene, Model> = {
   chat: LFM3,

@@ -244,7 +244,7 @@ export const SYSTEM_MODELS: readonly SystemModelSpec[] = [
     id: APPLE_FOUNDATION_MODEL_ID,
     runtime: ModelRuntime.appleFoundation,
     key: 'system',
-    name: 'Apple Intelligence',
+    name: 'Apple Foundation',
   },
 ];
 

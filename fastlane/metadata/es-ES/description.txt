@@ -9,7 +9,7 @@ Abre el Asistente de voz, toca una vez y habla. Sabe cuándo has terminado y res
 - Búsqueda web:
 Activa la búsqueda web para obtener respuestas más precisas y actualizadas, con fuentes. Está desactivada hasta que la actives, y solo tu consulta de búsqueda sale a Internet.
 
-Usa modelos como Apple Intelligence, Gemma de Google, LFM, Qwen, Bonsai, Granite y muchos más.
+Usa modelos como Apple Foundation, Gemma de Google, LFM, Qwen, Bonsai, Granite y muchos más.
 Funciona totalmente sin conexión una vez descargado un modelo. Los modelos más grandes necesitan un dispositivo reciente con más memoria.
 
 Con la tecnología de NobodyWho, un motor de inferencia de IA de código abierto que funciona en el dispositivo.

@@ -48,7 +48,7 @@ In store order:
 | 1 | `chat`   | the Zanzibar conversation                 | LFM3 1.7B                                           |
 | 2 | `models` | the Models screen (live catalogue v1.5.0) | –                                                   |
 | 3 | `image`  | the Nyhavn photo conversation             | Qwen3.5 800M                                        |
-| 4 | `web`    | the Anthropic IPO search, steps expanded  | Apple Intelligence 20B (iOS), Gemma 4 E2B (Android) |
+| 4 | `web`    | the Anthropic IPO search, steps expanded  | Apple Foundation 20B (iOS), Gemma 4 E2B (Android) |
 | 5 | `voice`  | the voice assistant, "Tap to speak"       | –                                                   |
 
 The Models screen downloads the real catalogue, so the simulator needs a
