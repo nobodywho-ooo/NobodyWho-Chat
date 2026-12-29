@@ -22,6 +22,7 @@ jest.mock('services', () => ({
   prepareWebSearchTurn: jest.fn(),
   subscribeToolInvocations: () => () => {},
   chatEngineErrorKind: () => undefined,
+  chatFailureMessage: () => 'failed',
 }));
 
 const mockInsertMessage = insertMessage as jest.Mock;

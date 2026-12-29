@@ -36,6 +36,7 @@ import {
   updateConversationDigestInBackground,
   subscribeToolInvocations,
   chatEngineErrorKind,
+  chatFailureMessage,
   useWebSearchStore,
 } from 'services';
 import {
@@ -514,7 +515,7 @@ export function useChatGeneration({
       await persistAssistant();
 
       if (!abandonedRef.current) {
-        await persistSystemMessage(t('screens.chat.generationStopped'));
+        await persistSystemMessage(t('screens.chat.generation.stopped'));
       }
     };
 
@@ -604,7 +605,7 @@ export function useChatGeneration({
           setMessages(prev =>
             prev.filter(message => message.uid !== assistantUid),
           );
-          await persistSystemMessage(t('screens.chat.generationStopped'));
+          await persistSystemMessage(t('screens.chat.generation.stopped'));
 
           return;
         }
@@ -724,14 +725,16 @@ export function useChatGeneration({
       await persistAssistant(metrics);
 
       if (stoppedDuringAnswer) {
-        await persistSystemMessage(t('screens.chat.generationStopped'));
+        await persistSystemMessage(t('screens.chat.generation.stopped'));
       } else {
         answered = true;
       }
 
       haptics.medium();
     } catch (error) {
-      log('ChatScreen generation failed', error);
+      log('ChatScreen generation failed', error, {
+        capture: chatEngineErrorKind(error) === undefined,
+      });
 
       renderAssistant();
       await persistAssistant(
@@ -740,8 +743,8 @@ export function useChatGeneration({
 
       await persistSystemMessage(
         chatReleased()
-          ? t('screens.chat.generationStopped')
-          : failureMessage(error),
+          ? t('screens.chat.generation.stopped')
+          : chatFailureMessage(t, error),
       );
     } finally {
       cancelScheduledRender();
@@ -789,21 +792,6 @@ export function useChatGeneration({
             ),
         });
       }
-    }
-  };
-
-  const failureMessage = (error: unknown): string => {
-    switch (chatEngineErrorKind(error)) {
-      case 'refused':
-        return t('screens.chat.generationRefused');
-      case 'contextExceeded':
-        return t('screens.chat.generationContextExceeded');
-      case 'rateLimited':
-        return t('screens.chat.generationRateLimited');
-      case 'unavailable':
-        return t('screens.chat.generationUnavailable');
-      default:
-        return t('screens.chat.generationFailed');
     }
   };
 

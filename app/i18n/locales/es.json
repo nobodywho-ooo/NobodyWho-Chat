@@ -504,12 +504,15 @@
       "sttLanguageAutomatic": "Automático"
     },
     "chat": {
-      "generationFailed": "Algo salió mal al generar la respuesta.",
-      "generationRefused": "El modelo integrado se ha negado a responder. Prueba a reformular tu mensaje.",
-      "generationContextExceeded": "Esta conversación es demasiado larga para el modelo. Empieza un chat nuevo para continuar.",
-      "generationRateLimited": "El modelo está ocupado en este momento. Inténtalo de nuevo en un momento.",
-      "generationUnavailable": "El modelo no está disponible en este momento. Comprueba que Apple Intelligence esté activado en Ajustes.",
-      "generationStopped": "Generación detenida.",
+      "generation": {
+        "failed": "Algo salió mal al generar la respuesta.",
+        "refused": "El modelo integrado se ha negado a responder. Prueba a reformular tu mensaje.",
+        "contextExceeded": "Esta conversación es demasiado larga para el modelo. Empieza un chat nuevo para continuar.",
+        "contextTooSmall": "Este mensaje no cabe en el contexto del modelo. Aumenta \"Tokens máximos\" en Personalizar o empieza un chat nuevo.",
+        "rateLimited": "El modelo está ocupado en este momento. Inténtalo de nuevo en un momento.",
+        "unavailable": "El modelo no está disponible en este momento. Comprueba que Apple Intelligence esté activado en Ajustes.",
+        "stopped": "Generación detenida."
+      },
       "attachmentFailedMessage": "No se ha podido añadir el adjunto. {{error}}",
       "embeddingDownload": {
         "title": "Mejores respuestas",

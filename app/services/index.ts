@@ -5,6 +5,7 @@ export * from './chatModelArrival';
 export * from './modelSelection';
 export * from './systemModels';
 export * from './systemModelMessage';
+export * from './chatFailureMessage';
 export * from './onboarding';
 export * from './webSearch';
 export * from './modelCatalogue';
