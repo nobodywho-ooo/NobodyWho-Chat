@@ -36,6 +36,7 @@ import {
   updateConversationDigestInBackground,
   subscribeToolInvocations,
   chatEngineErrorKind,
+  chatFailureMessage,
   useWebSearchStore,
 } from 'services';
 import {
@@ -731,7 +732,9 @@ export function useChatGeneration({
 
       haptics.medium();
     } catch (error) {
-      log('ChatScreen generation failed', error);
+      log('ChatScreen generation failed', error, {
+        capture: chatEngineErrorKind(error) === undefined,
+      });
 
       renderAssistant();
       await persistAssistant(
@@ -741,7 +744,7 @@ export function useChatGeneration({
       await persistSystemMessage(
         chatReleased()
           ? t('screens.chat.generation.stopped')
-          : failureMessage(error),
+          : chatFailureMessage(t, error),
       );
     } finally {
       cancelScheduledRender();
@@ -789,23 +792,6 @@ export function useChatGeneration({
             ),
         });
       }
-    }
-  };
-
-  const failureMessage = (error: unknown): string => {
-    switch (chatEngineErrorKind(error)) {
-      case 'refused':
-        return t('screens.chat.generation.refused');
-      case 'contextExceeded':
-        return t('screens.chat.generation.contextExceeded');
-      case 'contextTooSmall':
-        return t('screens.chat.generation.contextTooSmall');
-      case 'rateLimited':
-        return t('screens.chat.generation.rateLimited');
-      case 'unavailable':
-        return t('screens.chat.generation.unavailable');
-      default:
-        return t('screens.chat.generation.failed');
     }
   };
 

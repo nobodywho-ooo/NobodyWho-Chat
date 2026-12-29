@@ -7,7 +7,6 @@ import {
   setAppState,
   subscribeAppState,
   DEFAULT_ASSISTANT_CONFIG,
-  MIN_CONTEXT_SIZE,
 } from '../appState';
 
 const APP_STATE = 'appState';
@@ -61,22 +60,6 @@ describe('hydrateAppState', () => {
       temperature: 0.5,
       maxTokens: 4000,
     });
-  });
-
-  test.each([
-    [500, MIN_CONTEXT_SIZE],
-    [MIN_CONTEXT_SIZE, MIN_CONTEXT_SIZE],
-    [12000, 12000],
-  ])('loads a stored context size of %i as %i', async (stored, expected) => {
-    storage.getItem.mockResolvedValue(
-      JSON.stringify({
-        assistantConfig: { ...DEFAULT_ASSISTANT_CONFIG, contextSize: stored },
-      }),
-    );
-
-    await hydrateAppState();
-
-    expect(getAppState().assistantConfig?.contextSize).toBe(expected);
   });
 });
 

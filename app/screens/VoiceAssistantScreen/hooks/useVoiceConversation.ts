@@ -28,6 +28,8 @@ import { DEFAULT_ASSISTANT_CONFIG, getAppState } from 'database';
 import { insertConversation, insertMessage } from 'repositories';
 import {
   AiModelState,
+  chatEngineErrorKind,
+  chatFailureMessage,
   type ChatTokenStream,
   notifyConversationSync,
   settleConversationDigest,
@@ -395,7 +397,7 @@ export const useVoiceConversation = ({
       answerText: string,
       toolInvocations: ToolInvocation[],
       metrics: { tokensPerSecond?: number; timeToFirstToken?: number },
-      stopped = false,
+      systemMessage?: string,
     ) => {
       try {
         const conversationId =
@@ -440,11 +442,11 @@ export const useVoiceConversation = ({
           });
         }
 
-        if (stopped) {
+        if (systemMessage !== undefined) {
           await insertMessage({
             conversationId,
             role: 'system',
-            content: t('screens.chat.generation.stopped'),
+            content: systemMessage,
             documentsPath: [],
           });
         }
@@ -458,7 +460,7 @@ export const useVoiceConversation = ({
         log('useVoiceConversation persist turn', error, { capture: true });
       }
     },
-    [t],
+    [],
   );
 
   // --- Transcribe → answer → synthesize → play -------------------------------
@@ -585,7 +587,7 @@ export const useVoiceConversation = ({
       answer = thinkOpenWriter.write('toolResult', answer);
     });
 
-    let failed = false;
+    let failure: string | undefined;
 
     // From here the question is in the shared chat's history, and so is whatever
     // the model produces — the native worker appends the assistant turn even
@@ -610,8 +612,10 @@ export const useVoiceConversation = ({
         answer += token;
       }
     } catch (error) {
-      log('useVoiceConversation generate', error, { capture: true });
-      failed = true;
+      log('useVoiceConversation generate', error, {
+        capture: chatEngineErrorKind(error) === undefined,
+      });
+      failure = chatFailureMessage(t, error);
     } finally {
       generatingRef.current = false;
       unsubscribeTools();
@@ -630,17 +634,20 @@ export const useVoiceConversation = ({
     // A stopped or failed turn still has to reach the database, or the model
     // would keep answering later messages from an exchange neither the chat
     // screen nor the history on reload contains. Mirrors the typed path, which
-    // persists the partial answer plus a "generation stopped" note.
-    if (failed || !isCurrent()) {
+    // persists the partial answer plus a system message: why it failed, or "generation
+    // stopped" when the user cancelled or the chat was released under the turn.
+    if (failure !== undefined || !isCurrent()) {
+      const interrupted = !isCurrent() || chat.current !== chatInstance;
+
       await persistTurn(
         target,
         question,
         answer,
         toolInvocations,
         metrics,
-        true,
+        interrupted ? t('screens.chat.generation.stopped') : failure,
       );
-      setStatus(failed && isCurrent() ? 'error' : 'idle');
+      setStatus(failure !== undefined && isCurrent() ? 'error' : 'idle');
       return;
     }
 
@@ -703,6 +710,7 @@ export const useVoiceConversation = ({
     voiceLevels,
     player,
     persistTurn,
+    t,
   ]);
 
   // --- Button transitions ----------------------------------------------------

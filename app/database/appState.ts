@@ -18,8 +18,6 @@ export type AssistantConfig = {
   sttLanguage?: string;
 };
 
-export const MIN_CONTEXT_SIZE = 2000;
-
 export const DEFAULT_ASSISTANT_CONFIG: AssistantConfig = {
   temperature: 0.8,
   systemPrompt: 'You are a helpful assistant running on a smartphone.',
@@ -88,11 +86,6 @@ export async function hydrateAppState(): Promise<void> {
         ...DEFAULT_ASSISTANT_CONFIG,
         ..._state.assistantConfig,
       };
-      // Versions up to 1.6.2 let the context go down to 500.
-      _state.assistantConfig.contextSize = Math.max(
-        MIN_CONTEXT_SIZE,
-        _state.assistantConfig.contextSize,
-      );
     } else if (_state.assistantConfig !== undefined) {
       _state.assistantConfig = DEFAULT_ASSISTANT_CONFIG;
     }

@@ -20,7 +20,7 @@ import {
   updateConversationDigestInBackground,
 } from 'services';
 import { setAppState, subscribeAppState } from 'database';
-import { implicitThinkOpen } from 'helpers';
+import { implicitThinkOpen, log } from 'helpers';
 import type { ImplicitThinkOpen } from 'helpers';
 import { DisplayMessage, Model, ModelPipeline, ToolInvocation } from 'types';
 import {
@@ -117,6 +117,7 @@ const mockSlots = {
 jest.mock('services', () => ({
   ...jest.requireActual('services/webSearch'),
   ...jest.requireActual('services/ai/chatEngine'),
+  ...jest.requireActual('services/chatFailureMessage'),
   useAiService: () => ({
     slots: mockSlots,
     chatPipeline: mockChatPipeline,
@@ -795,6 +796,11 @@ test('a generation error persists the partial answer and a "failed" system messa
     role: 'system',
     content: 'screens.chat.generation.failed',
   });
+  expect(log).toHaveBeenCalledWith(
+    'ChatScreen generation failed',
+    expect.any(Error),
+    { capture: true },
+  );
 });
 
 test('a failed prefill (ask rejects) persists a "failed" system message and no answer', async () => {
@@ -849,6 +855,11 @@ test.each([
       ([m]) => m.role === 'system',
     );
     expect(systemCall?.[0]).toMatchObject({ role: 'system', content: message });
+    expect(log).toHaveBeenLastCalledWith(
+      'ChatScreen generation failed',
+      expect.any(ChatEngineError),
+      { capture: false },
+    );
   },
 );
 

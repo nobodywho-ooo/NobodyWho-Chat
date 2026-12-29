@@ -1,9 +1,10 @@
 import { renderHook, act } from '@testing-library/react-native';
 
 import { insertMessage } from 'repositories';
-import { notifyConversationSync } from 'services';
+import { ChatEngineError, notifyConversationSync } from 'services';
 import {
   implicitThinkOpen,
+  log,
   resetRecordingModeForTests,
   synthesizeSpeech,
 } from 'helpers';
@@ -74,6 +75,8 @@ jest.mock('services', () => ({
     Ready: 'ready',
     Error: 'error',
   },
+  ...jest.requireActual('services/ai/chatEngine'),
+  ...jest.requireActual('services/chatFailureMessage'),
   subscribeToolInvocations: jest.fn(() => jest.fn()),
   notifyConversationSync: jest.fn(),
   settleConversationDigest: jest.fn(async () => undefined),
@@ -224,6 +227,7 @@ beforeEach(() => {
     .mockReset()
     .mockReturnValue(Int16Array.from([1, 2, 3]));
   mockSynthesizeSpeech.mockClear();
+  (log as jest.Mock).mockClear();
   mockInsertMessage.mockReset().mockResolvedValue(1);
   mockNotifyConversationSync.mockClear();
   mockPlayer.play.mockClear();
@@ -422,4 +426,60 @@ test('writes back a swallowed opening delimiter, and never speaks the reasoning'
   // Stored like a typed turn: a well-formed block, not a stray terminator.
   expect(assistant.content).toBe('<think>weighing it up</think>The answer.');
   expect(mockSynthesizeSpeech.mock.calls[0]).toContain('The answer.');
+});
+
+const nobodyWhoError = (detail: string) =>
+  new Error(`NobodyWhoError.Error: ${detail}`);
+
+test.each([
+  {
+    message: 'screens.chat.generation.contextTooSmall',
+    error: nobodyWhoError('code: nobodywho::input_exceeds_context'),
+    capture: false,
+  },
+  {
+    message: 'screens.chat.generation.rateLimited',
+    error: new ChatEngineError('rateLimited', 'busy'),
+    capture: false,
+  },
+  {
+    message: 'screens.chat.generation.failed',
+    error: nobodyWhoError('decode failed'),
+    capture: true,
+  },
+])('a failed turn saves $message', async ({ message, error, capture }) => {
+  mockChat.ask.mockRejectedValue(error);
+
+  const { result } = await renderConversation();
+  await startListening(result);
+  await stopTalking(result);
+
+  expect(
+    mockInsertMessage.mock.calls.map(([m]) => [m.role, m.content]),
+  ).toEqual([
+    ['user', 'what is the time'],
+    ['system', message],
+  ]);
+  expect(log).toHaveBeenCalledWith('useVoiceConversation generate', error, {
+    capture,
+  });
+  expect(result.current.status).toBe('error');
+});
+
+test('a turn failing because the chat was released saves the stopped message', async () => {
+  mockChat.ask.mockImplementation(async () => {
+    mockChatRef.current = undefined;
+    throw nobodyWhoError('worker gone');
+  });
+
+  const { result } = await renderConversation();
+  await startListening(result);
+  await stopTalking(result);
+
+  expect(mockInsertMessage).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      role: 'system',
+      content: 'screens.chat.generation.stopped',
+    }),
+  );
 });
